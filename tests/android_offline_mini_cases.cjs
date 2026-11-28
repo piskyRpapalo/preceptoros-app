@@ -65,3 +65,38 @@ test('oversize cannot be truncated into navigation, action or model call', () =>
     assert.equal(out.source, 'rules');
   }
 });
+
+test('six canonical destinations are exact, including Spanish and Portuguese', () => {
+  for (const [input, action] of [
+    ['open Talk', 'chat'], ['open Operations Data', 'documents'],
+    ['abre laboratorio', 'lab'], ['mostra o meu nó', 'node'],
+    ['abre Mundo Aberto', 'world'], ['ir para configurações', 'settings'],
+    ['open Open World', 'world'], ['open Settings', 'settings'],
+  ]) assert.equal(p(input).action, action, input);
+  for (const input of ['open lab and sign', 'abre documentos y ejecuta', 'my node deploy']) {
+    assert.equal(p(input).action, undefined, input);
+  }
+});
+test('navigation receipt requires actual selected visible panel and focus', () => {
+  function fixture(mode) {
+    const panel = { id: 'panel-lab', hidden: true };
+    const doc = { activeElement: null, getElementById(id) {
+      return id === 'tab-lab' ? tab : id === 'panel-lab' ? panel : null;
+    }};
+    const tab = {
+      disabled: mode === 'disabled', hidden: false, selected: false,
+      getAttribute(k) { return { role: 'tab', 'aria-controls': 'panel-lab',
+        'aria-selected': String(this.selected), 'aria-label': 'Lab' }[k]; },
+      click() { if (mode !== 'no_effect') { this.selected = true; panel.hidden = false; } },
+      focus() { if (mode !== 'no_focus') doc.activeElement = this; }
+    };
+    return doc;
+  }
+  assert.equal(mini.navigate('lab', fixture('ok')).state, 'MEASURED');
+  for (const [mode, cause] of [['disabled','navigation_target_unavailable'],
+    ['no_effect','navigation_not_observed'], ['no_focus','navigation_focus_unverified']]) {
+    assert.equal(mini.navigate('lab', fixture(mode)).cause, cause);
+  }
+  assert.equal(mini.navigate('constructor', fixture('ok')).cause, 'navigation_target_invalid');
+  assert.equal(mini.navigate('settings', fixture('ok')).cause, 'navigation_target_unavailable');
+});
