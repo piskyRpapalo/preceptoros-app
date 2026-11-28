@@ -9,7 +9,7 @@ function element(){
   return {children:[],dataset:{},attrs:{},textContent:"",
     appendChild(x){this.children.push(x);return x;},
     setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},
-    scrollIntoView(){},querySelector(sel){const m=sel.match(/data-n="(\d+)"/);return m?this.children.find(x=>x.dataset.n===m[1]):null;},
+    scrollIntoView(){},contains(){return false;},querySelector(sel){const m=sel.match(/data-n="(\d+)"/);return m?this.children.find(x=>x.dataset.n===m[1]):null;},
     querySelectorAll(){return [];},get lastElementChild(){return this.children.at(-1);}};
 }
 function message(n,from="fixture-one",text="same"){

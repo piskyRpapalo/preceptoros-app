@@ -44,7 +44,7 @@
       <h2 id="h-conversacion" class="sr">Talk</h2>
       <div class="superbot-heading" role="group" aria-label="Agents and selected orchestrator">
         <h3 id="superbot-title">Agents</h3>
-        <span class="superbot-orchestrator sr" id="superbot-orchestrator">Mini Orchestrator · local mode</span>
+        <span class="superbot-orchestrator" id="superbot-orchestrator">Primary orchestrator · NO_DATA(selection not verified)</span>
       </div>
       <details class="superbot-agents" id="superbot-agent-disclosure" data-state="NO_DATA"
         data-cause="plan_references_unavailable" data-acho="silent">
@@ -125,7 +125,7 @@
       No verified conversation turn yet.
     </p>
     <p class="pie" id="talk-tasks" role="status" aria-live="polite" hidden></p>
-    <ol class="hilo" id="hilo" aria-live="polite" aria-label="Conversation history"></ol>
+    <ol class="hilo" id="hilo" aria-live="polite" aria-label="Conversation history" tabindex="0" aria-description="Use Up, Down, Home and End to select a message. Use the existing voice read button to hear it."></ol>
   </section>
 
   <!-- Operations Data owns documents and receipts; Lab owns measured loops. -->
@@ -980,15 +980,15 @@
 <script src="/sting.js?v=1"></script>
 <script src="/modelos_web.js?v=5"></script>
 <script src="/insertor.js?v=2"></script>
-<script src="/evidence_chip.js?v=3"></script>
-<script src="/conversacion.js?v=9"></script>
+<script src="/evidence_chip.js?v=4"></script>
+<script src="/conversacion.js?v=10"></script>
 <script src="/cabin_brain.js?v=2"></script>
 <script src="/acho_motion.js?v=4"></script>
 <script src="/team.js?v=2"></script>
 <script src="/fleet_map.js?v=1"></script>
 <script src="/plan_flow.js?v=1"></script>
 <script src="/plan_fixture.js?v=1"></script>
-<script src="/superbot_talk.js?v=3"></script>
+<script src="/superbot_talk.js?v=4"></script>
 <script src="/plan_panels.js?v=3"></script>
 <script src="/plan_composer.js?v=2"></script>
 <script src="/hitl.js?v=7"></script>
@@ -998,7 +998,7 @@
 <script src="/memory_onboarding.js?v=1"></script>
 <script src="/app.js?v=59"></script>
 <!-- Enhancement only: Talk owns routing, identity and authorization. -->
-<script src="/avatar_voice.js?v=4"></script>
+<script src="/avatar_voice.js?v=5"></script>
 <script src="/mvp_first_run.js?v=2"></script>
 <script src="/creation_voice.js?v=1"></script>
 <script src="/keep_device.js?v=1"></script>
@@ -1013,7 +1013,7 @@
 <script src="/mini_recovery.js?v=1"></script>
 <script src="/owner_model_slots.js?v=1"></script>
 <script src="/offline_mini.js?v=1"></script>
-<script src="/browser_mini_gate.js?v=3"></script>
+<script src="/browser_mini_gate.js?v=4"></script>
 <script>PreceptorNodeRegistration.mount(document);</script>
 <script>PreceptorCompanionOnboarding.mount(document); PreceptorCompanionOnboarding.mountBuilding(document);</script>
 <script>PreceptorDocuments.mount(document);</script>

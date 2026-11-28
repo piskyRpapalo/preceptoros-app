@@ -302,10 +302,10 @@ class Shell(unittest.TestCase):
         js = (ROOT / "interface/app.js").read_text(encoding="utf-8")
         conv = (ROOT / "interface/conversacion.js").read_text(encoding="utf-8")
         server = (ROOT / "bin/preceptoros-pwa").read_text(encoding="utf-8")
-        self.assertIn('<script src="/conversacion.js?v=9"></script>', html)
-        self.assertLess(html.index("/insertor.js?v=2"), html.index("/conversacion.js?v=9"))
-        self.assertLess(html.index("/conversacion.js?v=9"), html.index("/app.js?v=59"))
-        self.assertIn('"/conversacion.js?v=9"', sw)
+        self.assertIn('<script src="/conversacion.js?v=10"></script>', html)
+        self.assertLess(html.index("/insertor.js?v=2"), html.index("/conversacion.js?v=10"))
+        self.assertLess(html.index("/conversacion.js?v=10"), html.index("/app.js?v=59"))
+        self.assertIn('"/conversacion.js?v=10"', sw)
         self.assertIn('"/conversacion.js": ("conversacion.js",', server)
         self.assertIn('"interface/conversacion.js"', (ROOT / "version.py").read_text(encoding="utf-8"))
         self.assertIn('id="conv-destinos"', html)
@@ -316,7 +316,7 @@ class Shell(unittest.TestCase):
         self.assertLess(len(conv.encode()), 10240)
 
     def test_talk_projection_deduplicates_response(self):
-        r = subprocess.run(["node", "--test", "tests/talk_r3_projection.cjs"], cwd=ROOT, capture_output=True, text=True)
+        r = subprocess.run(["node", "--test", "tests/talk_r3_projection.cjs", "tests/talk_r3_accessible.cjs"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout[-1600:] + r.stderr[-800:])
 
     def test_insertor_cases_pass(self):

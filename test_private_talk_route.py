@@ -56,9 +56,9 @@ class PrivateTalkRoute(unittest.TestCase):
     def test_served_version_is_aligned(self):
         html = (ROOT / "interface/app.html").read_text(encoding="utf8")
         sw = (ROOT / "interface/sw.js").read_text(encoding="utf8")
-        self.assertIn('src="/browser_mini_gate.js?v=3"', html)
-        self.assertIn('"/browser_mini_gate.js?v=3"', sw)
-        self.assertIn('const Cache = "preceptoros-armazon-v253"', sw)
+        self.assertIn('src="/browser_mini_gate.js?v=4"', html)
+        self.assertIn('"/browser_mini_gate.js?v=4"', sw)
+        self.assertIn('const Cache = "preceptoros-armazon-v254"', sw)
 
 
 if __name__ == "__main__":
