@@ -46,7 +46,7 @@
     v.options.forEach((o) => {
       const b = doc.createElement("button");
       b.type = "button"; b.className = "brain-op"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(o.on));
-      b.dataset.cual = o.which; b.dataset.cause = o.raw; b.textContent = o.label + (o.available ? "" : " · " + (o.on ? "missing" : "unavailable"));
+      b.dataset.cual = o.which; b.dataset.cause = o.raw; b.dataset.available = String(o.available); b.textContent = o.label + " · " + o.name;
       b.disabled = !o.available;
       b.setAttribute("aria-label", o.label + " brain · " + o.name + (o.available ? (o.on ? " · in use" : " · press to use") : " · " + o.cause));
       b.title = o.available ? o.name : o.cause;

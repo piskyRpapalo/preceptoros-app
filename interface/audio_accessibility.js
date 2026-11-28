@@ -94,7 +94,7 @@
     ["mvp-first-run-finish","Finish introduction","activate","NO_DATA(action policy)",true],
     ["modelos-toggle","Choose model","activate","NO_DATA(action policy)",true],
     ["mini-local-toggle","Use Mini Orchestrator offline","activate","NO_DATA(action policy)",true],
-    ["control-available-model-information","Available model information","disclosure","local UI",false],
+    ["control-available-model-information","Model details","disclosure","local UI",false],
     ["control-model-preferences-draft-only","Model preferences (draft only)","disclosure","local UI",false],
     ["control-refresh-talk","Refresh Talk","activate","NO_DATA(action policy)",false],
     ["notebook-document-editor-toggle","Document Editor","activate","NO_DATA(action policy)",true],

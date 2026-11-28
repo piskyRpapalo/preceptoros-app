@@ -131,8 +131,10 @@ test("measured model catalogue displays causes and Escape restores focus", async
   await api.toggleCatalog();
   const list = document.getElementById("modelos-lista");
   assert.equal(list.children.length, 6);
-  assert.match(list.children[2].textContent + list.children[2].children.map((x) => x.textContent).join(" "), /measurement_old/);
-  assert.match(list.children[3].children[1].textContent, /live/);
+  assert.match(list.children[2].children[0].children[2].textContent, /measurement_old/);
+  assert.match(list.children[3].children[0].children[0].children[1].textContent, /live/);
+  assert.match(list.children[4].children[0].children[2].textContent, /not_configured/);
+  assert.equal(list.children[4].children[0].children[0].children[1].textContent, "unavailable");
   api.setActiveModel("hexelion:latest", 2300);
   assert.match(document.getElementById("modelo-activo").textContent, /hexelion:latest.*2300 ms/);
   await document.dispatch("keydown", { key: "Escape", preventDefault() {} });
