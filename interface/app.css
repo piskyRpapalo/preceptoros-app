@@ -1505,3 +1505,32 @@ html[data-reduce-motion="true"] #talk-processing .talk-processing-crab {
 #panel-conversacion :is(#hex-avatar-voice button,#hex-avatar-details summary,#mvp-first-run-talk-help):focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 #panel-conversacion #mvp-first-run { margin: 0; }
 @media (max-width: 390px) { #panel-conversacion { padding-inline: .55rem; } #panel-conversacion #talk-actions { gap: .25rem; } }
+
+.talk-model-picker #modelos-menu { padding: .45rem .7rem; max-height: min(66vh,38rem); }
+.talk-model-picker .model-selection-connected { margin: .25rem 0; }
+.talk-model-picker .model-selection-connected h4 { margin: .25rem 0; font-size: .84rem; color: var(--ink-soft); }
+.talk-model-picker .cabina-brain, .talk-model-picker .mini-mode-switch { display: block; padding: 0; margin: 0; border: 0; box-shadow: none; background: transparent; }
+.talk-model-picker .brain-opciones { display: grid; gap: 0; }
+.talk-model-picker .brain-op, .talk-model-picker #mini-local-toggle { display: flex; align-items: center; gap: .45rem; width: 100%; text-align: start; min-height: 44px; min-width: 44px; padding: .35rem .25rem; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 600 .85rem/1.3 system-ui,sans-serif; overflow-wrap: anywhere; }
+.talk-model-picker .brain-op[aria-checked="true"] { background: var(--acento-tenue); color: var(--ink); }
+.talk-model-picker .brain-op[aria-checked="true"]::before { content: none; }
+.talk-model-picker .brain-op:disabled { opacity: 1; color: var(--ink-soft); }
+.talk-model-picker .brain-op::after, .talk-model-picker #mini-local-toggle::after { margin-inline-start: auto; font-weight: 400; font-size: .76rem; white-space: nowrap; }
+.talk-model-picker .brain-op[data-available="true"]::after { content: "Available"; }
+.talk-model-picker .brain-op[data-available="false"]::after { content: "Unavailable"; }
+.talk-model-picker .brain-op[aria-checked="true"][data-available="true"]::after { content: "Available · ✓"; }
+.talk-model-picker .brain-op[aria-checked="true"][data-available="false"]::after { content: "Unavailable · ✓"; }
+.talk-model-picker #mini-local-toggle[aria-pressed="true"]::after { content: "Selected · ✓"; }
+.talk-model-picker #mini-local-toggle[aria-pressed="false"]::after { content: "Not selected"; }
+.talk-model-picker #mini-local-toggle[aria-pressed="true"] { border-width: 0 0 1px; }
+.talk-model-picker .brain-uso { font-weight: 400; font-size: .76rem; padding: .2rem 0; }
+.talk-model-picker .brain-uso[data-state="MEASURED"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.talk-model-picker .model-row { margin: 0; min-height: 44px; display: flex; align-items: center; gap: .4rem; font-size: .85rem; }
+.talk-model-picker .model-row::before, .talk-model-picker .brain-op::before, .talk-model-picker #mini-local-toggle::before { content: "○"; flex: 0 0 1rem; font-size: 1rem; }
+.talk-model-picker .brain-op[data-available="true"]::before { content: "●"; color: var(--ok); }
+.talk-model-picker .model-available-catalog .turnos { max-height: none; overflow: visible; padding: 0; }
+.talk-model-picker .model-available-catalog li { list-style: none; padding: 0; border: 0; margin: 0; }
+.talk-model-picker .model-available-catalog li summary { display: flex; align-items: center; gap: .45rem; min-height: 44px; padding: .25rem; border-bottom: 1px solid var(--line); font-size: .83rem; overflow-wrap: anywhere; }
+.talk-model-picker .model-available-catalog li summary span { margin-inline-start: auto; font-size: .75rem; }
+.talk-model-picker .model-available-catalog li p { margin: .2rem .5rem; font-size: .78rem; }
+.talk-model-picker #modelos-menu :is(button,summary):focus-visible { outline: 3px solid var(--acento); outline-offset: -3px; }

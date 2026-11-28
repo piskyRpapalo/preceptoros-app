@@ -445,7 +445,8 @@ BLANCA = {
 # esta suite. Al reactivar idiomas, retirar esta excepción y traducir.
 APP_ENGLISH_FROZEN_COPY = {
     'Advanced admission tools (review required)',
-    'Available model information',
+    'Model details',
+    'Unverified',
     'Boundary',
     'Building name',
     'Choose a model',

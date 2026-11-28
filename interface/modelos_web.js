@@ -174,15 +174,19 @@
       const item = doc.createElement("li");
       const title = doc.createElement("strong");
       title.textContent = `${label}: ${modelName(ficha, labels)}`;
-      item.appendChild(title);
+      const details = doc.createElement("details");
+      const summary = doc.createElement("summary");
+      summary.appendChild(title);
       const measuredState = ficha.frescura || ficha.estado;
       const state = measuredState === NO_DATA ? labels.modelos_ausente
         : (measuredState === STALE) ? labels.modelos_stale
           : (ficha.disponible === true || measuredState === medido)
             ? labels.modelos_live : noData("model_state_unreported");
-      const stateNode = doc.createElement("p");
-      stateNode.textContent = state;
-      item.appendChild(stateNode);
+      const stateNode = doc.createElement("span");
+      stateNode.textContent = state.startsWith(NO_DATA) ? "Unverified" : state;
+      summary.appendChild(stateNode);
+      details.appendChild(summary);
+      const exactState = doc.createElement("p"); exactState.textContent = state; details.appendChild(exactState);
       const cause = typeof ficha.causa === "string" && ficha.causa.trim()
         ? ficha.causa.trim()
         : typeof ficha.adaptador?.causa === "string" && ficha.adaptador.causa.trim()
@@ -190,7 +194,8 @@
           : measuredState === NO_DATA ? noData("model_cause_unreported") : labels.modelos_causa_vacia;
       const causeNode = doc.createElement("p");
       causeNode.textContent = `${labels.modelos_causa}: ${cause}`;
-      item.appendChild(causeNode);
+      details.appendChild(causeNode);
+      item.appendChild(details);
       return item;
     }
 
