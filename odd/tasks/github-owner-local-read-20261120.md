@@ -25,3 +25,7 @@ The APP Lab **visual** tab is not yet wired to this endpoint; the API is an inte
 ## Snapshot integrity follow-up
 
 The reader compares file identity, permissions, owner, size and nanosecond modification/change timestamps before and after its bounded descriptor read. A changed or replaced file, future local mtime, or excessively nested JSON returns NO_DATA; a local timestamp never proves remote freshness. Tests use temporary files only. No importer, network access, memory write or authority is added. This is not a cryptographic witness of GitHub provenance or a hostile-filesystem sandbox.
+
+## Public digest scope
+
+The exported `source_integrity_sha256` covers the canonical owner snapshot header and public repository rows only, in input order. Private rows are validated and counted but excluded from the digest. `source_integrity_scope=public_snapshot_rows_only` identifies the scope; public-only snapshots keep their prior digest. Mixed-snapshot digests change intentionally. This is not authenticated remote provenance or a proof of the private inventory. The existing owner-only snapshot file is unchanged; no network, importer or database write is added.

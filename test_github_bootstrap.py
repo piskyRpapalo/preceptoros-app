@@ -53,6 +53,30 @@ class GitHubBootstrapCases(unittest.TestCase):
         self.assertNotIn("SECRET_PERSONAL", json.dumps(result))
         self.assertEqual(result["capabilities"]["github_private_access"]["state"], "NO_DATA")
 
+    def test_private_metadata_is_not_committed_in_public_digest(self):
+        a = repo("private-a", private=True)
+        b = repo("private-b", private=True, fork=True, archived=True)
+        a["head_sha"], b["head_sha"] = "a" * 40, "b" * 40
+        b["default_branch"] = "other"
+        public = repo("lab")
+        first = G.propose(snapshot(a, public))
+        second = G.propose(snapshot(public, b))
+        self.assertEqual(first, second)
+        self.assertEqual(first["source_integrity_sha256"],
+                         G.propose(snapshot(public))["source_integrity_sha256"])
+        self.assertEqual(first["source_integrity_scope"], "public_snapshot_rows_only")
+
+    def test_public_digest_keeps_legacy_canonical_value_and_changes_with_public_bytes(self):
+        import hashlib
+        row = repo("lab")
+        value = snapshot(row)
+        canonical = json.dumps(value, sort_keys=True, separators=(",", ":"),
+                               ensure_ascii=True, allow_nan=False).encode("ascii")
+        first = G.propose(value)
+        self.assertEqual(first["source_integrity_sha256"], hashlib.sha256(canonical).hexdigest())
+        row["head_sha"] = "a" * 40
+        self.assertNotEqual(first["source_integrity_sha256"], G.propose(value)["source_integrity_sha256"])
+
     def test_no_repo_is_not_no_consent(self):
         result = G.propose(snapshot())
         self.assertEqual(result["state"], "PROPOSED")
