@@ -122,6 +122,9 @@ for (const size of [{ width: 412, height: 900 }, { width: 1280, height: 900 }]) 
       assert.equal(measured.state, 'MEASURED');
       const st = await statusOf(page);
       assert.equal(st.acho, 'ok');
+      assert.equal(st.historyState, 'NO_DATA');
+      assert.equal(st.historyCause, 'private_talk_history_sync_not_built');
+      assert.match(st.text, /Shared history: NO_DATA/);
       assert.match(st.text, /hexelion:latest · 2915 ms · 1 sources\. Not your on-device model\./);
       assert.equal(await page.evaluate(() => window.__local), 1, 'local model not called for a private turn');
       assert.ok(events.some((e) => e.id === 'talk/private-route' && e.state === 'MEASURED'), 'acho:event carries the same state');

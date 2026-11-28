@@ -4,10 +4,10 @@
   const doc = root.document;
   const kinds = { person: "person", private: "private", "rack-cli": "rack CLI", sensor: "sensor (not a model)",
     external: "external", door: "door (not a model)", unknown: "unknown voice" };
-  let seen = 0, routes = {}, names = {}, busy = false, timer = null, readGeneration = 0, pendingSend = null, sendBusy = false;
+  let seen=0,routes={},names={},busy=false,timer=null,readGeneration=0,pendingSend=null,sendBusy=false;
   function paintInterlocutor() {
-    const container = doc.getElementById("conv-interlocutor");
-    const glyph = doc.getElementById("conv-interlocutor-glyph");
+    const container=doc.getElementById("conv-interlocutor");
+    const glyph=doc.getElementById("conv-interlocutor-glyph");
     const name = doc.getElementById("conv-interlocutor-name");
     const type = doc.getElementById("conv-interlocutor-type");
     if (!container || !glyph || !name || !type) return;
@@ -21,7 +21,7 @@
   function clearOwnerProjection() {
     ++readGeneration;
     pendingSend = null;
-    seen = 0; routes = {}; names = {};
+    seen=0;routes={};names={};
     const list = doc.getElementById("hilo");
     if (list) [...list.querySelectorAll('li[data-owner-thread="true"]')].forEach((row) => row.remove());
   }
@@ -52,8 +52,9 @@
     meta.textContent = m.t.replace("T", " ").replace("Z", " UTC") + " · ";
       const evidencia = root.PreceptorEvidence ? root.PreceptorEvidence.make(doc, m.seal) : doc.createTextNode(String(m.seal || "NO_DATA"));
     meta.appendChild(evidencia);
-    const prov = provenance(m);
-    if (prov) { const who = doc.createElement("span"); who.className = "hilo-prov"; who.textContent = " · " + prov; meta.appendChild(who); }
+    const prov=provenance(m);
+    if(prov){const who=doc.createElement("span");who.className="hilo-prov";who.textContent=" · "+prov;meta.appendChild(who);}
+    root.PreceptorEvidence?.talkMeta?.(meta,m);
     li.appendChild(meta);
     (Array.isArray(m.sources) ? m.sources : []).forEach((s) => {
       const src = doc.createElement("span");
@@ -90,16 +91,16 @@
     if (busy) return null;
     busy = true;
     const generation = readGeneration;
-    const list = doc.getElementById("hilo"), status = doc.getElementById("conv-destinos");
+    const list=doc.getElementById("hilo"),status=doc.getElementById("conv-destinos");
     try {
-      const r = await fetch("/api/conversacion?desde=" + seen, { cache: "no-store" });
-      const d = await r.json();
+      const r=await fetch("/api/conversacion?desde="+seen,{ cache: "no-store" });
+      const d=await r.json();
       if (generation !== readGeneration || root.PreceptorProfile !== "private_rack") {
         clearOwnerProjection();
         return { state: "NO_DATA", cause: "owner_thread_view_invalidated" };
       }
       if (!r.ok || !d || d.schema !== "preceptoros.multipreceptor/1") throw new Error("shape");
-      routes = {}; names = {};
+      routes={};names={};
       (d.destinations || []).forEach((x) => { routes[x.id] = x.route; names[x.id] = x.name; });
       paintDestinations(d.destinations);
       paintInterlocutor();
@@ -129,7 +130,7 @@
           list.appendChild(li);
         });
         list.removeAttribute("aria-busy");
-        list.lastElementChild.scrollIntoView({ block: "end" });
+        if(!list.contains(doc.activeElement))list.lastElementChild.scrollIntoView({block:"end"});
       }
       seen = Math.max(seen, d.last || 0);
       return d;
@@ -161,7 +162,7 @@
         return { ok: false, cause: "secure_random_unavailable" };
       }
     }
-    const id = pendingSend.id, generation = readGeneration;
+    const id=pendingSend.id,generation=readGeneration;
     sendBusy = true;
     try {
       const r = await fetch("/api/conversacion", { method: "POST", headers: { "Content-Type": "application/json" },

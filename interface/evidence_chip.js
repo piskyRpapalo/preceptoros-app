@@ -46,7 +46,50 @@
     return span;
   }
 
-  var api = { text: text, normal: normal, make: make, table: tabla };
+  // A correlation reference is not authentication, permission, delivery or activity.
+  function talkFields(m) {
+    var fields = {}, labels = {message_id:"Event",in_reply_to:"Reply to",mission_id:"Mission",
+      request_id:"Request",operation_id:"Operation",receipt_ref:"Receipt reference",source:"Source",auth_ref:"Authorization reference",state:"Reported state",cause:"Reported cause"};
+    Object.keys(labels).forEach(function(k) {
+      var v=m && m[k];
+      if (typeof v==="number" && Number.isSafeInteger(v) && v>0) v=String(v);
+      if (typeof v==="string" && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/.test(v)) fields[k]=v;
+    });
+    if (!m || (!Object.keys(fields).length && !["external","unknown"].includes(m.kind))) return null;
+    var parts=Object.keys(fields).map(function(k){return labels[k]+": "+fields[k];});
+    var positive=function(v){return Number.isSafeInteger(v)&&v>0;};
+    var opaque=function(v){return typeof v==="string"&&/^[0-9a-f]{32}$/.test(v);};
+    var bound=m.source==="talk-agent-sshsig"&&positive(m.n)&&m.message_id===m.n&&positive(m.auth_ref)&&opaque(m.operation_id)&&opaque(m.mission_id)&&
+      typeof m.from==="string"&&/^[a-z0-9][a-z0-9-]{0,60}$/.test(m.from)&&
+      typeof m.to==="string"&&/^[a-z0-9][a-z0-9-]{0,60}$/.test(m.to)&&
+      (m.in_reply_to===null||positive(m.in_reply_to)&&m.in_reply_to<m.n);
+    if(bound){
+      fields.from=m.from;fields.to=m.to;
+      parts.unshift("Sender: "+m.from+" · Recipient: "+m.to);
+      parts.push("Host attestation reference reported; independent verification: NO_DATA");
+    }else parts.push("Identity and authorization: NO_DATA (host attestation not projected)");
+    return {fields:fields,identity:"NO_DATA",authorization:"NO_DATA",host_reference:bound?"REPORTED":"NO_DATA",
+      cause:bound?"independent_attestation_not_verified":"host_attestation_not_projected",text:parts.join(" · ")};
+  }
+  function talkMeta(el,m) {
+    var p=talkFields(m);
+    if (p) { el.dataset.talkEvidence=JSON.stringify(p); el.append(" · "+p.text); }
+  }
+  function historyTarget(rows,current,key) {
+    if (!rows.length) return null;
+    var i=rows.indexOf(current),last=rows.length-1;
+    if(key==="Home")return rows[0];
+    if(key==="End")return rows[last];
+    if(key==="ArrowDown")return rows[Math.min(last,i+1)];
+    if(key==="ArrowUp")return rows[i<0?last:Math.max(0,i-1)];
+    return null;
+  }
+  function visiblePhrase(row) {
+    if(!row)return "";
+    var parts=Array.from(row.children||[]).map(function(x){return String(x.textContent||"").trim();}).filter(Boolean);
+    return parts.length?parts.join(". "):String(row.textContent||"").trim();
+  }
+  var api = { text: text, normal: normal, make: make, table: tabla, talkFields, talkMeta, historyTarget, visiblePhrase };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.PreceptorEvidence = api;
 
