@@ -72,9 +72,18 @@ class Mvp(unittest.TestCase):
         self.assertIn('NO_DATA(node_deployment_E2E_not_verified)', HTML)
         self.assertIn('button.click(); // Existing read-only identity operation', JS)
         self.assertNotIn('id="node-deploy"', HTML)
+    def test_talk_guide_is_on_demand_and_history_has_one_owner(self):
+        talk = HTML.split('id="panel-conversacion"', 1)[1].split('id="panel-cuaderno"', 1)[0]
+        self.assertIn('id="mvp-first-run" class="mvp-first-run" hidden', talk)
+        self.assertIn('id="mvp-first-run-talk-help" aria-controls="mvp-first-run" aria-expanded="false"', talk)
+        self.assertEqual(HTML.count('id="hilo"'), 1)
+        self.assertEqual(HTML.count('id="form-chat"'), 1)
+        self.assertIn('class="talk-empty"', talk)
+        self.assertIn('id="mvp-first-run-reopen"', HTML)
+
     def test_worker_is_not_stale(self):
-        self.assertIn('preceptoros-armazon-v256', SW)
-        for path in ('/app.js?v=59', '/app.css?v=59', '/zonas.js?v=7'):
+        self.assertIn('preceptoros-armazon-v257', SW)
+        for path in ('/app.js?v=59', '/app.css?v=60', '/zonas.js?v=7'):
             self.assertIn(path, HTML)
             self.assertIn(path, SW)
 

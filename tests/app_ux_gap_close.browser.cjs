@@ -138,7 +138,7 @@ async function ready(child) {
         assert.ok(state.buttons.every(x=>x.radius===state.buttons[0].radius),'equal radius: '+id);
       }
       await page.locator('#talk-actions').evaluate(el=>el.dataset.firstRead='form-chat');
-      await checkRow('talk-actions','panel-conversacion',['Choose model','Refresh'],'conv-interlocutor');
+      await checkRow('talk-actions','panel-conversacion',['Choose model','Refresh','Help'],'conv-interlocutor');
       await page.locator('#modelos-toggle').click();
       assert.equal(await page.locator('#modelos-menu').isVisible(),true);
       await page.locator('#modelos-toggle').click();

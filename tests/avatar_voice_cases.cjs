@@ -47,6 +47,8 @@ const wait=()=>new Promise(r=>setTimeout(r,5));
  yes(sends===0,'no auto-sends');
  yes(voice.state().state==='idle','idle initial');
  yes(el('hex-avatar-state').getAttribute('aria-live')==='off','no second live announcer');
+ yes(el('hex-avatar-details').tagName==='details' && el('hex-avatar-details').children.includes(el('hex-avatar-state')),'technical voice receipt stays in accessible disclosure');
+ yes(el('hex-avatar-summary').textContent.includes('Disponible'),'compact state derived from existing source');
  yes(el('hex-avatar-face').getAttribute('aria-label')===el('hex-avatar-state').textContent,'initial accessible parity');
  yes(el('hex-avatar-voice').dataset.cause===voice.state().cause,'initial cause parity');
  yes(el('hex-avatar-face').getAttribute('src')==='/assets/avatar-github.png','reuses existing served illustration');
@@ -180,6 +182,7 @@ const wait=()=>new Promise(r=>setTimeout(r,5));
   el('hex-avatar-listen').click();
   await new Promise(r=>setTimeout(r,40));
   yes(voice.state().cause===expected,'typed local STT cause '+expected);
+  yes(el('hex-avatar-summary').textContent.includes('Capacidad no acreditada'),'compact failure status remains visible');
   yes(voice.lastSTT().state==='NO_DATA' && sends===baseSends+1,'failed attempt clears old evidence and cannot submit');
   yes(el('hex-avatar-state').textContent.includes(expected) && el('hex-avatar-face').getAttribute('aria-label')===el('hex-avatar-state').textContent,'same visible and accessible cause');
  }

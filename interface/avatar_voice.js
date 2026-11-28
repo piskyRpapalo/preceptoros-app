@@ -41,7 +41,7 @@
   panel.id = 'hex-avatar-voice';
   panel.setAttribute('role', 'group');
   panel.setAttribute('aria-label', 'Hexelion · voz y avatar locales');
-  panel.style.cssText = 'display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;max-width:100%';
+  panel.style.cssText = 'display:grid;grid-template-columns:44px repeat(4,minmax(44px,1fr));align-items:center;gap:.25rem;max-width:100%';
   // The illustration is an existing, served APP asset (no duplicate avatar artwork).
   const image = doc.createElement('img');
   image.id = 'hex-avatar-face';
@@ -71,7 +71,7 @@
   const status = doc.createElement('p');
   status.id = 'hex-avatar-state'; status.tabIndex = 0;
   status.setAttribute('aria-live', 'off'); // existing #estado owns the live announcement
-  status.style.cssText = 'flex-basis:100%;margin:0;font-size:.9em';
+  status.style.cssText = 'margin:0;font-size:.9em;overflow-wrap:anywhere';
   const button = (id, label) => {
     const el = doc.createElement('button'); el.type = 'button'; el.id = id;
     el.textContent = label; el.setAttribute('aria-label', label);
@@ -84,7 +84,12 @@
   const stop = button('hex-avatar-stop', 'Interrumpir voz');
   const mute = button('hex-avatar-mute', 'Silenciar voz');
   mute.setAttribute('aria-pressed', 'false');
-  panel.append(style, image, listen, read, stop, mute, status);
+  listen.textContent = 'Hablar'; read.textContent = 'Leer'; stop.textContent = 'Interrumpir'; mute.textContent = 'Silenciar';
+  const details = doc.createElement('details'); details.id = 'hex-avatar-details';
+  const summary = doc.createElement('summary'); summary.id = 'hex-avatar-summary';
+  summary.setAttribute('data-acho-control', 'control-voice-evidence');
+  details.append(summary, status);
+  panel.append(style, image, listen, read, stop, mute, details);
   controls.appendChild(panel);
   let epoch = 0, mic = null, muted = false, voice = null, speechRun = 0;
   let lastLocalSTT = Object.freeze({state:'NO_DATA',cause:'not_measured'});
@@ -110,6 +115,7 @@
     image.dataset.state = state.state; image.dataset.cause = state.cause;
     const line = sentence();
     status.textContent = line; image.setAttribute('aria-label', line);
+    summary.textContent = 'Voz · ' + descriptions[state.state];
     return Object.freeze(Object.assign({}, state));
   }
   function interrupt(cause) {
@@ -123,7 +129,8 @@
     if (muted) { interrupt('operator_interrupted'); project('muted', 'operator_muted', 'operator_local_only'); }
     else project('idle', 'operator_unmuted', 'operator_local_only');
     mute.setAttribute('aria-pressed', String(muted));
-    mute.textContent = muted ? 'Activar voz' : 'Silenciar voz';
+    mute.textContent = muted ? 'Activar' : 'Silenciar';
+    mute.setAttribute('aria-label', muted ? 'Activar voz' : 'Silenciar voz');
   }
 
   // Browser owns explicit capture. STT remains inside the same loopback APP,
