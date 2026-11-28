@@ -111,8 +111,8 @@
       const drafts = opts && opts.replaceLocal ? [...list.querySelectorAll('li.local[data-owner-thread="true"]')] : [];
       const draftWords = drafts.map((li) => li.textContent);
       drafts.forEach((li) => li.remove());
-      const fresh = (d.messages || []).filter((m) => Number.isSafeInteger(m.n) && m.n > seen &&
-        !list.querySelector('li[data-n="' + m.n + '"]'));
+      const fresh = (d.messages || []).filter((m, i, rows) => Number.isSafeInteger(m.n) && m.n > seen &&
+        rows.findIndex((other) => other.n === m.n) === i && !list.querySelector('li[data-n="' + m.n + '"]'));
       if (fresh.length) {
         list.setAttribute("aria-busy", "true");
         if (seen === 0 && d.hidden > 0) {
@@ -145,7 +145,7 @@
     }
   }
   async function send(para, texto) {
-    // A personal_mvp is not the private rack's shared preceptor thread.
+    // A personal_mvp
     if (root.PreceptorProfile !== "private_rack") clearOwnerProjection();
     if (root.PreceptorProfile !== "private_rack") {
       return { ok: false, cause: "personal_profile_shared_thread_denied" };
