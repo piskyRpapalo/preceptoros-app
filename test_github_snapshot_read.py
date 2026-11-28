@@ -111,8 +111,14 @@ class GitHubSnapshotReadTests(unittest.TestCase):
         self.file.write_bytes(b"[" * 4096 + b"]" * 4096)
         self.file.chmod(0o600)
         os.utime(self.file, (NOW.timestamp(), NOW.timestamp()))
-        self.assertEqual(R.read(self.root, now=NOW)["cause"],
-                         "owner_snapshot_invalid_or_unreadable")
+        out = R.read(self.root, now=NOW)
+        self.assertEqual(out["state"], "NO_DATA")
+        # CPython versions differ in whether the decoder rejects deep nesting
+        # or returns a list, which the closed snapshot schema then rejects.
+        self.assertIn(out["cause"], {"owner_snapshot_invalid_or_unreadable", "snapshot_shape_invalid"})
+        with mock.patch.object(R.json, "loads", side_effect=RecursionError):
+            self.assertEqual(R.read(self.root, now=NOW)["cause"],
+                             "owner_snapshot_invalid_or_unreadable")
 
     def test_missing_dir(self):
         self.parent.rmdir()

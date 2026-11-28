@@ -77,7 +77,7 @@ def propose(snapshot):
     """Build an inert, bounded proposal from owner-supplied public metadata.
 
     Only structured snapshot dictionaries are accepted, not raw URLs or user
-    instructions. The digest binds these bytes, NOT provider provenance or HITL.
+    instructions. The digest binds only public snapshot rows, NOT provider provenance or HITL.
     """
     if not isinstance(snapshot, dict) or set(snapshot) != SNAPSHOT_KEYS:
         return _fail("snapshot_shape_invalid")
@@ -157,10 +157,16 @@ def propose(snapshot):
          "action": "Prepare per-agent Markdown profiles with contract revisions",
          "requires": "owner-scoped grants and supervised execution"},
     ]
+    # Never commit private repository metadata into the exported digest.
+    # Preserve the canonical input digest for public-only snapshots.
+    public_snapshot = dict(snapshot, repositories=[row for row in rows if not row["private"]])
+    public_canonical = json.dumps(public_snapshot, sort_keys=True, separators=(",", ":"),
+                                  ensure_ascii=True, allow_nan=False).encode("ascii")
     return {
         "schema": OUT_SCHEMA, "state": "PROPOSED", "changed": False,
         "source": "OWNER_SUPPLIED_UNVERIFIED",
-        "source_integrity_sha256": hashlib.sha256(canonical).hexdigest(),
+        "source_integrity_sha256": hashlib.sha256(public_canonical).hexdigest(),
+        "source_integrity_scope": "public_snapshot_rows_only",
         "owner": owner,
         "owner_authentication": _missing("github_owner_identity_not_authenticated"),
         "private_repositories": {"count_only": private_count,
