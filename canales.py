@@ -258,8 +258,11 @@ def _anexar(canal, actor, texto, sello, rol, maquina, base, *, deduplicar=False,
                 raise CanalRechazado("el registro dijo OK y la fila no aparece")
             (n, ts), via = filas[0], "registro.anexar_evento"
         else:
-            path = destino.absolute().as_uri() + "?mode=rw" if existing_only else destino
-            con = sqlite3.connect(path, uri=existing_only, timeout=30, isolation_level=None)
+            if existing_only:
+                con = sqlite3.connect(destino.absolute().as_uri() + "?mode=rw", uri=True,
+                                      timeout=30, isolation_level=None)
+            else:
+                con = sqlite3.connect(destino, timeout=30, isolation_level=None)
             try:
                 if not existing_only:
                     con.executescript(ESQUEMA_EVENTOS)
