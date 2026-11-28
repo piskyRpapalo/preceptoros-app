@@ -19,6 +19,8 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+import canales
+
 SCHEMA = "preceptoros.multipreceptor/1"
 THREAD = "orquesta"
 MAX_TEXT = 600            # what the person may send (the chat door has the same ceiling)
@@ -136,6 +138,9 @@ def project(lectura, now, since=0, limit=MAX_MESSAGES):
             row["model"] = machine["modelo"][:60]
         if isinstance(machine.get("fuentes"), list):
             row["sources"] = [_source(f) for f in machine["fuentes"][:5]]
+        verified = canales.proyecta_talk_agente(n, row["t"], row["from"], row["text"], machine)
+        if verified is not None:
+            row.update(verified)
         rows.append(row)
     last = max([m.get("n") for m in msgs if isinstance(m.get("n"), int)] or [0])
     return dict(base, state="MEASURED", last=last, messages=rows[-limit:], hidden=max(0, len(rows) - limit),
