@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sqlite3
 import subprocess
-from typing import Mapping
+from typing import Callable, Mapping
 
 import agentes_contrato as contracts
 import canales
@@ -61,6 +61,14 @@ def _result(state, cause, **values):
 
 
 @dataclass(frozen=True)
+class VerifiedCaller:
+    """Result of an independent host-side transport verifier."""
+
+    agent_id: str
+    key_fingerprint: str
+
+
+@dataclass(frozen=True)
 class Talk:
     """Host-owned configuration. No server, enrollment, or grant issuer."""
 
@@ -71,6 +79,22 @@ class Talk:
     conditions: bytes
     # Enrollments come from the host, never from the MCP arguments.
     agents: Mapping[str, tuple[bytes, dict]]
+
+    def execute_from_ingress(self, task_raw, signature, grant_raw, *,
+                             verify_caller: Callable[[], VerifiedCaller | None] | None = None, now=None):
+        """The host supplies a request-bound verifier through code, outside tool arguments."""
+        try:
+            caller = verify_caller() if verify_caller is not None else None
+        except (OSError, ValueError):
+            caller = None
+        if not isinstance(caller, VerifiedCaller) or not isinstance(caller.agent_id, str):
+            return _result("NO_DATA", "verified_ingress_binding_unavailable")
+        enrollment = self.agents.get(caller.agent_id)
+        if (enrollment is None or not isinstance(caller.key_fingerprint, str)
+                or not contracts.HEX64.fullmatch(caller.key_fingerprint)
+                or enrollment[1].get("clave_publica") != caller.key_fingerprint):
+            return _result("REJECTED", "ingress_binding_does_not_match_enrollment")
+        return self.execute(caller.agent_id, task_raw, signature, grant_raw, now=now)
 
     def execute(self, principal, task_raw, signature, grant_raw, *, now=None):
         if not isinstance(self.base, Path) or not self.base.is_absolute():
@@ -117,6 +141,12 @@ class Talk:
         if verdict["agent_id"] != principal:
             return _result("REJECTED", "card_principal_mismatch")
         try:
+            canales._check_talk_ledger(self.base)
+        except FileNotFoundError:
+            return _result("NO_DATA", "talk_ledger_missing")
+        except (OSError, sqlite3.Error):
+            return _result("NO_DATA", "talk_ledger_unavailable")
+        try:
             claim = grant_journal.claim_grant(journal, verdict["grant_id"], principal, self.device_id,
                                               verdict["grant_sha256"], verdict["task_sha256"], capability,
                                               verdict["expires_at"], now=now)
@@ -135,6 +165,8 @@ class Talk:
         try:
             rows = canales._lee_talk_agente(self.base, principal, peer, task["mission_id"],
                                             since=cursor, recover=recover, limit=2 if recover else 21)
+        except FileNotFoundError:
+            return _result("NO_DATA", "talk_ledger_missing")
         except (OSError, sqlite3.Error, ValueError):
             return _result("NO_DATA", "talk_history_unavailable")
         if recover:
@@ -151,6 +183,8 @@ class Talk:
             try:
                 parent = canales._lee_talk_agente(self.base, principal, peer, task["mission_id"],
                                                   since=reply - 1, limit=1)
+            except FileNotFoundError:
+                return _result("NO_DATA", "talk_ledger_missing")
             except (OSError, sqlite3.Error, ValueError):
                 return _result("NO_DATA", "talk_reply_validation_unavailable")
             if not parent or parent[0]["n"] != reply or parent[0]["from"] != peer:
