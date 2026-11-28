@@ -78,7 +78,7 @@
   out.title = list.map((d) => "@" + d.id + ": " + d.transport).join("\n");
  }
  async function sync(opts) {
-  if (root.PreceptorProfile !== "private_rack") {
+    if (root.PreceptorProfile !== "private_rack") {
    clearOwnerProjection();
    const line = doc.getElementById("conv-destinos");
    say(line, "Personal profile: the private rack conversation was not read.");
@@ -154,10 +154,10 @@
   }
  }
  async function send(para, texto) {
-  // A personal_mvp
+    // A personal_mvp
   if (root.PreceptorProfile !== "private_rack") clearOwnerProjection();
   if (root.PreceptorProfile !== "private_rack") {
-   return { ok: false, cause: "personal_profile_shared_thread_denied" };
+      return { ok: false, cause: "personal_profile_shared_thread_denied" };
   }
   if (sendBusy) return { ok: false, cause: "owner_request_in_flight", uncertain: true };
   if (pendingSend && (pendingSend.para !== para || pendingSend.texto !== texto))
