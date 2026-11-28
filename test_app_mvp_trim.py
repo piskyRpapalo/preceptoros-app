@@ -82,8 +82,8 @@ class Mvp(unittest.TestCase):
         self.assertIn('id="mvp-first-run-reopen"', HTML)
 
     def test_worker_is_not_stale(self):
-        self.assertIn('preceptoros-armazon-v257', SW)
-        for path in ('/app.js?v=59', '/app.css?v=60', '/zonas.js?v=7'):
+        self.assertIn('preceptoros-armazon-v258', SW)
+        for path in ('/app.js?v=59', '/app.css?v=61', '/zonas.js?v=7'):
             self.assertIn(path, HTML)
             self.assertIn(path, SW)
 
