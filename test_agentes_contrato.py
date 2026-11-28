@@ -169,6 +169,39 @@ class AuthorizationContract(unittest.TestCase):
         self.assertEqual(self._evaluate(revoked_grant_ids=None)["cause"], "grant_revocation_state_unavailable")
         self.assertEqual(self._evaluate(consumed_grant_ids=None)["cause"], "grant_replay_state_unavailable")
 
+    def test_talk_grants_bind_distinct_signers_and_exact_operations(self):
+        other_fp, other_private = CC.generar_par(persistente=True, directorio=self.root / "other-agent")
+        other_public = Path(other_private + ".pub")
+        shutil.copyfile(other_public, self.key_dir / "beacon.pub")
+        other_account = self._activate_account(
+            CC.crear_cuenta("puente", "nodo.1.local-test", ["herramientas"], other_fp, ahora=self.now))
+        first_card = dict(self.card, requests=["talk.read", "talk.write"])
+        second_card = dict(first_card, agent=dict(first_card["agent"], id="beacon"),
+                           key=dict(first_card["key"],
+                                    public_hex=A._key_material(other_public)))
+        for card, account, private, wrong_private, capability, other_capability, grant_id in (
+                (first_card, self.account, self.agent_private, other_private, "talk.write", "talk.read", "7" * 64),
+                (second_card, other_account, other_private, self.agent_private, "talk.read", "talk.write", "8" * 64)):
+            with self.subTest(capability=capability):
+                agent_id = card["agent"]["id"]
+                card_raw = A.canonical_bytes(card)
+                task = A.canonical_bytes({"thread": "orquesta", "capability": capability, "agent_id": agent_id})
+                grant = self._grant(grant_id=grant_id, agent_id=agent_id,
+                                    card_sha256=hashlib.sha256(card_raw).hexdigest(),
+                                    key_fingerprint=account["clave_publica"],
+                                    task_sha256=hashlib.sha256(task).hexdigest(),
+                                    capability=capability, scope=[capability])
+                request = dict(card_raw=card_raw, account=account, grant=grant, task_bytes=task,
+                               signed_message=task, message_signature=CC.firmar(task, private), capability=capability)
+                verdict = self._evaluate(**request)
+                self.assertEqual(verdict["state"], "ELIGIBLE_FOR_ATOMIC_CLAIM", verdict)
+                self.assertEqual(verdict["agent_id"], agent_id)
+                spoofed = dict(request, message_signature=CC.firmar(task, wrong_private))
+                self.assertEqual(self._evaluate(**spoofed)["cause"], "agent_message_signature_invalid")
+                wrong_scope = dict(request, capability=other_capability)
+                self.assertEqual(self._evaluate(**wrong_scope)["cause"], "grant_capability_not_requested_or_mismatched")
+                self.assertEqual(self._evaluate(**request, revoked_grant_ids={grant_id})["cause"], "grant_revoked")
+
 
     def test_perceived_control_is_not_authority_to_invoke(self):
         # Synthetic semantic projection; never a real APP control or grant.
