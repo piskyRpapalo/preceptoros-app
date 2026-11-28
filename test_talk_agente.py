@@ -310,3 +310,39 @@ class TalkAgentTests(unittest.TestCase):
         self.assertEqual(result["event"]["message_id"], 2)
         recovery = self.recovery("lantern", "beacon", task)
         self.assertEqual(self.execute(recovery)["event"], result["event"])
+
+    def test_ingress_outage_and_expiry_leave_grant_and_ledger_untouched(self):
+        for actor, peer in (("lantern", "beacon"), ("beacon", "lantern")):
+            for capability in ("talk.read", "talk.write"):
+                with self.subTest(actor=actor, capability=capability):
+                    task = self.operation(actor, peer, capability)
+                    request = self.signed(task)
+                    before = grant_journal.get_consumed_grant_ids(self.journal)
+                    history = canales.lee("orquesta", base=self.base)["mensajes"]
+                    for error in (OSError("transport unavailable"), ValueError("invalid binding")):
+                        verifier = mock.Mock(side_effect=error)
+                        result = self.talk.execute_from_ingress(
+                            *request, verify_caller=verifier, now=self.now)
+                        verifier.assert_called_once_with()
+                        self.assertEqual((result["state"], result["cause"]),
+                                         ("NO_DATA", "verified_ingress_binding_unavailable"))
+                        self.assertEqual(grant_journal.get_consumed_grant_ids(self.journal), before)
+                        self.assertEqual(canales.lee("orquesta", base=self.base)["mensajes"], history)
+
+                    grant = contracts.parse_grant(request[2])["grant"]
+                    expires = contracts._parse_time(grant["expires_at"])
+                    denied = self.talk.execute_from_ingress(
+                        *request, verify_caller=self.verifier(actor), now=expires)
+                    self.assertEqual((denied["state"], denied["cause"]), ("REJECTED", "grant_expired"))
+                    self.assertEqual(grant_journal.get_consumed_grant_ids(self.journal), before)
+                    self.assertEqual(canales.lee("orquesta", base=self.base)["mensajes"], history)
+
+                    # Reuse the same operation with a new, valid exact-task grant.
+                    renewed = self.signed(task)
+                    renewed_id = contracts.parse_grant(renewed[2])["grant"]["grant_id"]
+                    result = self.talk.execute_from_ingress(
+                        *renewed, verify_caller=self.verifier(actor), now=self.now)
+                    self.assertEqual(result["state"], "ACK" if capability == "talk.write" else "OK", result)
+                    self.assertEqual(grant_journal.get_consumed_grant_ids(self.journal), before | {renewed_id})
+                    self.assertEqual(len(canales.lee("orquesta", base=self.base)["mensajes"]),
+                                     len(history) + (capability == "talk.write"))
