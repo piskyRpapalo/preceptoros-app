@@ -8,7 +8,7 @@
   const contract = 'preceptoros.offline-mini/1';
   const commands = Object.freeze({
     chat: 'tab-conversacion', documents: 'tab-cuaderno',
-    lab: 'tab-lab', node: 'tab-ajustes',
+    lab: 'tab-lab', node: 'tab-ajustes', world: 'tab-modelos', settings: 'tab-settings',
   });
   function parse(raw) {
     // Reject BEFORE recognizing any intent. Truncating and parsing a prefix
@@ -25,13 +25,15 @@
         text: 'NO_DATA(mini_input_oversize). Limit: 600 characters and 1023 UTF-8 bytes. Shorten your message; nothing was executed.' };
     }
     const s = text.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const nav = /^(?:abre|abrir|ir a|ve a|open|go to|muestra|show)\s+(?:el |la |mis |my )?(chat|talk|conversacion|documents|documentos|docs|lab|laboratorio|laboratory|my node|mi nodo|nodo)\b/.exec(s);
+    const nav = /^(?:abre|abrir|ir a|ve a|open|go to|muestra|show|ir para|vai para|mostra)\s+(?:el |la |mis |o |a |os |as )?(chat|talk|conversacion|conversa|documents|documentos|docs|operations data|datos de operaciones|dados de operacoes|lab|laboratorio|laboratory|my node|mi nodo|meu no|nodo|open ?world|mundo abierto|mundo aberto|settings|ajustes|configuracion|configuracoes)[.!?]?$/.exec(s);
     if (nav) {
       const word = nav[1];
       return { source: 'rules', state: 'DRAFT_ONLY', cause: 'local_navigation_only',
-        action: /talk|chat|conversacion/.test(word) ? 'chat' :
-          /documents|documentos|docs/.test(word) ? 'documents' :
-          /lab|laboratorio|laboratory/.test(word) ? 'lab' : 'node',
+        action: /talk|chat|conversacion|conversa/.test(word) ? 'chat' :
+          /documents|documentos|docs|operations|operaciones|operacoes/.test(word) ? 'documents' :
+          /lab|laboratorio|laboratory/.test(word) ? 'lab' :
+          /world|mundo/.test(word) ? 'world' :
+          /settings|ajustes|configuraci|configuracoes/.test(word) ? 'settings' : 'node',
         text: 'Local navigation only. No node task was run.' };
     }
     if (/^(?:hola|hello|hi|ola|buenas|hey)\b/.test(s)) {
@@ -51,7 +53,7 @@
         action: 'plan',
         text: 'Editor de planes abierto en este dispositivo. No se guarda ni ejecuta nada sin tu gesto.' };
     }
-    if (/^(?:mi nodo|my node|nodo local)\b/.test(s)) {
+    if (/^(?:mi nodo|my node|nodo local|meu no)[.!?]?$/.test(s)) {
       return { source: 'rules', state: 'NO_DATA', cause: 'node_deployment_not_available',
         action: 'node',
         text: 'My node abierto. Puedes preparar declaraciones, pero esta APK no despliega ni firma nodos. NO_DATA(node_deployment_E2E).' };
@@ -66,6 +68,25 @@
     }
     return { source: 'model', state: 'NO_DATA', cause: 'on_device_model_unverified',
       text: 'NO_DATA(on_device_model_unavailable). El router local no inventa una respuesta generativa.' };
+  }
+  // The same canonical tab handler is used by touch, keyboard and typed intent.
+  // A recognized intent is not an executed navigation. Check the DOM after the click.
+  function navigate(action, doc) {
+    const fail = cause => ({ state: 'NO_DATA', cause, text: 'Navigation not verified: ' + cause });
+    if (!Object.prototype.hasOwnProperty.call(commands, action)) return fail('navigation_target_invalid');
+    const id = commands[action], tab = doc.getElementById(id);
+    const panel = doc.getElementById('panel-' + id.slice(4));
+    if (!tab || !panel || tab.disabled || tab.hidden || tab.getAttribute('role') !== 'tab' ||
+        tab.getAttribute('aria-controls') !== panel.id) return fail('navigation_target_unavailable');
+    try {
+      tab.click();
+      if (tab.getAttribute('aria-selected') !== 'true' || panel.hidden) return fail('navigation_not_observed');
+      tab.focus();
+      if (doc.activeElement !== tab) return fail('navigation_focus_unverified');
+    } catch (_) { return fail('navigation_failed'); }
+    return { state: 'MEASURED', cause: 'local_navigation_only',
+      text: 'Opened ' + (tab.getAttribute('aria-label') || tab.textContent.trim()) +
+        '. Navigation only; no node, Lab or game task was run.' };
   }
   function mount() {
     const form = document.getElementById('form-chat');
@@ -129,13 +150,22 @@
       }
       input.value = '';
       append('You', text, 'DRAFT_ONLY', 'local_input', contract);
+      let navigation = null;
       if (result.action === 'plan') {
         const details = document.getElementById('plan-escribir');
         if (details) { details.open = true; details.querySelector('input,textarea')?.focus(); }
-      } else if (result.action && commands[result.action]) {
-        document.getElementById(commands[result.action])?.click();
+      } else if (result.action) {
+        navigation = navigate(result.action, document);
       }
       let answer = result.text, state = result.state, source = contract, cause = result.cause;
+      if (navigation) {
+        answer = navigation.text;
+        if (result.state === 'NO_DATA' && navigation.state === 'MEASURED') {
+          answer += ' ' + result.text; // opening My node is not deployment
+        } else {
+          state = navigation.state; cause = navigation.cause;
+        }
+      }
       if (result.source === 'model' && native && typeof native.generate === 'function') {
         try {
           const generated = String(await native.generate(text) || '').trim();
@@ -155,10 +185,10 @@
       status.dataset.state = state;
       status.dataset.acho = state;
       status.dataset.cause = cause;
-      input.focus();
+      if (!navigation && result.action !== 'plan' && !panel.hidden) input.focus();
     }, true);
   }
-  const exported = Object.freeze({ schema: contract, parse, mount });
+  const exported = Object.freeze({ schema: contract, parse, navigate, mount });
   root.PreceptorOfflineMini = exported;
   if (typeof module !== 'undefined' && module.exports) module.exports = exported;
   if (root.document) mount();
