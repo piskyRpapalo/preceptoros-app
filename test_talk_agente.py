@@ -1,5 +1,6 @@
 """Two signed agent identities through the isolated adapter and real SQLite stores."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from dataclasses import replace
 import hashlib
 import json
@@ -15,7 +16,7 @@ import canales
 import conversacion_comun
 import cuenta_cangrejo
 import grant_journal
-from talk_agente import SCHEMA, Talk
+from talk_agente import SCHEMA, Talk, VerifiedCaller
 import test_agentes_contrato as fixtures
 
 
@@ -28,6 +29,9 @@ class TalkAgentTests(unittest.TestCase):
         self.now = self.signing.now
         self.base = self.signing.root / "stores"
         self.journal = grant_journal.init_journal(grant_journal.journal_path(self.base))
+        self.ledger = canales.ruta_canal(self.base)
+        with closing(sqlite3.connect(self.ledger)) as connection:
+            connection.executescript(canales.ESQUEMA_EVENTOS)
         self.mission = uuid4().hex
         self.keys = {"lantern": self.signing.agent_private}
         accounts = {"lantern": self.signing.account}
@@ -83,7 +87,8 @@ class TalkAgentTests(unittest.TestCase):
     def test_both_agents_read_and_write_one_persistent_correlated_history(self):
         canales.di_soberano("orquesta", "owner-only fixture", base=self.base)
         request = self.operation("lantern", "beacon", "talk.write")
-        first = self.execute(request)
+        signed = self.signed(request)
+        first = self.talk.execute_from_ingress(*signed, verify_caller=self.verifier("lantern"), now=self.now)
         self.assertEqual(first["state"], "ACK", first)
         first_event = first["event"]
         self.assertEqual(first_event["operation_id"], request["operation_id"])
@@ -111,15 +116,19 @@ class TalkAgentTests(unittest.TestCase):
         self.assertNotIn("auth_ref", projected[0])
         claim_db = sqlite3.connect(self.journal)
         try:
-            claims = {n: (agent, capability) for n, agent, capability in
-                      claim_db.execute("select n, agent_id, capability from journal where action = 'consume'")}
+            claims = {n: (agent, capability, grant_id, task_hash) for n, agent, capability, grant_id, task_hash in
+                      claim_db.execute("select n, agent_id, capability, grant_id, task_sha256 "
+                                       "from journal where action = 'consume'")}
         finally:
             claim_db.close()
         for event, row in zip([first_event, second["event"]], projected[1:]):
             self.assertEqual({field: row[field] for field in event}, event)
             self.assertEqual(row["source"], "talk-agent-sshsig")
-            self.assertEqual(claims[row["auth_ref"]], (row["from"], "talk.write"))
+            self.assertEqual(claims[row["auth_ref"]][:2], (row["from"], "talk.write"))
             self.assertNotIn("request_context", row)
+        first_grant = contracts.parse_grant(signed[2])["grant"]
+        self.assertEqual(claims[first_event["auth_ref"]][2:],
+                         (first_grant["grant_id"], hashlib.sha256(signed[0]).hexdigest()))
         self.assertEqual({f.name for f in (self.base / "registro").glob("*.db")},
                          {"eventos.db", self.journal.name})
 
@@ -161,7 +170,7 @@ class TalkAgentTests(unittest.TestCase):
                 resigned = cuenta_cangrejo.firmar(raw, self.keys["lantern"])
                 result = self.talk.execute("lantern", raw, resigned, grant, now=self.now)
                 self.assertEqual(result["cause"], "grant_task_mismatch")
-        self.assertFalse(canales.ruta_canal(self.base).is_file())
+        self.assertEqual(canales.lee("orquesta", base=self.base)["mensajes"], [])
 
     def test_reply_rejects_other_participants_mission_and_own_message(self):
         first = self.execute(self.operation("lantern", "beacon", "talk.write"))["event"]["n"]
@@ -218,7 +227,7 @@ class TalkAgentTests(unittest.TestCase):
         with self.assertRaisesRegex(canales.CanalRechazado, "talk_agent_source_reserved"):
             canales.di("orquesta", "beacon", "fixture",
                        base=self.base, maquina={"via": canales.TALK_AGENT_SOURCE})
-        self.assertFalse(canales.ruta_canal(self.base).is_file())
+        self.assertEqual(canales.lee("orquesta", base=self.base)["mensajes"], [])
 
     def test_distinct_card_names_cannot_share_key_material(self):
         raw, account = self.talk.agents["beacon"]
@@ -228,7 +237,66 @@ class TalkAgentTests(unittest.TestCase):
         talk = replace(self.talk, agents=dict(self.talk.agents, beacon=(contracts.canonical_bytes(card), account)))
         task = self.operation("lantern", "beacon", "talk.write")
         self.assertEqual(self.execute(task, talk)["cause"], "talk_peers_share_key")
-        self.assertFalse(canales.ruta_canal(self.base).is_file())
+        self.assertEqual(canales.lee("orquesta", base=self.base)["mensajes"], [])
+
+    def verifier(self, agent):
+        return lambda: VerifiedCaller(agent, self.talk.agents[agent][1]["clave_publica"])
+
+    def test_ingress_requires_independent_binding_for_both_agents_and_scopes(self):
+        for actor, peer in (("lantern", "beacon"), ("beacon", "lantern")):
+            for cap in ("talk.read", "talk.write"):
+                with self.subTest(actor=actor, capability=cap):
+                    request = self.signed(self.operation(actor, peer, cap))
+                    self.assertEqual(self.talk.execute_from_ingress(*request)["cause"],
+                                     "verified_ingress_binding_unavailable")
+                    spoof = {"agent_id": actor, "openai/session": "fixture", "openai/subject": "fixture"}
+                    self.assertEqual(self.talk.execute_from_ingress(*request, verify_caller=lambda: spoof)["cause"],
+                                     "verified_ingress_binding_unavailable")
+                    wrong_key = lambda: VerifiedCaller(actor, self.talk.agents[peer][1]["clave_publica"])
+                    self.assertEqual(self.talk.execute_from_ingress(*request, verify_caller=wrong_key)["cause"],
+                                     "ingress_binding_does_not_match_enrollment")
+                    denied = self.talk.execute_from_ingress(*request, verify_caller=self.verifier(peer), now=self.now)
+                    self.assertEqual(denied["cause"], "operation_principal_mismatch")
+                    result = self.talk.execute_from_ingress(*request, verify_caller=self.verifier(actor), now=self.now)
+                    self.assertEqual(result["state"], "ACK" if cap == "talk.write" else "OK", result)
+        self.assertEqual(len(canales.lee("orquesta", base=self.base)["mensajes"]), 2)
+        self.assertEqual(len(grant_journal.get_consumed_grant_ids(self.journal)), 4)
+
+    def test_missing_or_uninitialized_ledger_is_not_an_empty_history(self):
+        backup = self.ledger.rename(self.ledger.with_suffix(".backup"))
+        for capability in ("talk.read", "talk.write"):
+            task = self.operation("lantern", "beacon", capability)
+            self.assertEqual(self.execute(task)["cause"], "talk_ledger_missing")
+        self.assertFalse(self.ledger.exists())
+        self.ledger.touch()
+        self.assertEqual(self.execute(self.operation("beacon", "lantern", "talk.read"))["cause"],
+                         "talk_ledger_unavailable")
+        self.assertEqual(self.ledger.stat().st_size, 0)
+        self.assertEqual(grant_journal.get_consumed_grant_ids(self.journal), set())
+        backup.replace(self.ledger)
+        self.assertEqual(self.execute(self.operation("lantern", "beacon", "talk.read"))["messages"], [])
+
+    def test_ledger_removed_after_claim_is_not_recreated(self):
+        claim = grant_journal.claim_grant
+        backup = self.ledger.with_suffix(".backup")
+
+        def move_after_claim(*args, **kwargs):
+            result = claim(*args, **kwargs)
+            self.ledger.rename(backup)
+            return result
+
+        task = self.operation("lantern", "beacon", "talk.write")
+        with mock.patch.object(grant_journal, "claim_grant", side_effect=move_after_claim):
+            self.assertEqual(self.execute(task)["state"], "OUTCOME_UNKNOWN")
+        self.assertFalse(self.ledger.exists())
+        recovery = self.recovery("lantern", "beacon", task)
+        self.assertEqual(self.execute(recovery)["cause"], "talk_ledger_missing")
+        backup.rename(self.ledger)
+        self.assertEqual(self.execute(recovery)["state"], "OUTCOME_UNKNOWN")
+        self.assertEqual(self.execute(task)["state"], "ACK")
+        self.assertEqual(self.execute(recovery)["state"], "ACK")
+        self.assertEqual(self.execute(task)["state"], "REJECTED")
+        self.assertEqual(len(canales.lee("orquesta", base=self.base)["mensajes"]), 1)
 
     def test_append_reuses_configured_registry_and_preserves_auth_ref(self):
         canales.di_soberano("orquesta", "existing event", base=self.base)

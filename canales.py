@@ -194,7 +194,7 @@ def _solicitud_anterior(base, hilo, actor, via, request_id, huella):
     return n, ts
 
 
-def _anexar(canal, actor, texto, sello, rol, maquina, base, *, deduplicar=False):
+def _anexar(canal, actor, texto, sello, rol, maquina, base, *, deduplicar=False, existing_only=False):
     hilo = _hilo(canal)
     if not isinstance(texto, str) or not texto.strip():
         raise CanalRechazado("hace falta texto")
@@ -227,13 +227,17 @@ def _anexar(canal, actor, texto, sello, rol, maquina, base, *, deduplicar=False)
         if patron.search(crudo):
             raise CanalRechazado(f"lleva {que}: el canal no guarda lo privado")
     destino = ruta_canal(base)
-    destino.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not existing_only:
+        destino.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     ts = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     no_data = [{"campo": "bloquea", "causa": "el adaptador de la app no calcula bloqueos"}]
-    fd = os.open(destino, os.O_RDWR | os.O_CREAT, 0o600)
+    flags = os.O_RDWR if existing_only else os.O_RDWR | os.O_CREAT
+    fd = os.open(destino, flags, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         existe = os.fstat(fd).st_size > 0
+        if existing_only and not existe:
+            raise CanalRechazado("talk_ledger_uninitialized")
         anterior = None
         if deduplicar and existe:
             anterior = _solicitud_anterior(base, hilo, actor, maquina["via"], maquina["request_id"], huella)
@@ -254,9 +258,11 @@ def _anexar(canal, actor, texto, sello, rol, maquina, base, *, deduplicar=False)
                 raise CanalRechazado("el registro dijo OK y la fila no aparece")
             (n, ts), via = filas[0], "registro.anexar_evento"
         else:
-            con = sqlite3.connect(destino, timeout=30, isolation_level=None)
+            path = destino.absolute().as_uri() + "?mode=rw" if existing_only else destino
+            con = sqlite3.connect(path, uri=existing_only, timeout=30, isolation_level=None)
             try:
-                con.executescript(ESQUEMA_EVENTOS)
+                if not existing_only:
+                    con.executescript(ESQUEMA_EVENTOS)
                 con.execute("begin immediate")
                 cur = con.execute(
                     "insert into eventos (ts, maquina, tipo, actor, cuerpo_json, no_data_json, bloquea_json)"
@@ -293,7 +299,8 @@ def _anexa_talk_agente(base, actor, task, task_sha256, auth_ref):
     machine = {"via": TALK_AGENT_SOURCE, "para": task["recipient"], "request_id": task["operation_id"],
                "mission_id": task["mission_id"], "in_reply_to": task["in_reply_to"],
                "request_context": task_sha256, "auth_ref": auth_ref}
-    return _anexar("orquesta", actor, task["text"], "MEDIDO", "agent", machine, base, deduplicar=True)
+    return _anexar("orquesta", actor, task["text"], "MEDIDO", "agent", machine, base,
+                   deduplicar=True, existing_only=True)
 
 
 def proyecta_talk_agente(n, ts, actor, text, machine):
@@ -333,7 +340,7 @@ def _lee_talk_agente(base, actor, peer, mission_id, *, since=0, limit=21, recove
         """, (TIPO, since, TALK_AGENT_SOURCE, mission_id, actor, peer, peer, actor,
               operation_id, actor, operation_id, task_sha256, limit))
     if rows is None:
-        return []
+        raise FileNotFoundError("talk_ledger_missing")
     out = []
     for n, ts, voice, raw in rows:
         body = json.loads(raw)
@@ -342,6 +349,13 @@ def _lee_talk_agente(base, actor, peer, mission_id, *, since=0, limit=21, recove
             raise CanalRechazado("invalid_talk_history_event")
         out.append(event)
     return out
+
+
+def _check_talk_ledger(base):
+    """Open the existing ledger read-only and check the columns used by Talk."""
+    if _filas(base, "select n, ts, maquina, tipo, actor, cuerpo_json, no_data_json, bloquea_json from eventos limit 0",
+              ()) is None:
+        raise FileNotFoundError("talk_ledger_missing")
 
 
 def di_soberano(canal, texto, sello="DECLARADO", base=None, para=None, request_id=None, request_context=None, *, deduplicar=False):
@@ -385,7 +399,7 @@ def _filas(base, sql, args):
     destino = ruta_canal(base)
     if not destino.is_file():
         return None
-    con = sqlite3.connect(f"file:{destino}?mode=ro", uri=True, timeout=5)
+    con = sqlite3.connect(destino.absolute().as_uri() + "?mode=ro", uri=True, timeout=5)
     try:
         return con.execute(sql, args).fetchall()
     finally:
