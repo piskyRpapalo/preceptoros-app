@@ -32,6 +32,12 @@ def _unique(pairs):
     return result
 
 
+def _file_identity(info):
+    # Compare the opened descriptor and the path before/after the bounded read.
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_nlink,
+            info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
 def read(owner_home: str | Path, *, now: dt.datetime | None = None):
     """No network, no auto-create, no mutations, no owner consent inference."""
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -53,22 +59,29 @@ def read(owner_home: str | Path, *, now: dt.datetime | None = None):
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
         with os.fdopen(fd, "rb") as inp:
             current = os.fstat(inp.fileno())
-            if ((current.st_dev, current.st_ino) != (before.st_dev, before.st_ino)
-                    or not stat.S_ISREG(current.st_mode) or current.st_mode & 0o077
-                    or current.st_nlink != 1):
+            if (_file_identity(current) != _file_identity(before)
+                    or not stat.S_ISREG(current.st_mode) or current.st_uid != os.geteuid()
+                    or current.st_mode & 0o077 or current.st_nlink != 1):
                 return _failed("owner_snapshot_changed_during_read")
             raw = inp.read(MAX_BYTES + 1)
+            after = os.fstat(inp.fileno())
         if len(raw) > MAX_BYTES:
             return _failed("owner_snapshot_size_invalid")
+        if (_file_identity(after) != _file_identity(current)
+                or len(raw) != current.st_size
+                or _file_identity(path.lstat()) != _file_identity(after)):
+            return _failed("owner_snapshot_changed_during_read")
+        if after.st_mtime > now.timestamp():
+            return _failed("owner_snapshot_clock_in_future")
         snapshot = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
     except FileNotFoundError:
         return _failed("owner_snapshot_not_supplied")
-    except (OSError, UnicodeError, ValueError, TypeError):
+    except (OSError, UnicodeError, ValueError, TypeError, RecursionError):
         return _failed("owner_snapshot_invalid_or_unreadable")
     proposal = G.propose(snapshot)
     if proposal.get("state") != "PROPOSED":
         return proposal
-    age = max(0, int(now.timestamp() - before.st_mtime))
+    age = int(now.timestamp() - after.st_mtime)
     proposal["local_snapshot"] = {
         "state": "STALE" if age > STALE_SECONDS else "OWNER_FILE_PRESENT",
         "local_file_age_s": age,
