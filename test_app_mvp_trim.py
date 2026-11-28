@@ -81,9 +81,19 @@ class Mvp(unittest.TestCase):
         self.assertIn('class="talk-empty"', talk)
         self.assertIn('id="mvp-first-run-reopen"', HTML)
 
+    def test_private_product_talk_groups_and_honest_principal(self):
+        talk = HTML.split('id="panel-conversacion"', 1)[1].split('id="panel-cuaderno"', 1)[0]
+        self.assertIn('id="talk-primary-agent" role="status" aria-live="polite" data-state="NO_DATA"', talk)
+        self.assertIn('data-cause="principal_not_verified"', talk)
+        self.assertIn('<h4>Local models</h4>', talk)
+        self.assertIn('<h4>Web models</h4>', talk)
+        self.assertIn('data-cause="web_connection_not_verified"', talk)
+        self.assertGreater(talk.index('id="superbot-orchestrator"'), talk.index('id="superbot-agent-disclosure"'))
+        self.assertLess(talk.index('id="superbot-orchestrator"'), talk.index('</details>'))
+
     def test_worker_is_not_stale(self):
-        self.assertIn('preceptoros-armazon-v258', SW)
-        for path in ('/app.js?v=59', '/app.css?v=61', '/zonas.js?v=7'):
+        self.assertIn('preceptoros-armazon-v259', SW)
+        for path in ('/app.js?v=59', '/app.css?v=62', '/zonas.js?v=7'):
             self.assertIn(path, HTML)
             self.assertIn(path, SW)
 

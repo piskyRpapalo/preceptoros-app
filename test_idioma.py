@@ -476,6 +476,12 @@ APP_ENGLISH_FROZEN_COPY = {
 APP_MVP_FROZEN_VISUAL_COPY_20261119 = {
     # Talk help and empty-state copy reviewed in the conversation-first change.
     "Help",
+    "Primary orchestrator",
+    "Not verified",
+    "Plan references",
+    "Local models",
+    "Web models",
+    "No verified web connection.",
     "No messages in this view yet. Choose a model or use Mini Orc",
     'A public visitor can explore Open World without joining your',
     'About this APP',

@@ -1491,7 +1491,12 @@ html[data-reduce-motion="true"] #talk-processing .talk-processing-crab {
 #panel-conversacion #talk-actions { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem; margin: 0; }
 #panel-conversacion #talk-actions > #hex-avatar-voice { grid-column: 1 / -1; box-sizing: border-box; width: 100%; min-width: 0;
   padding: .35rem; border: 1px solid var(--line); border-radius: var(--radio); background: var(--paper); }
-#panel-conversacion #hex-avatar-face { width: 44px; height: 44px; }
+#panel-conversacion #hex-avatar-face { display: none; }
+#panel-conversacion #hex-avatar-voice { grid-template-columns: repeat(4,minmax(44px,1fr)) !important; }
+#panel-conversacion .superbot-agents { flex: 0 1 auto; }
+#panel-conversacion .superbot-agent-names, #panel-conversacion .superbot-agent-status-dot { display: none; }
+#panel-conversacion .talk-plan-label { font-size: .82rem; }
+#panel-conversacion .superbot-heading { align-items: baseline; }
 #panel-conversacion #hex-avatar-voice > button { min-width: 44px; min-height: 44px; padding: .2rem; font: 600 .8rem/1.2 system-ui,sans-serif;
   white-space: normal; overflow-wrap: anywhere; color: var(--ink); background: var(--ground);
   border: 1px solid var(--line); border-radius: var(--radio); cursor: pointer; }
