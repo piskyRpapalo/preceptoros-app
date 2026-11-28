@@ -1,5 +1,11 @@
 # Repository contract · PreceptorOS
 
+## Operational preflight · Native MCP first (2026-11-28)
+
+For operational work, first connect to the owner-provided PreceptorOS native MCP when available. Check ping, capabilities, the actual tool catalog and effective task authorization. Follow [Study · operational preflight](https://github.com/piskyRpapalo/study/blob/main/08-ai-fluency.md). Prefer its bounded workspace, diagnostics, tests and relay; external connectors are optional only for a documented unmet need. Public contributors without private access may continue on permitted public sources.
+
+Report missing capabilities through the existing Mesa with sources, reuse, scoped tests, measurable acceptance, risks and rollback. Improve the same native MCP, never create duplicate authority or bypass grants. Do not infer execution from a catalog, connectivity or fixtures. Keep exact-head review and privacy gates. Small local models propose typed intents through existing host policy; no raw shell or authority by model output. Acho must express the same measured state in visual, audio and machine views.
+
 For an AI landing here: declare depth before parsing. The canonical budgets and load sets are in [Study · declared-depth reading law](https://github.com/piskyRpapalo/study/blob/main/08-ai-fluency.md); beyond them is NO_DATA with cause.
 This file is the canonical instruction set for agents working in this repository. Tool-specific instruction files must point here and may add tool mechanics only; they must not fork the house rules.
 
