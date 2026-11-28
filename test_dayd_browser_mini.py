@@ -28,7 +28,7 @@ class MiniBrowserDoor(unittest.TestCase):
         self.assertNotIn("localStorage", gate)
         self.assertNotIn("navigator.sendBeacon", gate)
 
-    def test_five_zones_and_accessible_explicit_toggle(self):
+    def test_six_zones_and_accessible_explicit_toggle(self):
         html=(ROOT / "interface/app.html").read_text(encoding="utf8")
         css=(ROOT / "interface/app.css").read_text(encoding="utf8")
         sw=(ROOT / "interface/sw.js").read_text(encoding="utf8")
@@ -40,7 +40,7 @@ class MiniBrowserDoor(unittest.TestCase):
         self.assertIn('const Cache = "preceptoros-armazon-v260"',sw)
         for asset in ("/offline_mini.js?v=1","/browser_mini_gate.js?v=4"):
             self.assertIn('"'+asset+'"',sw)
-        for panel in ("conversacion","cuaderno","lab","ajustes","modelos"):
+        for panel in ("conversacion","cuaderno","lab","ajustes","modelos","settings"):
             self.assertIn('id="tab-'+panel+'"',html)
         self.assertNotIn('id="tab-documentos"',html)
         self.assertIn('min-height: 44px',css)
@@ -53,7 +53,8 @@ class MiniBrowserDoor(unittest.TestCase):
             cwd=ROOT,capture_output=True,text=True,timeout=20,
         )
         self.assertEqual(proc.returncode,0,proc.stderr[-1600:]+proc.stdout[-1600:])
-        self.assertRegex(proc.stdout, r"(?m)(?:ℹ|#) pass 7")
+        for label, count in (("tests", 9), ("pass", 9), ("fail", 0), ("skipped", 0)):
+            self.assertRegex(proc.stdout, rf"(?m)^(?:ℹ|#) {label} {count}\s*$")
 
 if __name__=="__main__":
     unittest.main()
