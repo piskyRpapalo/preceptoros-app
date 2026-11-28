@@ -58,7 +58,7 @@ class PrivateTalkRoute(unittest.TestCase):
         sw = (ROOT / "interface/sw.js").read_text(encoding="utf8")
         self.assertIn('src="/browser_mini_gate.js?v=4"', html)
         self.assertIn('"/browser_mini_gate.js?v=4"', sw)
-        self.assertIn('const Cache = "preceptoros-armazon-v257"', sw)
+        self.assertIn('const Cache = "preceptoros-armazon-v258"', sw)
 
 
 if __name__ == "__main__":

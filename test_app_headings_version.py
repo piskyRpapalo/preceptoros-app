@@ -28,9 +28,9 @@ class HeadingsAndVersion(unittest.TestCase):
 
     def test_served_versions_aligned(self):
         sw = (ROOT / "interface/sw.js").read_text(encoding="utf8")
-        self.assertIn('href="/app.css?v=60"', HTML)
-        self.assertIn('"/app.css?v=60"', sw)
-        self.assertIn('const Cache = "preceptoros-armazon-v257"', sw)
+        self.assertIn('href="/app.css?v=61"', HTML)
+        self.assertIn('"/app.css?v=61"', sw)
+        self.assertIn('const Cache = "preceptoros-armazon-v258"', sw)
 
 
 if __name__ == "__main__":

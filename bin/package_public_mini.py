@@ -102,6 +102,7 @@ def shell(source: str) -> str:
     docs = re.sub(r'(<section\b[^>]*\bid="notebook-document-editor"[^>]*?)\s+hidden(?=[\s>])', r'\1', docs, count=1)
     app_header = extract_class(source, "header", "barra")
     intro = extract(source, "section", "mvp-first-run")
+    intro_help = extract(source, "button", "mvp-first-run-talk-help")
     agent_disclosure = extract(source, "details", "superbot-agent-disclosure")
     node_template = extract(source, "section", "node-public-template")
     mini_recover = extract(source, "section", "mini-recovery")
@@ -145,7 +146,7 @@ def shell(source: str) -> str:
   <header class="panel-cabecera superbot-panel-header"><h2 class="sr">Talk</h2><h3>Agents</h3>
   """ + agent_disclosure + """
   </header>
-  """ + intro + """
+  """ + intro_help + intro + """
   <p id="mini-offline-badge" role="status" aria-live="polite" data-state="DETERMINISTIC_ONLY" data-acho="DETERMINISTIC_ONLY">DETERMINISTIC_ONLY · local guide ready. Owner-only network actions are unavailable.</p>
   <div class="talk-model-picker">
     <button id="modelos-toggle" type="button" aria-expanded="false" aria-controls="modelos-menu">Mini Orchestrator · local</button>

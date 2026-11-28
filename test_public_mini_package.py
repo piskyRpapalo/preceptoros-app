@@ -35,6 +35,7 @@ class PublicMiniPackage(unittest.TestCase):
         self.assertNotIn('role="tab" aria-controls="panel-documentos"', projected)
         # Source-derived, not maintained in a second document/owner template.
         for tag, element_id in (("section","mvp-first-run"),
+                                ("button","mvp-first-run-talk-help"),
                                 ("section","node-public-template"),
                                 ("details","superbot-agent-disclosure"),
                                 ("form","node-identity-form"),
@@ -132,6 +133,7 @@ class PublicMiniPackage(unittest.TestCase):
         self.assertRaises(ValueError, module.shell, original.replace('id="tab-modelos"', 'id="tab-ajustes"'))
         self.assertRaises(ValueError, module.shell, original.replace('id="node-public-template"', 'id="other-template"'))
         self.assertRaises(ValueError, module.shell, original.replace('id="mvp-first-run"', 'id="legacy-intro"'))
+        self.assertRaises(ValueError, module.shell, original.replace('id="mvp-first-run-talk-help"', 'id="missing-intro-help"'))
         self.assertRaises(ValueError, module.extract, original, "form", "missing-form")
         self.assertRaises(ValueError, module.shell, original.replace('Sign deployment', 'Unsigned cédula POST'))
 

@@ -187,7 +187,7 @@ body {
 #panel-conversacion { overflow: hidden; }
 #panel-conversacion .hilo { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 #panel-conversacion textarea { max-height: 160px; }
-/* R4.6: keep one conversation surface even before the first reply. The global
+/* Keep one conversation surface even before the first reply. The global
    composer remains outside this scroll region. No synthetic history row. */
 #panel-conversacion { overflow-y: auto; gap: .4rem; padding: .65rem .8rem; }
 #panel-conversacion > :not(.hilo) { flex-shrink: 0; }
@@ -1483,7 +1483,7 @@ html[data-reduce-motion="true"] #talk-processing .talk-processing-crab {
 #compass-modo-camino, #compass-modo-detalle, #nodo-export-send { min-height: 44px; }
 #lab-rack-enlace:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* Talk R4.6 only. Native palette and controls; no duplicate composer or agent view. */
+/* Talk only. Native palette and controls; no duplicate composer or agent view. */
 #panel-conversacion > .superbot-panel-header { flex-wrap: wrap; gap: .25rem .6rem; margin: 0; }
 #panel-conversacion .superbot-heading { flex: 1 1 12rem; flex-wrap: wrap; gap: .25rem .5rem; }
 #panel-conversacion .superbot-orchestrator { overflow-wrap: anywhere; }

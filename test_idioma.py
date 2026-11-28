@@ -474,6 +474,9 @@ APP_ENGLISH_FROZEN_COPY = {
 # English-only visual copy explicitly audited for the APP MVP on 2026-11-19.
 # Future strings outside the pinned list remain a regression.
 APP_MVP_FROZEN_VISUAL_COPY_20261119 = {
+    # Talk help and empty-state copy reviewed in the conversation-first change.
+    "Help",
+    "No messages in this view yet. Choose a model or use Mini Orc",
     'A public visitor can explore Open World without joining your',
     'About this APP',
     'Accessibility',

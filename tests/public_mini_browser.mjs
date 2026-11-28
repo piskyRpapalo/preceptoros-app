@@ -115,13 +115,15 @@ try {
  assert.deepEqual(keyboard,{right:'tab-cuaderno',end:'tab-settings',home:'tab-conversacion',selected:'tab-conversacion'});
  assert.equal(await evaluate("document.querySelectorAll('[role=tab][tabindex=\"0\"]').length"),1);
  const first=await evaluate("({open:!document.getElementById('mvp-first-run').hidden,steps:document.querySelectorAll('#mvp-first-run ol > li').length,draft:localStorage.getItem('preceptoros.node-public-template/1')})");
- assert.deepEqual(first,{open:true,steps:3,draft:null});
+ assert.deepEqual(first,{open:false,steps:3,draft:null});
+ const guideState=await evaluate("(()=>{const help=document.getElementById('mvp-first-run-talk-help');const guide=document.getElementById('mvp-first-run');const state=()=>({open:!guide.hidden,expanded:help.getAttribute('aria-expanded')});const initial=state();help.click();const opened=state();help.click();const closed={...state(),focus:document.activeElement.id};help.click();return {initial,opened,closed,reopened:state()};})()");
+ assert.deepEqual(guideState,{initial:{open:false,expanded:'false'},opened:{open:true,expanded:'true'},closed:{open:false,expanded:'false',focus:'mvp-first-run-talk-help'},reopened:{open:true,expanded:'true'}});
  assert.ok(initial.scroll<=initial.client+4,'horizontal overflow '+JSON.stringify(initial));
  // "Find previous MINI" must reach the owner-controlled importer, NOT an unrelated model toggle.
  // Deterministic Mini model routing is unchanged and must remain available.
  const firstOpen=await evaluate("(()=>{document.getElementById('mvp-first-run-mini').click();return {node:!document.getElementById('panel-ajustes').hidden,expanded:document.getElementById('ajustes-nodo').open,focus:document.activeElement.id,import:!!document.getElementById('mini-recovery-file'),mini:document.getElementById('mini-local-toggle').getAttribute('aria-pressed'),cause:document.getElementById('mvp-first-run-state').dataset.cause};})()");
  assert.deepEqual(firstOpen,{node:true,expanded:true,focus:'mini-recovery-file',import:true,mini:'true',cause:'prior_export_required'});
- const firstNode=await evaluate("(()=>{document.getElementById('mvp-first-run-node').click();return {node:!document.getElementById('panel-ajustes').hidden,expanded:document.getElementById('ajustes-nodo').open,focus:document.activeElement.id,posts:0};})()");
+ const firstNode=await evaluate("(()=>{document.getElementById('tab-conversacion').click();if(document.getElementById('mvp-first-run').hidden)document.getElementById('mvp-first-run-talk-help').click();document.getElementById('mvp-first-run-node').click();return {node:!document.getElementById('panel-ajustes').hidden,expanded:document.getElementById('ajustes-nodo').open,focus:document.activeElement.id,posts:0};})()");
  assert.deepEqual(firstNode,{node:true,expanded:true,focus:'node-default-name',posts:0});
  assert.equal(writes.length,0,'opening My node must not write to any server');
  await evaluate("(()=>{document.getElementById('tab-settings').click();document.getElementById('mini-text-large').click();document.getElementById('mini-reduced-motion').click();return true;})()");
