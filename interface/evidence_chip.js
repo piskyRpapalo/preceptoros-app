@@ -49,7 +49,7 @@
   // A correlation reference is not authentication, permission, delivery or activity.
   function talkFields(m) {
     var fields = {}, labels = {message_id:"Event",in_reply_to:"Reply to",mission_id:"Mission",
-      request_id:"Request",receipt_ref:"Receipt reference",source:"Source",auth_ref:"Authorization reference",state:"Reported state",cause:"Reported cause"};
+      request_id:"Request",operation_id:"Operation",receipt_ref:"Receipt reference",source:"Source",auth_ref:"Authorization reference",state:"Reported state",cause:"Reported cause"};
     Object.keys(labels).forEach(function(k) {
       var v=m && m[k];
       if (typeof v==="number" && Number.isSafeInteger(v) && v>0) v=String(v);
@@ -58,9 +58,10 @@
     if (!m || (!Object.keys(fields).length && !["external","unknown"].includes(m.kind))) return null;
     var parts=Object.keys(fields).map(function(k){return labels[k]+": "+fields[k];});
     var positive=function(v){return Number.isSafeInteger(v)&&v>0;};
-    var bound=m.source==="talk-agent-sshsig"&&positive(m.n)&&m.message_id===m.n&&positive(m.auth_ref)&&
-      typeof m.from==="string"&&/^[a-z0-9][a-z0-9-]{0,23}$/.test(m.from)&&
-      typeof m.to==="string"&&/^[a-z0-9][a-z0-9-]{0,23}$/.test(m.to)&&!!fields.mission_id&&
+    var opaque=function(v){return typeof v==="string"&&/^[0-9a-f]{32}$/.test(v);};
+    var bound=m.source==="talk-agent-sshsig"&&positive(m.n)&&m.message_id===m.n&&positive(m.auth_ref)&&opaque(m.operation_id)&&opaque(m.mission_id)&&
+      typeof m.from==="string"&&/^[a-z0-9][a-z0-9-]{0,60}$/.test(m.from)&&
+      typeof m.to==="string"&&/^[a-z0-9][a-z0-9-]{0,60}$/.test(m.to)&&
       (m.in_reply_to===null||positive(m.in_reply_to)&&m.in_reply_to<m.n);
     if(bound){
       fields.from=m.from;fields.to=m.to;
