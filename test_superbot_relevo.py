@@ -228,9 +228,10 @@ class TaskBytes(unittest.TestCase):
                  ({"ok": True, "session": dict(card, session_id="s-other")},
                   "NO_DATA", "relay_session_preflight_unavailable"),
                  ({"estado": "DENIED"}, "NO_DATA", "relay_session_preflight_unavailable")]
-        with tempfile.TemporaryDirectory() as home, mock.patch.object(plan_store, "get"), \\
-                mock.patch.object(A, "evaluate_authorization") as authorize, \\
-                mock.patch.object(GJ, "claim_grant") as claim:
+        with (tempfile.TemporaryDirectory() as home,
+              mock.patch.object(plan_store, "get"),
+              mock.patch.object(A, "evaluate_authorization") as authorize,
+              mock.patch.object(GJ, "claim_grant") as claim):
             for page, state, cause in cases:
                 with self.subTest(cause=cause):
                     relay = mock.Mock(SECRET=None, FIRMA=None)
