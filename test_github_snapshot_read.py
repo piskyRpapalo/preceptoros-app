@@ -110,6 +110,7 @@ class GitHubSnapshotReadTests(unittest.TestCase):
     def test_deep_json_is_fail_closed(self):
         self.file.write_bytes(b"[" * 4096 + b"]" * 4096)
         self.file.chmod(0o600)
+        os.utime(self.file, (NOW.timestamp(), NOW.timestamp()))
         self.assertEqual(R.read(self.root, now=NOW)["cause"],
                          "owner_snapshot_invalid_or_unreadable")
 
@@ -144,11 +145,13 @@ class GitHubSnapshotReadTests(unittest.TestCase):
     def test_invalid_json(self):
         self.file.write_text("garbled", encoding="utf-8")
         self.file.chmod(0o600)
+        os.utime(self.file, (NOW.timestamp(), NOW.timestamp()))
         self.assertEqual(R.read(self.root, now=NOW)["cause"], "owner_snapshot_invalid_or_unreadable")
 
     def test_duplicate_json_field(self):
         self.file.write_text('{"owner":"a","owner":"b"}', encoding="utf-8")
         self.file.chmod(0o600)
+        os.utime(self.file, (NOW.timestamp(), NOW.timestamp()))
         self.assertEqual(R.read(self.root, now=NOW)["cause"], "owner_snapshot_invalid_or_unreadable")
 
     def test_invalid_extra_executable_field(self):
