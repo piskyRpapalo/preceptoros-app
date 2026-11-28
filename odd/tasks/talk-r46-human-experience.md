@@ -1,0 +1,3 @@
+# R4.6 Talk human experience
+
+Existing Talk only: six tabs unchanged; initial guide hidden until Help (existing Settings reopen also works); one history and global composer, one existing model chooser and Superbot disclosure, compact existing avatar controls with technical evidence disclosure. No new model, route, state store, permission, chat or authority. Existing first-run storage and voice/STT contracts retained. Test: 360/390/420/900 first-run browser path, accessible disclosure and no-submit voice fixture, version/cache pins. Browser/physical voice and contrast remain NO_DATA until actual measurement. Source baseline 5163b35e; owner screenshot not available to this session; existing browser text and source recovered. Rollback revert scoped PR.

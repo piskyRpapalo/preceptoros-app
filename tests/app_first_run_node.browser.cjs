@@ -8,7 +8,7 @@ const url=process.env.PREVIEW_URL||'http://127.0.0.1:18897/app.html';
  const browser=await puppeteer.launch({headless:true,executablePath:'/usr/bin/google-chrome',
   args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
-  for(const width of [360,420,900]){
+  for(const width of [360,390,420,900]){
    const ctx=await browser.createBrowserContext();
    const page=await ctx.newPage();await page.setViewport({width,height:720});
    const writes=[],errors=[];
@@ -16,7 +16,10 @@ const url=process.env.PREVIEW_URL||'http://127.0.0.1:18897/app.html';
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(url,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>!!window.PreceptorFirstRun);
+   assert.equal(await page.$eval('#mvp-first-run',e=>e.hidden),true);
+   await page.click('#mvp-first-run-talk-help');
    assert.equal(await page.$eval('#mvp-first-run',e=>e.hidden),false);
+   assert.equal(await page.$eval('#mvp-first-run-talk-help',e=>e.getAttribute('aria-expanded')),'true');
    assert.equal(await page.$$eval('#mvp-first-run ol > li',els=>els.length),3);
    assert.equal(await page.$eval('#mvp-first-run',e=>e.dataset.acho),'GUIDE_ONLY');
    assert.equal(await page.evaluate(()=>localStorage.getItem('preceptoros.node-public-template/1')),null);
@@ -52,7 +55,7 @@ const url=process.env.PREVIEW_URL||'http://127.0.0.1:18897/app.html';
    assert.equal(writes.length,0);
    await page.reload({waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>!!window.PreceptorFirstRun);
-   assert.equal(await page.$eval('#mvp-first-run',el=>el.hidden),false);
+   assert.equal(await page.$eval('#mvp-first-run',el=>el.hidden),true);
    assert.equal(await page.$eval('#node-default-name',el=>el.value),'My research companion');
    assert.equal(await page.$eval('#node-default-description',el=>el.value),'Helps me research local history with citations.');
    await page.click('#tab-lab');
@@ -62,7 +65,9 @@ const url=process.env.PREVIEW_URL||'http://127.0.0.1:18897/app.html';
    assert.equal(await page.evaluate(()=>document.activeElement?.id),'plan-titulo');
    assert.equal(writes.length,0);
    await page.click('#tab-conversacion');
+   await page.click('#mvp-first-run-talk-help');
    await page.click('#mvp-first-run-finish');
+   assert.equal(await page.evaluate(()=>document.activeElement?.id),'mvp-first-run-talk-help');
    assert.equal(await page.$eval('#mvp-first-run',el=>el.hidden),true);
    assert.equal(await page.evaluate(()=>localStorage.getItem('preceptoros.app-first-run/1')),'done');
    await page.reload({waitUntil:'domcontentloaded'});

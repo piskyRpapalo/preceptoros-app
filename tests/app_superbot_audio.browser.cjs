@@ -5,7 +5,7 @@ const base=process.env.PREVIEW_URL||"http://127.0.0.1:18894/app.html";
 (async()=>{
  const browser=await puppeteer.launch({headless:true,executablePath:"/usr/bin/google-chrome",args:["--no-sandbox","--disable-dev-shm-usage"]});
  try{
-  for(const width of [360,420,900]){
+  for(const width of [360,390,420,900]){
    // Different volunteers do not share the same origin storage or audio opt-in.
    const userContext=await browser.createBrowserContext();
    const page=await userContext.newPage();
@@ -31,12 +31,19 @@ const base=process.env.PREVIEW_URL||"http://127.0.0.1:18894/app.html";
       superbotCount:document.getElementById("superbot-agent-count")?.textContent,
       audioWitness:window.__audioWitness,duplicateAudioIds:document.querySelectorAll("#acho-sonido").length,
       tabCount:document.querySelectorAll('.pestanas [role="tab"]').length,
-      bodyOverflow:document.documentElement.scrollWidth>innerWidth
+      bodyOverflow:document.documentElement.scrollWidth>innerWidth,
+      guideHidden:document.getElementById('mvp-first-run').hidden,
+      voiceControls:[...document.querySelectorAll('#hex-avatar-voice > button')].map(b=>({w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height})),
+      voiceDetailsClosed:!document.getElementById('hex-avatar-details').open,
+      composerVisible:document.getElementById('form-chat').getBoundingClientRect().bottom<=innerHeight+1
    }));
    assert.equal(initial.title,"Agents");assert.equal(initial.talkTitleHidden,true);
    assert.match(initial.superbotCount,/plan unavailable/);
    assert.equal(initial.duplicateAudioIds,1);
    assert.equal(initial.tabCount,6);assert.equal(initial.bodyOverflow,false);
+   assert.equal(initial.guideHidden,true);assert.equal(initial.voiceDetailsClosed,true);
+   assert.equal(initial.voiceControls.length,4);assert.ok(initial.voiceControls.every(b=>b.w>=44&&b.h>=44));
+   assert.equal(initial.composerVisible,true);
    assert.equal(initial.audioWitness.tones,0);assert.equal(initial.audioWitness.speeches.length,0);
    await page.click("#tab-settings");
    await page.click("#settings-accessibility > summary");

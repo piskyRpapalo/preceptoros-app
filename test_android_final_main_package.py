@@ -163,9 +163,9 @@ class PreceptorOSRound2Contract(unittest.TestCase):
         with (ROOT / "interface/face/bubble/openworld_crab_body.js").open("rb") as source:
             self.assertEqual(file_sha(source), BODY)
         sw = (ROOT / "interface/sw.js").read_text()
-        self.assertIn("preceptoros-armazon-v256", sw)
-        self.assertIn('"/app.css?v=59"', sw)
-        self.assertIn('"/mvp_first_run.js?v=2"', sw)
+        self.assertIn("preceptoros-armazon-v257", sw)
+        self.assertIn('"/app.css?v=60"', sw)
+        self.assertIn('"/mvp_first_run.js?v=3"', sw)
 
     @unittest.skipUnless(APK_PATH, "NO_DATA(no_sealed_apk_in_CI)")
     def test_sealed_apk_identity_and_certificate(self):

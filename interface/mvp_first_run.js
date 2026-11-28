@@ -18,10 +18,11 @@
     el.dataset.state=state;el.dataset.acho=state;el.dataset.cause=cause;
     if (typeof text==="string")el.textContent=text;
   }
-  const guide=$("mvp-first-run"),feedback=$("mvp-first-run-state");
+  const guide=$("mvp-first-run"),feedback=$("mvp-first-run-state"),help=$("mvp-first-run-talk-help");
   function showGuide() {
     if (!guide) return;
     guide.hidden=false;
+    help?.setAttribute("aria-expanded","true");
     mark(guide,"GUIDE_ONLY","reopened_by_owner");
     mark(feedback,"GUIDE_ONLY","intro_open","Introduction is available. No node request has been sent.");
     guide.scrollIntoView?.({block:"nearest",behavior:"auto"});
@@ -65,12 +66,17 @@
     try {if (root.localStorage.getItem(seenKey)==="done")guide.hidden=true;}
     catch {mark(feedback,"NO_DATA","local_storage_unavailable",
       "This browser cannot remember introduction preferences. No node data has been sent.");}
+    help?.addEventListener("click",()=>{
+      if(guide.hidden){showGuide();return;}
+      guide.hidden=true;help.setAttribute("aria-expanded","false");help.focus();
+    });
     $("mvp-first-run-mini")?.addEventListener("click",goMini);
     $("mvp-first-run-node")?.addEventListener("click",openNode);
     $("mvp-first-run-finish")?.addEventListener("click",()=>{
       try {
         root.localStorage.setItem(seenKey,"done");
         guide.hidden=true;
+        help?.setAttribute("aria-expanded","false");help?.focus();
         mark(feedback,"SAVED_LOCAL","explicit_owner_choice","Introduction dismissed on this device.");
       } catch {
         mark(feedback,"NO_DATA","local_storage_unavailable",

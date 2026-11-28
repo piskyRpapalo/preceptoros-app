@@ -187,20 +187,13 @@ body {
 #panel-conversacion { overflow: hidden; }
 #panel-conversacion .hilo { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 #panel-conversacion textarea { max-height: 160px; }
-/* An empty MVP Talk has no messages to scroll. Do not stretch the empty
-   thread into a full-screen gap between "Write a plan" and the composer.
-   When the first message arrives the existing anchored chat layout returns. */
-#panel-conversacion .hilo:empty { display: none; }
-body:has(#panel-conversacion:not([hidden]) .hilo:empty) .carril {
-  flex: 0 0 auto;
-  height: auto;
-  overflow: visible;
-}
-body:has(#panel-conversacion:not([hidden]) .hilo:empty) #panel-conversacion {
-  position: relative;
-  inset: auto;
-  overflow: visible;
-}
+/* R4.6: keep one conversation surface even before the first reply. The global
+   composer remains outside this scroll region. No synthetic history row. */
+#panel-conversacion { overflow-y: auto; gap: .4rem; padding: .65rem .8rem; }
+#panel-conversacion > :not(.hilo) { flex-shrink: 0; }
+#panel-conversacion .hilo { flex: 1 1 10rem; min-height: 6rem; }
+#panel-conversacion .talk-empty { display: none; margin: .5rem 0 0; color: var(--ink-soft); font-size: .9rem; text-align: center; }
+#panel-conversacion:has(#hilo:empty) .talk-empty { display: block; }
 
 .redactar { display: flex; gap: .5rem; align-items: flex-end; }
 #form-chat.redactar-anclado {
@@ -1489,3 +1482,21 @@ html[data-reduce-motion="true"] #talk-processing .talk-processing-crab {
 #panel-cuaderno summary, #panel-lab summary, #panel-ajustes summary { min-height: 44px; box-sizing: border-box; padding-block: .65rem; }
 #compass-modo-camino, #compass-modo-detalle, #nodo-export-send { min-height: 44px; }
 #lab-rack-enlace:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Talk R4.6 only. Native palette and controls; no duplicate composer or agent view. */
+#panel-conversacion > .superbot-panel-header { flex-wrap: wrap; gap: .25rem .6rem; margin: 0; }
+#panel-conversacion .superbot-heading { flex: 1 1 12rem; flex-wrap: wrap; gap: .25rem .5rem; }
+#panel-conversacion .superbot-orchestrator { overflow-wrap: anywhere; }
+#panel-conversacion .superbot-agents { flex: 1 1 9rem; }
+#panel-conversacion #talk-actions { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem; margin: 0; }
+#panel-conversacion #talk-actions > #hex-avatar-voice { grid-column: 1 / -1; box-sizing: border-box; width: 100%; min-width: 0;
+  padding: .35rem; border: 1px solid var(--line); border-radius: var(--radio); background: var(--paper); }
+#panel-conversacion #hex-avatar-face { width: 44px; height: 44px; }
+#panel-conversacion #hex-avatar-voice > button { min-width: 44px; min-height: 44px; padding: .2rem; font: 600 .8rem/1.2 system-ui,sans-serif;
+  white-space: normal; overflow-wrap: anywhere; color: var(--ink); background: var(--ground);
+  border: 1px solid var(--line); border-radius: var(--radio); cursor: pointer; }
+#panel-conversacion #hex-avatar-details { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; }
+#panel-conversacion #hex-avatar-details > summary { box-sizing: border-box; min-height: 44px; padding: .55rem .35rem; cursor: pointer; font-size: .85rem; }
+#panel-conversacion :is(#hex-avatar-voice button,#hex-avatar-details summary,#mvp-first-run-talk-help):focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+#panel-conversacion #mvp-first-run { margin: 0; }
+@media (max-width: 390px) { #panel-conversacion { padding-inline: .55rem; } #panel-conversacion #talk-actions { gap: .25rem; } }
