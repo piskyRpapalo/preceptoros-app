@@ -201,6 +201,20 @@ def dispatch(home: Path, *, run_id: str, task_raw: bytes, session_id: str, goal_
     cause = relay.goal_covers(goal_id, VOICE, session_id)                       # boundary 1: the owner's goal
     if cause:
         return _r("REJECTED", cause)
+    # First version requires synchronous managed-terminal delivery. A mailbox
+    # can only queue a message and would consume the grant without delivery.
+    try:
+        page = relay.read_events(session_id, 0, 1, observe_only=True)
+    except Exception:
+        return _r("NO_DATA", "relay_session_preflight_unavailable")
+    session = page.get("session") if isinstance(page, dict) and page.get("ok") is True else None
+    if (not isinstance(session, dict) or session.get("session_id") != session_id
+            or not isinstance(session.get("grants"), dict) or session["grants"].get("read") is not True):
+        return _r("NO_DATA", "relay_session_preflight_unavailable")
+    if session.get("mode") != "tmux":
+        return _r("REJECTED", "managed_terminal_required")
+    if session.get("state") not in {"waiting", "working"}:
+        return _r("REJECTED", "managed_terminal_unavailable")
     request = request_bytes(run_id, task_sha, goal_id, session_id, task["agent_id"])
     verdict = A.evaluate_authorization(                                         # boundary 2: the Sovereign's grant
         card_raw, grant_raw, account=account, message_signature=request_signature, signed_message=request,

@@ -218,6 +218,36 @@ class SuperbotRelay(unittest.TestCase):
 
 
 class TaskBytes(unittest.TestCase):
+    def test_dispatch_preflight_does_not_consume_a_grant_for_an_unavailable_terminal(self):
+        task = S.task_bytes("a" * 64, "lantern", "lab.read_document", "Read one file.")
+        sid = "s-fixture"
+        card = {"session_id": sid, "mode": "mailbox", "state": "waiting", "grants": {"read": True}}
+        cases = [({"ok": True, "session": card}, "REJECTED", "managed_terminal_required"),
+                 ({"ok": True, "session": dict(card, mode="tmux", state="disconnected")},
+                  "REJECTED", "managed_terminal_unavailable"),
+                 ({"ok": True, "session": dict(card, session_id="s-other")},
+                  "NO_DATA", "relay_session_preflight_unavailable"),
+                 ({"estado": "DENIED"}, "NO_DATA", "relay_session_preflight_unavailable")]
+        with tempfile.TemporaryDirectory() as home, mock.patch.object(plan_store, "get"), \\
+                mock.patch.object(A, "evaluate_authorization") as authorize, \\
+                mock.patch.object(GJ, "claim_grant") as claim:
+            for page, state, cause in cases:
+                with self.subTest(cause=cause):
+                    relay = mock.Mock(SECRET=None, FIRMA=None)
+                    relay.goal_covers.return_value = None
+                    relay.read_events.return_value = page
+                    out = S.dispatch(Path(home), run_id="sb-test-1", task_raw=task,
+                                     session_id=sid, goal_id="goal", card_raw=b"", grant_raw=b"",
+                                     account={}, request_signature="", allowed_signers=None,
+                                     agent_key_dir=None, device_id="fixture", conditions_bytes=b"",
+                                     journal_db=Path(home) / "journal.db", relay=relay)
+                    self.assertEqual((out["state"], out["cause"]), (state, cause))
+                    relay.read_events.assert_called_once_with(sid, 0, 1, observe_only=True)
+                    relay.goal_send.assert_not_called()
+            authorize.assert_not_called()
+            claim.assert_not_called()
+            self.assertEqual(S.runs(Path(home)), [])
+
     def test_task_bytes_are_canonical_and_closed(self):
         raw = S.task_bytes("a" * 64, "lantern", "lab.read_document", "Read it.")
         self.assertEqual(S.parse_task(raw)["agent_id"], "lantern")
