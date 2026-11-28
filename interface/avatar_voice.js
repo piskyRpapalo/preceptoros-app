@@ -77,7 +77,7 @@
     return el;
   };
   const listen = button('hex-avatar-listen', 'Hablar y enviar · solo STT local');
-  const read = button('hex-avatar-read', 'Leer último mensaje visible · voz local');
+  const read = button('hex-avatar-read', 'Leer mensaje seleccionado o último visible · voz local');
   const stop = button('hex-avatar-stop', 'Interrumpir voz');
   const mute = button('hex-avatar-mute', 'Silenciar voz');
   mute.setAttribute('aria-pressed', 'false');
@@ -314,11 +314,36 @@
     } catch (_) { if (token === speechRun) project('no_data', 'local_stt_unavailable', 'browser_local_stt_probe'); }
     finally { if (!hostFallback) listen.disabled = false; }
   }
-  function latestMessage() {
-    const items = [...thread.querySelectorAll('li')].filter(el =>
-      !el.classList.contains('mio') && !el.classList.contains('espera') &&
+  let selectedHistoryRow = null;
+  function readableRows() {
+    return [...thread.querySelectorAll('li')].filter(el =>
+      !el.hidden && !el.classList.contains('espera') && !el.classList.contains('hilo-meta') &&
       el.textContent && el.textContent.trim());
-    return items.length ? items[items.length - 1].textContent.trim() : '';
+  }
+  thread.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const evidence = root.PreceptorEvidence;
+    if (!evidence || typeof evidence.historyTarget !== 'function') return;
+    const rows = readableRows();
+    const current = doc.activeElement === thread ? null : doc.activeElement?.closest('li');
+    const target = evidence.historyTarget(rows,current,event.key);
+    if (!target) return;
+    event.preventDefault();
+    target.tabIndex = -1;
+    selectedHistoryRow = target;
+    target.focus();
+  });
+  thread.addEventListener('focusin', event => {
+    const row = event.target.closest('li');
+    if (row && readableRows().includes(row)) selectedHistoryRow = row;
+  });
+  function latestMessage() {
+    const rows = readableRows();
+    const row = rows.includes(selectedHistoryRow) ? selectedHistoryRow :
+      rows.filter(el => !el.classList.contains('mio')).at(-1);
+    if (!row) return '';
+    const phrase = root.PreceptorEvidence?.visiblePhrase?.(row) || row.textContent.trim();
+    return row.querySelector('[data-talk-evidence]') ? phrase : 'Autoría no acreditada. ' + phrase;
   }
   async function speakLast() {
     if (muted) return project('muted', 'operator_muted', 'operator_local_only');
@@ -337,7 +362,7 @@
       project('speaking', 'local_speech_requested_audition_unverified', 'native_voice.js');
       // Read the actual visible reply once, not the changing state sentence:
       // the state remains available in accessible labels and machine JSON without recursive narration.
-      const utterance = 'Último mensaje visible, autoría no acreditada: ' + phrase;
+      const utterance = 'Mensaje visible: ' + phrase;
       voice.read(utterance.slice(0, 32768), 'es-ES', message => {
         if (token !== speechRun) return;
         if (/Reading visible text/.test(message)) project('speaking', 'local_speech_requested_audition_unverified', 'native_voice.js');

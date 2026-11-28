@@ -46,7 +46,39 @@
     return span;
   }
 
-  var api = { text: text, normal: normal, make: make, table: tabla };
+  // A correlation reference is not authentication, permission, delivery or activity.
+  function talkFields(m) {
+    var fields = {}, labels = {message_id:"Event",in_reply_to:"Reply to",mission_id:"Mission",
+      request_id:"Request",receipt_ref:"Receipt reference",source:"Source",state:"Reported state",cause:"Reported cause"};
+    Object.keys(labels).forEach(function(k) {
+      var v=m && m[k];
+      if (typeof v==="number" && Number.isSafeInteger(v) && v>0) v=String(v);
+      if (typeof v==="string" && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/.test(v)) fields[k]=v;
+    });
+    if (!m || (!Object.keys(fields).length && !["external","unknown"].includes(m.kind))) return null;
+    var parts=Object.keys(fields).map(function(k){return labels[k]+": "+fields[k];});
+    parts.push("Identity and authorization: NO_DATA (host attestation not projected)");
+    return {fields:fields,identity:"NO_DATA",authorization:"NO_DATA",cause:"host_attestation_not_projected",text:parts.join(" · ")};
+  }
+  function talkMeta(el,m) {
+    var p=talkFields(m);
+    if (p) { el.dataset.talkEvidence=JSON.stringify(p); el.append(" · "+p.text); }
+  }
+  function historyTarget(rows,current,key) {
+    if (!rows.length) return null;
+    var i=rows.indexOf(current),last=rows.length-1;
+    if(key==="Home")return rows[0];
+    if(key==="End")return rows[last];
+    if(key==="ArrowDown")return rows[Math.min(last,i+1)];
+    if(key==="ArrowUp")return rows[i<0?last:Math.max(0,i-1)];
+    return null;
+  }
+  function visiblePhrase(row) {
+    if(!row)return "";
+    var parts=Array.from(row.children||[]).map(function(x){return String(x.textContent||"").trim();}).filter(Boolean);
+    return parts.length?parts.join(". "):String(row.textContent||"").trim();
+  }
+  var api = { text: text, normal: normal, make: make, table: tabla, talkFields, talkMeta, historyTarget, visiblePhrase };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.PreceptorEvidence = api;
 
