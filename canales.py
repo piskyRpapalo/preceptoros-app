@@ -313,8 +313,9 @@ def proyecta_talk_agente(n, ts, actor, text, machine):
             "in_reply_to": reply, "source": TALK_AGENT_SOURCE, "auth_ref": claim}
 
 
-def _lee_talk_agente(base, actor, peer, mission_id, *, since=0, limit=21, operation_id=None):
+def _lee_talk_agente(base, actor, peer, mission_id, *, since=0, limit=21, recover=None):
     """Read only verified events for this pair and mission, in ledger order."""
+    operation_id, task_sha256 = recover or (None, None)
     rows = _filas(base, """
         select n, ts, actor, cuerpo_json from eventos
          where tipo = ? and n > ?
@@ -324,11 +325,13 @@ def _lee_talk_agente(base, actor, peer, mission_id, *, since=0, limit=21, operat
              and json_extract(cuerpo_json, '$.maquina.mission_id') = ?
              and ((actor = ? and json_extract(cuerpo_json, '$.maquina.para') = ?)
                or (actor = ? and json_extract(cuerpo_json, '$.maquina.para') = ?))
-             and (? is null or (actor = ? and json_extract(cuerpo_json, '$.maquina.request_id') = ?))
+             and (? is null or (actor = ?
+               and json_extract(cuerpo_json, '$.maquina.request_id') = ?
+               and json_extract(cuerpo_json, '$.maquina.request_context') = ?))
            else 0 end
          order by n limit ?
         """, (TIPO, since, TALK_AGENT_SOURCE, mission_id, actor, peer, peer, actor,
-              operation_id, actor, operation_id, limit))
+              operation_id, actor, operation_id, task_sha256, limit))
     if rows is None:
         return []
     out = []

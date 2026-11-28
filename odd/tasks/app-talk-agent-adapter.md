@@ -4,7 +4,7 @@
 
 The write path appends to `orquesta` in the existing `eventos.db`. Its storage ACK carries the ledger event ID, sender, recipient, operation ID, mission, optional reply event ID, source, and the write grant claim reference. The owner projection exposes those same fields. The message and its ACK record an append. A reply is a separate event from the recipient.
 
-A read grant is specific to the caller, the peer, the mission, and the signed cursor or recovery request. An operation ID is unique per sender across missions. A replay is refused even with a fresh grant. If a grant was consumed and the append was unconfirmed, a freshly granted read can recover that sender's committed event. Until the event can be located, the outcome stays unknown. A newly authorized retry can reuse the original operation ID without causing a second append.
+A read grant is specific to the caller, the peer, the mission, and the signed cursor or recovery request. An operation ID is unique per sender across missions. A replay is refused even with a fresh grant. If a grant was consumed and the append was unconfirmed, a freshly granted read can recover that sender's committed event by operation ID and exact signed task digest. Until the event can be located, the outcome stays unknown. A newly authorized retry can reuse the original operation ID without causing a second append.
 
 ## Transport prerequisite
 

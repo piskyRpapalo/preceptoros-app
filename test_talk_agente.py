@@ -58,8 +58,12 @@ class TalkAgentTests(unittest.TestCase):
         if capability == "talk.write":
             task.update(recipient=peer, in_reply_to=None, text="fixture message")
         else:
-            task.update(peer=peer, since=0, recover_operation_id=None)
+            task.update(peer=peer, since=0, recover_operation_id=None, recover_task_sha256=None)
         return dict(task, **changes)
+
+    def recovery(self, agent, peer, original):
+        return self.operation(agent, peer, "talk.read", recover_operation_id=original["operation_id"],
+                              recover_task_sha256=hashlib.sha256(contracts.canonical_bytes(original)).hexdigest())
 
     def signed(self, task, signing_agent=None, **grant_changes):
         agent_id = task["agent_id"]
@@ -192,17 +196,19 @@ class TalkAgentTests(unittest.TestCase):
         with mock.patch.object(canales, "_anexa_talk_agente", side_effect=lose_ack):
             self.assertEqual(self.execute(task)["state"], "OUTCOME_UNKNOWN")
         for agent, peer, state in (("beacon", "lantern", "OUTCOME_UNKNOWN"), ("lantern", "beacon", "ACK")):
-            recover = self.operation(agent, peer, "talk.read", recover_operation_id=task["operation_id"])
+            recover = self.recovery(agent, peer, task)
             result = self.execute(recover, replace(self.talk))
             self.assertEqual(result["state"], state, result)
             if state == "ACK":
                 self.assertEqual(result["event"]["operation_id"], task["operation_id"])
+        mistaken = self.recovery("lantern", "beacon", dict(task, text="different signed content"))
+        self.assertEqual(self.execute(mistaken)["state"], "OUTCOME_UNKNOWN")
         self.assertEqual(self.execute(task)["state"], "REJECTED")
 
         lost = self.operation("lantern", "beacon", "talk.write")
         with mock.patch.object(canales, "_anexa_talk_agente", side_effect=OSError("fixture crash before append")):
             self.assertEqual(self.execute(lost)["state"], "OUTCOME_UNKNOWN")
-        recover = self.operation("lantern", "beacon", "talk.read", recover_operation_id=lost["operation_id"])
+        recover = self.recovery("lantern", "beacon", lost)
         self.assertEqual(self.execute(recover)["state"], "OUTCOME_UNKNOWN")
         self.assertEqual(self.execute(lost)["state"], "ACK")  # fresh exact grant, same operation id
         self.assertEqual(self.execute(recover)["state"], "ACK")
@@ -234,5 +240,5 @@ class TalkAgentTests(unittest.TestCase):
             duplicate = self.execute(task)
             self.assertEqual(duplicate["cause"], "talk_operation_already_committed")
         self.assertEqual(result["event"]["message_id"], 2)
-        recovery = self.operation("lantern", "beacon", "talk.read", recover_operation_id=task["operation_id"])
+        recovery = self.recovery("lantern", "beacon", task)
         self.assertEqual(self.execute(recovery)["event"], result["event"])

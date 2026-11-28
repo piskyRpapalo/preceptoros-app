@@ -15,7 +15,7 @@ import grant_journal
 SCHEMA = "preceptoros.talk-agent-operation/1"
 _COMMON = {"schema", "thread", "capability", "agent_id", "mission_id", "operation_id"}
 _FIELDS = {"talk.write": _COMMON | {"recipient", "in_reply_to", "text"},
-           "talk.read": _COMMON | {"peer", "since", "recover_operation_id"}}
+           "talk.read": _COMMON | {"peer", "since", "recover_operation_id", "recover_task_sha256"}}
 
 
 def _event_ref(value, minimum):
@@ -47,9 +47,12 @@ def _parse_operation(raw):
             raise ValueError("invalid_message_text")
     else:
         recover = task["recover_operation_id"]
-        if not _event_ref(task["since"], 0) or (recover is not None and
-                                                (not _opaque_id(recover) or task["since"] != 0)):
+        digest = task["recover_task_sha256"]
+        if not _event_ref(task["since"], 0) or (recover is None) != (digest is None):
             raise ValueError("invalid_read_scope")
+        if recover is not None and (not _opaque_id(recover) or task["since"] != 0
+                                    or not isinstance(digest, str) or not contracts.HEX64.fullmatch(digest)):
+            raise ValueError("invalid_recovery_reference")
     return task
 
 
@@ -82,7 +85,8 @@ class Talk:
             return _result("REJECTED", "operation_principal_mismatch")
         capability = task["capability"]
         peer = task["recipient"] if capability == "talk.write" else task["peer"]
-        if not isinstance(peer, str) or peer == principal or peer not in self.agents:
+        if (not isinstance(peer, str) or peer == principal or peer not in self.agents
+                or canales.es_soberano(principal) or canales.es_soberano(peer)):
             return _result("REJECTED", "invalid_talk_peer")
         card, account = self.agents[principal]
         peer_card, peer_account = self.agents[peer]
@@ -125,11 +129,12 @@ class Talk:
         return self._write(principal, peer, task, verdict["task_sha256"], claim["n"])
 
     def _read(self, principal, peer, task):
-        recover = task["recover_operation_id"]
+        operation_id = task["recover_operation_id"]
+        recover = (operation_id, task["recover_task_sha256"]) if operation_id is not None else None
         cursor = task["since"]
         try:
             rows = canales._lee_talk_agente(self.base, principal, peer, task["mission_id"],
-                                            since=cursor, operation_id=recover, limit=2 if recover else 21)
+                                            since=cursor, recover=recover, limit=2 if recover else 21)
         except (OSError, sqlite3.Error, ValueError):
             return _result("NO_DATA", "talk_history_unavailable")
         if recover:
