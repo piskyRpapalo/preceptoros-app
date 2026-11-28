@@ -200,8 +200,11 @@ def stream(base, name, msgs, emit, opener=None, clock=time.monotonic):
                     text.append(piece)
                     if not emit({"e": "token", "t": piece}):
                         return {"state": "CANCELLED"}
-                if chunk.get("done"):
-                    if not text:
+                if "done" in chunk and type(chunk["done"]) is not bool:
+                    emit({"e": "error", "cause": "engine_done_invalid"})
+                    return {"state": "NO_DATA", "cause": "engine_done_invalid"}
+                if chunk.get("done") is True:
+                    if not "".join(text).strip():
                         emit({"e": "error", "cause": "engine_returned_no_text"})
                         return {"state": "NO_DATA", "cause": "engine_returned_no_text"}
                     receipt = {"state": "MEASURED", "model": name,
@@ -210,7 +213,8 @@ def stream(base, name, msgs, emit, opener=None, clock=time.monotonic):
                                "load_ms": round(chunk["load_duration"] / 1e6) if isinstance(chunk.get("load_duration"), int) else None,
                                "tokens": chunk.get("eval_count") if isinstance(chunk.get("eval_count"), int) else None,
                                "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-                    emit(dict(receipt, e="done"))
+                    if not emit(dict(receipt, e="done")):
+                        return {"state": "CANCELLED"}
                     return dict(receipt, text="".join(text))
     except Exception as exc:
         cause = "engine_timeout" if "timed out" in str(exc) else "engine_unreachable"

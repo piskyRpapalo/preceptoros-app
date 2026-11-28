@@ -114,6 +114,32 @@ class ModelosRack(unittest.TestCase):
                      lambda e: True, opener=empty)
         self.assertEqual(r["cause"], "engine_returned_no_text")
 
+    def test_terminal_delivery_failure_does_not_mark_a_turn_measured(self):
+        engine, events = FakeEngine(), []
+        def emit(event):
+            events.append(event)
+            return event["e"] != "done"
+        result = m.stream("http://100.64.1.2:11434", "qwen3:4b",
+                          [{"role": "user", "content": "hola"}], emit, opener=engine)
+        self.assertEqual(result, {"state": "CANCELLED"})
+        self.assertTrue(engine.closed)
+
+    def test_whitespace_only_and_malformed_done_are_not_measured(self):
+        for content, done, cause in (
+            ("  \n\t", True, "engine_returned_no_text"),
+            ("text", "false", "engine_done_invalid"),
+            ("text", 1, "engine_done_invalid"),
+        ):
+            with self.subTest(cause=cause, done=done):
+                events = []
+                engine = FakeEngine(chunks=[
+                    {"model": "qwen3:4b", "message": {"content": content}, "done": done}])
+                result = m.stream("http://100.64.1.2:11434", "qwen3:4b",
+                                  [{"role": "user", "content": "hola"}],
+                                  lambda event: events.append(event) or True, opener=engine)
+                self.assertEqual(result, {"state": "NO_DATA", "cause": cause})
+                self.assertNotIn("done", [event["e"] for event in events])
+
     def test_only_a_completed_turn_marks_e2e(self):
         m.record_e2e("rack-a/qwen3:4b", {"at": "2026-11-23T01:00:00Z"}, self.e2e)
         c = m.catalog(self.hosts, self.e2e, opener=FakeEngine())
