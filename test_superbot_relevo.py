@@ -217,6 +217,59 @@ class SuperbotRelay(unittest.TestCase):
         self.assertEqual(out, {"state": "NO_DATA", "cause": "relay_unavailable"})
 
 
+class ReceiptChain(unittest.TestCase):
+    def test_receipt_chain_and_page_fences(self):
+        sid, op = "s-fixture", "sb-fixture"
+        def event(seq, kind, operation=op):
+            text = "receipt " + kind
+            return {"seq": seq, "kind": kind, "op_id": operation,
+                    "ts": "2026-11-28T00:00:00Z", "text": text,
+                    "sha256": hashlib.sha256(text.encode()).hexdigest()}
+        def page(rows, more=False, **changes):
+            out = {"ok": True, "session": {"session_id": sid, "grants": {"read": True}},
+                   "events": rows, "next_cursor": rows[-1]["seq"] if rows else 0, "more": more}
+            out.update(changes)
+            return out
+        delivered, ack, result = event(1, "delivered"), event(2, "ack"), event(3, "result")
+        blocked, expired = event(3, "blocked"), event(3, "expired")
+        cases = [
+            ("complete", [page([delivered, ack, result])], "RESULT"),
+            ("split", [page([delivered], True), page([ack, result])], "RESULT"),
+            ("running", [page([delivered, ack])], "RUNNING"),
+            ("blocked", [page([delivered, ack, blocked])], "OUTCOME_UNKNOWN"),
+            ("expired", [page([delivered, expired])], "OUTCOME_UNKNOWN"),
+            ("orphan_ack", [page([ack])], "NO_DATA"),
+            ("orphan_result", [page([result])], "NO_DATA"),
+            ("reordered", [page([ack, delivered, result])], "NO_DATA"),
+            ("duplicate", [page([delivered, ack, event(3, "ack")])], "NO_DATA"),
+            ("mixed_terminal", [page([delivered, ack, result, event(4, "blocked")])], "NO_DATA"),
+            ("wrong_op", [page([event(1, "result", "sb-other")])], "DISPATCHED"),
+            ("wrong_session", [page([delivered], session={"session_id": "s-other", "grants": {"read": True}})], "NO_DATA"),
+            ("revoked_page", [page([delivered], True), page([ack], session={"session_id": sid, "grants": {"read": False}})], "NO_DATA"),
+            ("denied", [{"estado": "DENIED"}], "NO_DATA"),
+            ("stalled", [page([], True)], "NO_DATA"),
+            ("bad_cursor", [page([delivered], next_cursor=2)], "NO_DATA"),
+            ("bad_hash", [page([delivered, ack, dict(result, sha256="0" * 64)])], "NO_DATA"),
+            ("tamper", [page([delivered, ack, dict(result, text="changed")])], "NO_DATA"),
+            ("page_budget", [page([event(i, "other", "sb-other")], True) for i in range(1, 129)], "NO_DATA"),
+        ]
+        for name, pages, expected in cases:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as home:
+                root = Path(home)
+                path = S._runs(root, create=True) / (op + ".json")
+                original = {"run_id": op, "session_id": sid, "state": "DISPATCHED", "events": [], "receipt": None}
+                S._write_run(path, original, exclusive=True)
+                before = path.read_bytes()
+                relay = mock.Mock()
+                relay.read_events.side_effect = pages
+                out = S.status(root, op, relay=relay)
+                self.assertEqual(out["state"], expected, out)
+                if expected in {"NO_DATA", "DISPATCHED"}:
+                    self.assertEqual(path.read_bytes(), before)
+                    self.assertEqual(out["run"], original)
+                relay.goal_send.assert_not_called()
+
+
 class TaskBytes(unittest.TestCase):
     def test_dispatch_preflight_does_not_consume_a_grant_for_an_unavailable_terminal(self):
         task = S.task_bytes("a" * 64, "lantern", "lab.read_document", "Read one file.")

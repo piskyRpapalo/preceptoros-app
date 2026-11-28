@@ -271,15 +271,46 @@ def status(home: Path, run_id: str, relay=None) -> dict:
     if relay is None:
         return _r("NO_DATA", "relay_unavailable", run=run)
     try:
-        page = relay.read_events(run["session_id"], 0, 20)
-        events, cursor = list(page.get("events", [])), page.get("next_cursor", 0)
-        while page.get("more"):
+        events, cursor = [], 0
+        for _ in range(128):
             page = relay.read_events(run["session_id"], cursor, 20)
-            events += page.get("events", [])
-            cursor = page.get("next_cursor", cursor)
+            session = page.get("session") if isinstance(page, dict) else None
+            if (not isinstance(page, dict) or page.get("ok") is not True
+                    or not isinstance(session, dict) or session.get("session_id") != run["session_id"]
+                    or not isinstance(session.get("grants"), dict) or session["grants"].get("read") is not True):
+                return _r("NO_DATA", "relay_page_not_authorized", run=run)
+            rows, next_cursor, more = page.get("events"), page.get("next_cursor"), page.get("more")
+            if (not isinstance(rows, list) or len(rows) > 20
+                    or type(next_cursor) is not int or type(more) is not bool):
+                return _r("NO_DATA", "relay_page_invalid", run=run)
+            last = cursor
+            for event in rows:
+                if (not isinstance(event, dict) or type(event.get("seq")) is not int
+                        or event["seq"] <= last):
+                    return _r("NO_DATA", "relay_sequence_invalid", run=run)
+                last = event["seq"]
+            if next_cursor != last or (more and not rows):
+                return _r("NO_DATA", "relay_cursor_invalid", run=run)
+            events.extend(rows)
+            cursor = next_cursor
+            if not more:
+                break
+        else:
+            return _r("NO_DATA", "relay_page_budget_exceeded", run=run)
+        mine = [e for e in events if e.get("op_id") == run_id]
+        for event in mine:
+            if (not isinstance(event.get("text"), str) or not isinstance(event.get("ts"), str)
+                    or not event["ts"].strip() or event.get("sha256") != _sha(event["text"].encode("utf-8"))):
+                return _r("NO_DATA", "relay_receipt_integrity_invalid", run=run)
+        chain = [e.get("kind") for e in mine]
+        if chain not in ([], ["delivered"], ["delivered", "ack"], ["delivered", "ack", "result"],
+                         ["delivered", "blocked"], ["delivered", "expired"],
+                         ["delivered", "ack", "blocked"], ["delivered", "ack", "expired"]):
+            return _r("NO_DATA", "relay_receipt_chain_invalid", run=run)
     except Exception:
         return _r("NO_DATA", "relay_read_failed", run=run)
-    mine = [e for e in events if e.get("op_id") == run_id]
+    if not mine:
+        return _r(run["state"], run.get("cause") or "in_progress", run=run)
     run["events"] = [{"seq": e["seq"], "kind": e["kind"], "ts": e["ts"], "sha256": e["sha256"]} for e in mine]
     kinds = {e["kind"]: e for e in mine}
     if "result" in kinds:
