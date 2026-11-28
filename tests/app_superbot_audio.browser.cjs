@@ -19,7 +19,8 @@ const base=process.env.PREVIEW_URL||"http://127.0.0.1:18894/app.html";
      window.AudioContext=function(){this.state="running";this.currentTime=0;this.destination={};this.createGain=()=>new Gain();this.createOscillator=()=>new Osc();};
      Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:function(text){this.text=text;this.lang="en";this.rate=1;}});
      Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{
-       speak(utter){window.__audioWitness.speeches.push({text:utter.text,rate:utter.rate});setTimeout(()=>utter.onstart?.(),4);setTimeout(()=>utter.onend?.(),35);},
+       getVoices(){return [{lang:"en-US",localService:false},{lang:"en-GB",localService:true}]},
+       speak(utter){if(utter.voice?.localService!==true)throw Error("non-local voice");window.__audioWitness.speeches.push({text:utter.text,rate:utter.rate});setTimeout(()=>utter.onstart?.(),4);setTimeout(()=>utter.onend?.(),35);},
        cancel(){window.__audioWitness.cancels++;}
      }});
    });
@@ -37,7 +38,7 @@ const base=process.env.PREVIEW_URL||"http://127.0.0.1:18894/app.html";
       voiceDetailsClosed:!document.getElementById('hex-avatar-details').open,
       composerVisible:document.getElementById('form-chat').getBoundingClientRect().bottom<=innerHeight+1
    }));
-   assert.equal(initial.title,"Agents");assert.equal(initial.talkTitleHidden,true);
+   assert.equal(initial.title,"Primary orchestrator");assert.equal(initial.talkTitleHidden,true);
    assert.match(initial.superbotCount,/plan unavailable/);
    assert.equal(initial.duplicateAudioIds,1);
    assert.equal(initial.tabCount,6);assert.equal(initial.bodyOverflow,false);

@@ -10,6 +10,11 @@
   const TONE = Object.freeze({class:"ok", motif:{portadora:440, moduladora:180, indice:30, dur:0.28, vibrato:false}});
   const clean = (v,n=120) => typeof v==="string" ? v.replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,n) : "";
   const hasSpeech = () => !!(root.speechSynthesis && typeof root.speechSynthesis.speak==="function" && typeof root.SpeechSynthesisUtterance==="function");
+  // An installed local voice is required. Never let the browser choose a network default.
+  function localVoice(){
+    try {return (root.speechSynthesis?.getVoices?.()||[]).find(v=>v.localService===true&&String(v.lang).split(/[-_]/)[0].toLowerCase()==="en")||null;}
+    catch{return null;}
+  }
   function status(state,cause,words) {
     const line=$("settings-audio-status");
     if (!line) return {state,cause};
@@ -34,12 +39,24 @@
       (enabled?"Spoken guidance enabled. Press Read current area to hear it.":"Spoken guidance off. Native screen readers remain available.")
       +(saved?"":" This preference may not survive a reload."));
   }
+  function visibleInArea(el){
+    for(let n=el;n;n=n.parentElement){
+      if(n.hidden||n.inert||n.getAttribute("aria-hidden")==="true")return false;
+      const style=root.getComputedStyle?.(n);
+      if(style&&(style.display==="none"||style.visibility==="hidden"||style.visibility==="collapse"))return false;
+      if(n.tagName==="DETAILS"&&!n.open&&n!==el){
+        const summary=Array.from(n.children).find(c=>c.tagName==="SUMMARY");
+        if(!summary||!summary.contains(el))return false;
+      }
+    }
+    return true;
+  }
   function area(){
     const active=doc?.querySelector('.pestanas [role="tab"][aria-selected="true"]');
     const label=clean(active?.getAttribute("aria-label")||active?.textContent||"Talk",55);
     const panel=doc?.getElementById(active?.getAttribute("aria-controls")||"");
-    const actions=panel?[...panel.querySelectorAll(':scope > .panel-actions button')].filter(b=>!b.disabled&&!b.hidden).map(b=>clean(b.getAttribute("aria-label")||b.textContent,55)).filter(Boolean).slice(0,5):[];
-    const rest=label==="Talk"?"Use Choose model for an optional model, or use Mini Orchestrator locally. Open Agents to inspect agents referenced by plans.":
+    const actions=panel?[...panel.querySelectorAll("button,summary")].filter(b=>!b.disabled&&b.getAttribute("aria-disabled")!=="true"&&visibleInArea(b)).map(b=>clean(b.getAttribute("aria-label")||b.textContent,55)).filter(Boolean).slice(0,5):[];
+    const rest=label==="Talk"?"Use Choose model for an optional model, or use Mini Orchestrator locally. Open Plan references for declared tasks, not verified agents.":
       label==="Settings"?"Use Accessibility for turn sounds, speech and text size. Use Tab and Enter to navigate.":
       "Use Tab to move through actions and disclosure sections. Press Enter to open a section.";
     return "PreceptorOS. "+label+". "+(actions.length?"Available actions: "+actions.join(", ")+". ":"")+rest;
@@ -47,12 +64,14 @@
   function speak(text){
     if (!enabled)return status("BLOCKED","user_disabled","Enable spoken guidance before asking for speech.");
     if (!hasSpeech())return status("NO_DATA","native_speech_unavailable","NO_DATA: this device has no available native speech synthesis. Use a screen reader.");
+    const selected=localVoice();
+    if(!selected)return status("NO_DATA","local_english_voice_unavailable","NO_DATA: no installed local English voice is available. No text was sent. Use the device screen reader or install a local voice.");
     const safe=clean(text,420);if(!safe)return status("NO_DATA","speech_text_empty","No readable guidance is available.");
     const id=++sequence;
     try{
       root.speechSynthesis.cancel();
       const utterance=new root.SpeechSynthesisUtterance(safe);
-      utterance.lang="en";utterance.rate=rate;utterance.volume=0.8;
+      utterance.voice=selected;utterance.lang=selected.lang;utterance.rate=rate;utterance.volume=0.8;
       utterance.onstart=()=>{if(id===sequence)status("SPEAKING","device_speech_started","Reading guidance aloud. Press Stop speech to interrupt.");};
       utterance.onend=()=>{if(id===sequence)status("LOCAL","speech_finished","Speech completed on this device.");};
       utterance.onerror=()=>{if(id===sequence)status("NO_DATA","speech_failed","NO_DATA: this device could not play speech.");};
@@ -346,7 +365,7 @@
       const target=event.target;
       if(target?.matches?.('input,textarea,[contenteditable="true"]'))return;
       if(event.key.toLowerCase()==="r"){event.preventDefault();readFocused();}
-      if(event.key.toLowerCase()==="s"){event.preventDefault();stop();}
+      if(event.key.toLowerCase()==="s"){event.preventDefault();root.HexelionAvatarVoice?.stop?.();stop();}
     });
     status("LOCAL",enabled?"speech_user_enabled":"speech_user_disabled",
       enabled?"Spoken guidance enabled by this browser. Use Read current area.":"Spoken guidance is off until you enable it. Screen readers work independently.");

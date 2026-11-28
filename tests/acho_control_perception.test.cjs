@@ -20,7 +20,7 @@ function runFixtures(source,html,owner,sw,Encoder,gate){
     activeElement:null,addEventListener:(k,v)=>{listeners[k]=v;}};
   const root={document:doc,TextEncoder:Encoder,
     localStorage:{getItem:()=>null,setItem(){}},
-    speechSynthesis:{speak:u=>spoken.push(u.text),cancel(){}},
+    speechSynthesis:{getVoices:()=>[{lang:"en-US",localService:true}],speak:u=>{if(u.voice?.localService!==true)throw Error("network voice");spoken.push(u.text)},cancel(){}},
     SpeechSynthesisUtterance:function(s){this.text=s;}};
   const m={exports:{}};
   new Function("window","module",source)(root,m);
@@ -28,7 +28,7 @@ function runFixtures(source,html,owner,sw,Encoder,gate){
   check(catalog.length===148,"catalog size");
   check(new Set(reader.ids()).size===148,"unique stable ids");
   check(catalog.every(row=>(row[0].startsWith("owner-")?owner:html).includes((row[4]?'id="':'data-acho-control="')+row[0]+'"')),"all mounts sourced");
-  check(html.includes('/audio_accessibility.js?v=2')&&sw.includes('/audio_accessibility.js?v=2'),"asset alignment");
+  check(html.includes('/audio_accessibility.js?v=3')&&sw.includes('/audio_accessibility.js?v=3'),"asset alignment");
   for(const row of catalog){
     const p=reader.read(row[0]);
     const items=p.frame?.atoms?.[0]?.i||[],cv=p.frame?.cv||[];
@@ -80,6 +80,12 @@ function runFixtures(source,html,owner,sw,Encoder,gate){
   api.readFocused();
   check(spoken.length===1&&spoken[0]===desc.textContent&&spoken[0]===p.text,"explicit speech text parity");
   check(desc.attrs["aria-live"]==="off","avoid duplicate live announcement when speech requested");
+  root.speechSynthesis.getVoices=()=>[{lang:"en-US",localService:false},{lang:"es-ES",localService:true}];
+  check(api.speak("private guidance").cause==="local_english_voice_unavailable"&&spoken.length===1,"no remote or wrong-language voice");
+  root.speechSynthesis.getVoices=()=>[];
+  check(api.speak("private guidance").cause==="local_english_voice_unavailable"&&spoken.length===1,"no unqualified default voice");
+  root.speechSynthesis.getVoices=()=>[{lang:"en-US",localService:false},{lang:"en-GB",localService:true}];
+  check(api.speak("local guidance").state==="REQUESTED"&&spoken.length===2,"explicit local voice selected");
   check(reader.read("settings-speech-rate").function==="select","speech selector");
   check(reader.read("owner-private-runtime").function==="select","private model selector");
   return {controls:catalog.length,checks,maxFrame:max,webGate:!!gate};

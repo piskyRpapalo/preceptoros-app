@@ -30,7 +30,7 @@ class HeadingsAndVersion(unittest.TestCase):
         sw = (ROOT / "interface/sw.js").read_text(encoding="utf8")
         self.assertIn('href="/app.css?v=62"', HTML)
         self.assertIn('"/app.css?v=62"', sw)
-        self.assertIn('const Cache = "preceptoros-armazon-v259"', sw)
+        self.assertIn('const Cache = "preceptoros-armazon-v260"', sw)
 
 
 if __name__ == "__main__":
