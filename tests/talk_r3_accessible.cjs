@@ -42,3 +42,9 @@ test("voice reads the same visible sender, message and evidence in order",()=>{
   assert.equal(E.visiblePhrase(row),"ORC-01. Hello. Mission: R3-TALK-01");
   assert.equal(E.visiblePhrase({children:[],textContent:"local message"}),"local message");
 });
+
+test("executor host reference is reported, never independently verified by UI",()=>{
+  const m={kind:"external",source:"talk-agent-sshsig",n:42,message_id:42,in_reply_to:41,mission_id:"R3-TALK-02",auth_ref:7,from:"orc-01",to:"orc-02"};
+  const p=E.talkFields(m);assert.equal(p.host_reference,"REPORTED");assert.equal(p.fields.auth_ref,"7");assert.equal(p.fields.from,"orc-01");assert.equal(p.identity,"NO_DATA");
+  for(const bad of [{auth_ref:0},{message_id:43},{source:"user-text"},{from:"invalid name"},{in_reply_to:42}])assert.equal(E.talkFields({...m,...bad}).host_reference,"NO_DATA");
+});

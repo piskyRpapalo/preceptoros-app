@@ -105,6 +105,10 @@
   const label = doc.querySelector('#modelos-toggle span');
 
   function say(message, state, cause, stage) {
+    const historyCause = 'private_talk_history_sync_not_built';
+    if (privateOn) message += ' Shared history: NO_DATA(' + historyCause + ').';
+    status.dataset.historyState = 'NO_DATA';
+    status.dataset.historyCause = historyCause;
     status.textContent = message;
     status.dataset.state = state;
     status.dataset.acho = state === 'MEASURED' ? 'ok' : state;
@@ -114,7 +118,7 @@
     if (detail) detail.textContent = 'private_talk ' + state + '(' + (stage ? stage + ':' : '') + cause + ')';
     if (typeof root.CustomEvent === 'function') {
       doc.dispatchEvent(new root.CustomEvent('acho:event', { detail: {
-        id: 'talk/private-route', state: state, cause: cause, stage: stage || null, sentence: message } }));
+        id: 'talk/private-route', state: state, cause: cause, stage: stage || null, history_state: 'NO_DATA', history_cause: historyCause, sentence: message } }));
     }
   }
   function paint() {

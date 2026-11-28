@@ -49,7 +49,7 @@
   // A correlation reference is not authentication, permission, delivery or activity.
   function talkFields(m) {
     var fields = {}, labels = {message_id:"Event",in_reply_to:"Reply to",mission_id:"Mission",
-      request_id:"Request",receipt_ref:"Receipt reference",source:"Source",state:"Reported state",cause:"Reported cause"};
+      request_id:"Request",receipt_ref:"Receipt reference",source:"Source",auth_ref:"Authorization reference",state:"Reported state",cause:"Reported cause"};
     Object.keys(labels).forEach(function(k) {
       var v=m && m[k];
       if (typeof v==="number" && Number.isSafeInteger(v) && v>0) v=String(v);
@@ -57,8 +57,18 @@
     });
     if (!m || (!Object.keys(fields).length && !["external","unknown"].includes(m.kind))) return null;
     var parts=Object.keys(fields).map(function(k){return labels[k]+": "+fields[k];});
-    parts.push("Identity and authorization: NO_DATA (host attestation not projected)");
-    return {fields:fields,identity:"NO_DATA",authorization:"NO_DATA",cause:"host_attestation_not_projected",text:parts.join(" · ")};
+    var positive=function(v){return Number.isSafeInteger(v)&&v>0;};
+    var bound=m.source==="talk-agent-sshsig"&&positive(m.n)&&m.message_id===m.n&&positive(m.auth_ref)&&
+      typeof m.from==="string"&&/^[a-z0-9][a-z0-9-]{0,23}$/.test(m.from)&&
+      typeof m.to==="string"&&/^[a-z0-9][a-z0-9-]{0,23}$/.test(m.to)&&!!fields.mission_id&&
+      (m.in_reply_to===null||positive(m.in_reply_to)&&m.in_reply_to<m.n);
+    if(bound){
+      fields.from=m.from;fields.to=m.to;
+      parts.unshift("Sender: "+m.from+" · Recipient: "+m.to);
+      parts.push("Host attestation reference reported; independent verification: NO_DATA");
+    }else parts.push("Identity and authorization: NO_DATA (host attestation not projected)");
+    return {fields:fields,identity:"NO_DATA",authorization:"NO_DATA",host_reference:bound?"REPORTED":"NO_DATA",
+      cause:bound?"independent_attestation_not_verified":"host_attestation_not_projected",text:parts.join(" · ")};
   }
   function talkMeta(el,m) {
     var p=talkFields(m);
