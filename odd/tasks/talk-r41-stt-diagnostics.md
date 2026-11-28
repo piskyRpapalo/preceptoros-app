@@ -1,0 +1,3 @@
+# R4.1 · Talk local speech failure projection
+
+Owner GO R4.1, private Mesa #62. Base b0322667. Browser had generic local_stt_host_failed; host binary and model existed (not proof of successful inference). Existing route emits closed typed errors; the UI collapsed many of them. Reuse loopback STT, restore exact diagnostic distinctions, clear stale previous receipt before a new attempt, resume suspended browser audio after permission, preserve explicit gesture/no remote ASR and no submit on failure. Register existing avatar fixture in existing voice suite. Physical capture, cause of original incident, actual inference and Android parity remain NO_DATA until measured. No new endpoint, service, permission or remote fallback. Cache v255.

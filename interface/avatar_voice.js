@@ -25,6 +25,9 @@
     'not_started', 'local_stt_unavailable', 'local_stt_pack_missing',
     'local_stt_host_failed', 'local_stt_thermal_hold', 'local_stt_receipt_invalid',
     'local_stt_hardware_off', 'local_stt_busy', 'local_stt_sensor_unavailable',
+    'local_stt_model_missing', 'local_stt_no_transcript', 'local_stt_audio_invalid',
+    'local_stt_origin_refused', 'local_stt_executor_failed', 'local_stt_model_unreadable',
+    'local_stt_capture_empty', 'local_stt_capture_unavailable', 'local_stt_transport_failed', 'local_stt_response_invalid',
     'local_stt_permission_refused', 'local_stt_error', 'local_stt_no_text',
     'mic_local_started', 'transcript_submitted_via_existing_talk',
     'talk_processing_observed', 'talk_reply_not_attested',
@@ -167,7 +170,7 @@
     const Controller = root.AbortController;
     const abort = new Controller();
     let stream = null, context = null, source = null, processor = null, timer = null;
-    let recording = false, resolveCapture = null;
+    let recording = false, resolveCapture = null, phase = 'capture';
     const closeCapture = () => {
       recording = false;
       if (timer) { root.clearTimeout(timer); timer = null; }
@@ -191,6 +194,10 @@
       stream = granted;
       const Ctx = root.AudioContext || root.webkitAudioContext;
       context = new Ctx();
+      if (context.state === 'suspended' && typeof context.resume === 'function') {
+        await context.resume();
+        if (token !== speechRun || muted) return;
+      }
       const rate = context.sampleRate;
       if (typeof context.createScriptProcessor !== 'function') throw Error('local_audio_processing_unavailable');
       source = context.createMediaStreamSource(stream);
@@ -217,11 +224,13 @@
       const wav = makeWav(segments, frames, rate);
       const audioHash = await hexSha(wav);
       if (token !== speechRun || muted) return;
+      phase = 'transport';
       const res = await root.fetch('/api/voz/stt', {
         method:'POST', credentials:'same-origin', cache:'no-store', redirect:'error',
         headers: {'Content-Type':'audio/wav', 'X-Hexelion-STT-Command':'transcribe_es_pcm16_v1'},
         body:wav, signal:abort.signal
       });
+      phase = 'response';
       const receipt = await res.json();
       if (token !== speechRun || muted) return;
       if (!res.ok) {
@@ -230,9 +239,20 @@
           beelink_cpu_thermal_hold_after_transcription: 'local_stt_thermal_hold',
           cpu_thermal_sensor_unavailable: 'local_stt_sensor_unavailable',
           hardware_declared_off: 'local_stt_hardware_off',
-          local_stt_busy: 'local_stt_busy'
+          local_stt_busy: 'local_stt_busy',
+          local_whisper_cpp_or_model_missing: 'local_stt_model_missing',
+          local_stt_no_transcript: 'local_stt_no_transcript',
+          local_stt_executor_failed: 'local_stt_executor_failed',
+          local_stt_filesystem_or_model_unavailable: 'local_stt_model_unreadable',
+          local_origin_required: 'local_stt_origin_refused',
+          local_wav_bytes_out_of_range: 'local_stt_audio_invalid',
+          local_wav_header_invalid: 'local_stt_audio_invalid',
+          local_wav_format_invalid: 'local_stt_audio_invalid',
+          local_wav_required: 'local_stt_audio_invalid',
+          local_stt_transcript_out_of_budget: 'local_stt_receipt_invalid',
+          local_stt_receipt_out_of_budget: 'local_stt_receipt_invalid'
         };
-        return project('no_data', causes[receipt.cause] || 'local_stt_host_failed', 'beelink_local_whisper');
+        return project('no_data', receipt && Object.prototype.hasOwnProperty.call(causes, receipt.cause) ? causes[receipt.cause] : 'local_stt_host_failed', 'beelink_local_whisper');
       }
       if (receipt.state !== 'LOCAL_TRANSCRIPT_ONLY' ||
           receipt.source !== 'beelink_existing_oido_py_whisper_cpp' ||
@@ -255,7 +275,9 @@
       form.requestSubmit();
     } catch (error) {
       if (token === speechRun) project('no_data',
-        error && error.name === 'NotAllowedError' ? 'local_stt_permission_refused' : 'local_stt_host_failed',
+        error && error.name === 'NotAllowedError' ? 'local_stt_permission_refused' :
+        phase === 'transport' ? 'local_stt_transport_failed' : phase === 'response' ? 'local_stt_response_invalid' :
+        error?.message === 'capture_duration_out_of_range' ? 'local_stt_capture_empty' : 'local_stt_capture_unavailable',
         'browser_capture_to_beelink_stt');
     } finally {
       closeCapture();
@@ -267,6 +289,7 @@
   async function startMic() {
     if (muted) return project('muted', 'operator_muted', 'operator_local_only');
     if (mic) return;
+    lastLocalSTT = Object.freeze({state:'NO_DATA',cause:'not_measured'});
     const Recognition = root.SpeechRecognition || root.webkitSpeechRecognition;
     // Never instantiate legacy remote-capable recognition without an explicit local check.
     if (!Recognition || typeof Recognition.available !== 'function') {
@@ -342,6 +365,7 @@
     const row = rows.includes(selectedHistoryRow) ? selectedHistoryRow :
       rows.filter(el => !el.classList.contains('mio')).at(-1);
     if (!row) return '';
+    if (!rows.includes(selectedHistoryRow)) selectedHistoryRow = null;
     const phrase = root.PreceptorEvidence?.visiblePhrase?.(row) || row.textContent.trim();
     return row.querySelector('[data-talk-evidence]') ? phrase : 'Autoría no acreditada. ' + phrase;
   }

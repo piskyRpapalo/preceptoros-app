@@ -74,6 +74,11 @@ class NativeReading(unittest.TestCase):
             with self.assertRaises(V.ReadingUnavailable):V.synthesize({'text':'test','engine':'host-espeak-ng'})
         self.assertTrue(V._LOCK.acquire(blocking=False));V._LOCK.release()
 
+    def test_avatar_local_stt_failure_and_accessibility(self):
+        root=Path(__file__).resolve().parent
+        result=subprocess.run(['node','tests/avatar_voice_cases.cjs'],cwd=root,capture_output=True,text=True,timeout=20)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
     def test_browser_local_only_chunk_and_stop_cases(self):
         root=Path(__file__).resolve().parent
         result=subprocess.run(['node','--test','tests/native_voice_cases.cjs'],cwd=root,capture_output=True,text=True,timeout=15)

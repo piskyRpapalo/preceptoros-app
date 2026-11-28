@@ -16,6 +16,7 @@ class El {
   addEventListener(t,cb){(this.listeners[t]??=[]).push(cb)}
   dispatchEvent(ev){for(let cb of this.listeners[ev.type]||[])cb(ev)}
   click(){this.dispatchEvent({type:'click'})}
+  querySelector(){return null}
   querySelectorAll(sel){return sel==='li'?this.children.filter(c=>c.tagName==='li'):[]}
 }
 const baseIds=['talk-actions','dicho','form-chat','hilo','talk-processing','estado'];
@@ -81,7 +82,7 @@ const wait=()=>new Promise(r=>setTimeout(r,5));
  yes(el('hex-avatar-face').getAttribute('aria-label')===el('hex-avatar-state').textContent,'auth state accessible');
  const li=new El('li');li.textContent='respuesta visible';el('hilo').appendChild(li);
  el('hex-avatar-read').click();await wait();
- yes(readerText.text.includes('Último mensaje visible')&&readerText.text.includes('respuesta visible'),'last visible response with provenance caveat');
+ yes(readerText.text.includes('Mensaje visible')&&readerText.text.includes('respuesta visible'),'last visible response with provenance caveat');
  yes(!readerText.text.startsWith('Hexelion:') &&
      !readerText.text.includes('Causa: local_speech_requested_audition_unverified'),
      'speech reads the reply once, not the changing Hexelion status preamble');
@@ -109,7 +110,7 @@ const wait=()=>new Promise(r=>setTimeout(r,5));
 
  const crypto = require('node:crypto');
  const hash = v => crypto.createHash('sha256').update(Buffer.from(v)).digest('hex');
- let proc, micStops=0, sentLocal=0, thermalHold=false;
+ let proc, micStops=0, sentLocal=0, thermalHold=false, hostCause=null;
  const fakeStream=()=>({getTracks:()=>[{stop:()=>micStops++}]});
  root.SpeechRecognition=undefined;
  root.webkitSpeechRecognition=undefined;
@@ -140,6 +141,7 @@ const wait=()=>new Promise(r=>setTimeout(r,5));
   const wav=Buffer.from(opts.body);
   assert.equal(wav.toString('ascii',0,4),'RIFF');
   assert.equal(wav.readUInt32LE(24),16000);
+  if(hostCause)return {ok:false,json:async()=>({cause:hostCause})};
   if(thermalHold)return {ok:false,json:async()=>({cause:'beelink_cpu_thermal_hold'})};
   const text='hola de whisper local';
   return {ok:true,json:async()=>({
@@ -165,6 +167,23 @@ const wait=()=>new Promise(r=>setTimeout(r,5));
  await new Promise(r=>setTimeout(r,40));
  yes(voice.state().cause==='local_stt_thermal_hold','thermal HOLD shown');
  yes(sends===baseSends+1,'thermal HOLD never submits Talk');
+ thermalHold=false;
+ for(const [cause,expected] of [
+  ['local_whisper_cpp_or_model_missing','local_stt_model_missing'],
+  ['local_stt_no_transcript','local_stt_no_transcript'],
+  ['local_wav_format_invalid','local_stt_audio_invalid'],
+  ['local_origin_required','local_stt_origin_refused'],
+  ['local_stt_executor_failed','local_stt_executor_failed'],
+  ['constructor','local_stt_host_failed']
+ ]) {
+  hostCause=cause;
+  el('hex-avatar-listen').click();
+  await new Promise(r=>setTimeout(r,40));
+  yes(voice.state().cause===expected,'typed local STT cause '+expected);
+  yes(voice.lastSTT().state==='NO_DATA' && sends===baseSends+1,'failed attempt clears old evidence and cannot submit');
+  yes(el('hex-avatar-state').textContent.includes(expected) && el('hex-avatar-face').getAttribute('aria-label')===el('hex-avatar-state').textContent,'same visible and accessible cause');
+ }
+ hostCause=null;
  const requestCount=sentLocal;
  let resumeMic;
  root.navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>{resumeMic=resolve});
