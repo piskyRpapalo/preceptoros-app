@@ -59,6 +59,8 @@ _SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}$")     # el mismo `SLUG` del regis
 _SOLICITUD_APP = re.compile(r"app-[0-9a-f]{32}")
 _CONVERSATION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
+TALK_AGENT_SOURCE = "talk-agent-sshsig"
+TALK_OPERATION_ID = re.compile(r"[0-9a-f]{32}")
 TOPE_TEXTO = 8000
 TOPE_MAQUINA = 4000
 TOPE_LECTURA = 200
@@ -172,16 +174,16 @@ def _limpia_maquina(valor, casa):
     return _limpio(str(valor), casa)
 
 
-def _solicitud_anterior(base, hilo, actor, request_id, huella):
+def _solicitud_anterior(base, hilo, actor, via, request_id, huella):
     filas = _filas(base, """
         select n, ts, json_extract(cuerpo_json, '$.maquina.request_fingerprint')
           from eventos
          where tipo = ? and actor = ?
            and json_extract(cuerpo_json, '$.hilo') = ?
-           and json_extract(cuerpo_json, '$.maquina.via') = 'app'
+           and json_extract(cuerpo_json, '$.maquina.via') = ?
            and json_extract(cuerpo_json, '$.maquina.request_id') = ?
          limit 2
-        """, (TIPO, actor, hilo, request_id))
+        """, (TIPO, actor, hilo, via, request_id))
     if filas is None or len(filas) > 1:
         raise CanalRechazado("no se puede determinar el acuse de la solicitud")
     if not filas:
@@ -234,7 +236,9 @@ def _anexar(canal, actor, texto, sello, rol, maquina, base, *, deduplicar=False)
         existe = os.fstat(fd).st_size > 0
         anterior = None
         if deduplicar and existe:
-            anterior = _solicitud_anterior(base, hilo, actor, maquina["request_id"], huella)
+            anterior = _solicitud_anterior(base, hilo, actor, maquina["via"], maquina["request_id"], huella)
+            if anterior is not None and maquina["via"] == TALK_AGENT_SOURCE:
+                raise ConflictoSolicitud("talk_operation_already_committed")
         # Un fichero vacío aún no es un registro: no llamar a inicializar,
         # porque podría crear también la base de autoridad.
         reg = _registro() if existe and anterior is None else None
@@ -277,7 +281,64 @@ def di(canal, voz, texto, sello="DECLARADO", rol="", maquina=None, base=None):
         raise CanalRechazado("la voz soberano no la toma ningún agente")
     if not _SLUG.match(voz):
         raise CanalRechazado("el actor es un slug en minúsculas ([a-z0-9][a-z0-9-]*)")
+    if isinstance(maquina, dict) and maquina.get("via") == TALK_AGENT_SOURCE:
+        raise CanalRechazado("talk_agent_source_reserved")
     return _anexar(canal, voz, texto, sello, rol, maquina, base)
+
+
+def _anexa_talk_agente(base, actor, task, task_sha256, auth_ref):
+    """Internal append after the signed operation and grant claim were verified."""
+    if not _SLUG.fullmatch(actor) or es_soberano(actor):
+        raise CanalRechazado("invalid_talk_agent")
+    machine = {"via": TALK_AGENT_SOURCE, "para": task["recipient"], "request_id": task["operation_id"],
+               "mission_id": task["mission_id"], "in_reply_to": task["in_reply_to"],
+               "request_context": task_sha256, "auth_ref": auth_ref}
+    return _anexar("orquesta", actor, task["text"], "MEDIDO", "agent", machine, base, deduplicar=True)
+
+
+def proyecta_talk_agente(n, ts, actor, text, machine):
+    """Project verified correlation without exposing request or grant digests."""
+    if not isinstance(machine, dict) or machine.get("via") != TALK_AGENT_SOURCE:
+        return None
+    recipient, operation, mission = (machine.get(key) for key in ("para", "request_id", "mission_id"))
+    reply, claim = machine.get("in_reply_to"), machine.get("auth_ref")
+    if (not all(isinstance(value, str) and _SLUG.fullmatch(value) for value in (actor, recipient))
+            or not all(isinstance(value, str) and TALK_OPERATION_ID.fullmatch(value)
+                       for value in (operation, mission))
+            or "in_reply_to" not in machine or (reply is not None and (type(reply) is not int or reply <= 0))
+            or type(claim) is not int or claim <= 0 or not isinstance(text, str)):
+        return None
+    return {"n": n, "t": ts, "from": actor, "to": recipient, "text": text, "seal": "MEDIDO",
+            "message_id": n, "operation_id": operation, "mission_id": mission,
+            "in_reply_to": reply, "source": TALK_AGENT_SOURCE, "auth_ref": claim}
+
+
+def _lee_talk_agente(base, actor, peer, mission_id, *, since=0, limit=21, operation_id=None):
+    """Read only verified events for this pair and mission, in ledger order."""
+    rows = _filas(base, """
+        select n, ts, actor, cuerpo_json from eventos
+         where tipo = ? and n > ?
+           and case when json_valid(cuerpo_json) then
+             json_extract(cuerpo_json, '$.hilo') = 'orquesta'
+             and json_extract(cuerpo_json, '$.maquina.via') = ?
+             and json_extract(cuerpo_json, '$.maquina.mission_id') = ?
+             and ((actor = ? and json_extract(cuerpo_json, '$.maquina.para') = ?)
+               or (actor = ? and json_extract(cuerpo_json, '$.maquina.para') = ?))
+             and (? is null or (actor = ? and json_extract(cuerpo_json, '$.maquina.request_id') = ?))
+           else 0 end
+         order by n limit ?
+        """, (TIPO, since, TALK_AGENT_SOURCE, mission_id, actor, peer, peer, actor,
+              operation_id, actor, operation_id, limit))
+    if rows is None:
+        return []
+    out = []
+    for n, ts, voice, raw in rows:
+        body = json.loads(raw)
+        event = proyecta_talk_agente(n, ts, voice, body.get("texto"), body.get("maquina"))
+        if event is None:
+            raise CanalRechazado("invalid_talk_history_event")
+        out.append(event)
+    return out
 
 
 def di_soberano(canal, texto, sello="DECLARADO", base=None, para=None, request_id=None, request_context=None, *, deduplicar=False):
