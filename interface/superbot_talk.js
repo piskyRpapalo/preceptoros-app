@@ -41,7 +41,7 @@
       names=$("superbot-agent-names"),detail=$("superbot-agent-detail"),hint=$("superbot-agent-hint");
     if(!heading||!label||!list||!detail||!names)return {state:"NO_DATA",cause:"missing_mount"};
     if(!p||p.state!=="shown"||!Array.isArray(p.tasks)){
-      heading.textContent="Mini Orchestrator · local mode";
+      heading.textContent="Primary orchestrator · NO_DATA(selection not verified)";
       label.textContent="Agents · plan unavailable";
       names.textContent="No plan references";
       hint.textContent="This view shows plan references, not connected agents. Load a plan to inspect references; connectivity and authorization are not checked here.";
@@ -61,7 +61,7 @@
     }
     const sorted=[...map.values()].sort((a,b)=>a.id.localeCompare(b.id));
     const signature=JSON.stringify({plan:p.plan?.sha,synthetic:p.synthetic,agents:sorted});
-    heading.textContent=(p.synthetic?"SYNTHETIC · ":"")+"Plan coordinator: "+(clean(p.orchestrator,60)||"not verified");
+    heading.textContent=(p.synthetic?"SYNTHETIC · ":"")+"Plan coordinator (reference only): "+(clean(p.orchestrator,60)||"not verified");
     label.textContent=number(sorted.length)+" agents referenced in plan"+(p.synthetic?" · SYNTHETIC":"");
     names.textContent=sorted.map(a=>a.id).join(" · ");
     hint.textContent=sorted.length?"These are task references, not an authenticated agent registry. Select an agent to inspect its declared functions.":"No agents are referenced in this plan.";
