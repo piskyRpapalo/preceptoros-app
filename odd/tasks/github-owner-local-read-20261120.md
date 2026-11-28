@@ -21,3 +21,7 @@ The APP Lab **visual** tab is not yet wired to this endpoint; the API is an inte
 4. Full APP `bin/pruebas --rapido` ×2, plus exact-head HITL before main. `NO_DATA(voice_screen_reader_E2E_not_tested)` until APP Lab renders identical state/cause for text, audio and machine.
 
 **Next:** existing Lab/Harness component renders this snapshot's source age, proposal and NO_DATA state without adding a new tab, with separate owner approval for write-back PRs. A owns public WEB multi-user; no WEB/Cloudflare or native Android code touched.
+
+## Snapshot integrity follow-up
+
+The reader compares file identity, permissions, owner, size and nanosecond modification/change timestamps before and after its bounded descriptor read. A changed or replaced file, future local mtime, or excessively nested JSON returns NO_DATA; a local timestamp never proves remote freshness. Tests use temporary files only. No importer, network access, memory write or authority is added. This is not a cryptographic witness of GitHub provenance or a hostile-filesystem sandbox.

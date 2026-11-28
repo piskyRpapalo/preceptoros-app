@@ -80,6 +80,39 @@ class GitHubSnapshotReadTests(unittest.TestCase):
         self.assertEqual(out["local_snapshot"]["state"], "STALE")
         self.assertEqual(out["source"], "OWNER_SUPPLIED_UNVERIFIED")
 
+    def test_future_mtime_is_not_fresh(self):
+        self.save()
+        future = NOW + dt.timedelta(seconds=1)
+        os.utime(self.file, (future.timestamp(), future.timestamp()))
+        out = R.read(self.root, now=NOW)
+        self.assertEqual(out["state"], "NO_DATA")
+        self.assertEqual(out["cause"], "owner_snapshot_clock_in_future")
+        self.assertFalse(out["changed"])
+
+    def test_changed_file_during_read_is_rejected(self):
+        self.save()
+        real_fstat = os.fstat
+        calls = 0
+
+        def changed(fd):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                with self.file.open("ab") as f:
+                    f.write(b" ")
+            return real_fstat(fd)
+
+        with mock.patch.object(R.os, "fstat", side_effect=changed):
+            out = R.read(self.root, now=NOW)
+        self.assertEqual(out["cause"], "owner_snapshot_changed_during_read")
+        self.assertEqual(calls, 2)
+
+    def test_deep_json_is_fail_closed(self):
+        self.file.write_bytes(b"[" * 4096 + b"]" * 4096)
+        self.file.chmod(0o600)
+        self.assertEqual(R.read(self.root, now=NOW)["cause"],
+                         "owner_snapshot_invalid_or_unreadable")
+
     def test_missing_dir(self):
         self.parent.rmdir()
         self.assertEqual(R.read(self.root, now=NOW)["cause"], "owner_snapshot_not_supplied")
