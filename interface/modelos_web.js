@@ -293,7 +293,7 @@
     if (win.PreceptorConnectionGuard?.isPaused()) pauseWorld();
     activeStatus.textContent = noData("hexelion_model_not_measured");
 
-    return Object.freeze({ openWorld, pauseWorld, resumeWorld, refreshCatalog, setActiveModel, toggleCatalog, retryWorld, refreshLabels,
+    return Object.freeze({ openWorld, pauseWorld, resumeWorld, refreshCatalog, setActiveModel, toggleCatalog, closeCatalog, retryWorld, refreshLabels,
       state: () => worldState, activeModel: () => activeModel });
   }
 
