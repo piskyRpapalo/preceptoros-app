@@ -14,7 +14,9 @@ EXPECTED="f2cc7282ce0042641df55e0e563b75e824e2b647"
 ACTUAL="$(git -C "$SRC" rev-parse HEAD)"
 if [[ "$ACTUAL" != "$EXPECTED" ]]; then echo "NO_DATA(llama_source_revision_mismatch): $ACTUAL" >&2; exit 2; fi
 BIN="${RUNNER_BUILD_DIR:-$(mktemp -d)}"
+PREFIX_FLAGS="-ffile-prefix-map=$SRC=llama.cpp -ffile-prefix-map=$BIN=build -ffile-prefix-map=$NDK=ndk"
 "$CMAKE" -S "$SRC" -B "$BIN" -G Ninja -DCMAKE_MAKE_PROGRAM="$NINJA" \
+  "-DCMAKE_C_FLAGS=$PREFIX_FLAGS" "-DCMAKE_CXX_FLAGS=$PREFIX_FLAGS" \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 -DGGML_OPENMP=OFF \

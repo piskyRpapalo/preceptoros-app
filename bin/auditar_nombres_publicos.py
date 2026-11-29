@@ -63,7 +63,7 @@ def nombres_servidos():
     for fuente in fuentes:
         parser = Rotulos()
         parser.feed((RAIZ / fuente).read_text(encoding="utf-8"))
-        valores[fuente] = sorted(parser.valores, key=str.casefold)
+        valores[fuente] = sorted(parser.valores, key=lambda name: (name.casefold(), name))
     manifiesto = json.loads((RAIZ / "interface/manifest.json").read_text(encoding="utf-8"))
     valores["interface/manifest.json"] = sorted(
         (x for x in (manifiesto.get("name"), manifiesto.get("short_name")) if x), key=str.casefold)

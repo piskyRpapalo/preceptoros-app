@@ -579,6 +579,83 @@ def _textos_sueltos(ruta):
     return sueltos
 
 
+# English copy reviewed in the Joyero APP design, PR #488 and its preceding rounds.
+APP_JOYERO_ENGLISH_20261129 = {
+    "A local admission preview is available. A rendered public pr",
+    "Agents",
+    "Agents, plans, tools and execution evidence",
+    "All",
+    "App client, Sensor, Local AI, Model server and Benchmark wor",
+    "APP · documents and contracts",
+    "APP · repository",
+    "Architecture and roadmap references",
+    "Babel · source",
+    "Babel · Vocabulary",
+    "Companion",
+    "Configure your public intelligence locally",
+    "Contracts",
+    "Declare the capabilities your node offers",
+    "Description",
+    "Documents",
+    "DRAFT ONLY · describe game posture, access, trade and govern",
+    "DRAFT ONLY · prepare land, buildings and resources in a loca",
+    "Evidence",
+    "Filter Lab inventory",
+    "Filter Operations Data",
+    "Filter Settings",
+    "Find in APP",
+    "GitHub",
+    "Governance",
+    "Interface and operating contracts",
+    "Inventory · Harness",
+    "Item",
+    "LAB · benchmarks and evidence",
+    "Loops",
+    "Manage admission completion and heartbeat",
+    "Maps & Atlas",
+    "Memory",
+    "Methodology and decisions",
+    "Model",
+    "Models",
+    "Name",
+    "NO_DATA: Active SWARM execution is not verified by this pane",
+    "NO_DATA: repository content is not read by this panel. Open ",
+    "Node connection",
+    "Node policies",
+    "Node services",
+    "Open World access",
+    "Operational evidence and history",
+    "Plans",
+    "Plans and execution evidence",
+    "Prepare a territory proposal",
+    "Prepare your own rules and access policy",
+    "Prepare your public map identity",
+    "Public preview",
+    "Public profile",
+    "Repositories and source documents",
+    "Request and track human admission",
+    "Research",
+    "Review your existing request preview",
+    "Roadmap · source",
+    "Runs",
+    "See details",
+    "Status",
+    "Studies and technical proposals",
+    "Study · source",
+    "SWARM",
+    "Swarm",
+    "SWARM · methodology",
+    "SWARM · plans and methodology",
+    "SWARM · source",
+    "Terms and vocabulary registry",
+    "Territory",
+    "The admission form owns your optional public alias. Emblem, ",
+    "Updated",
+    "Version and cache details",
+    "WEB · source",
+}
+
+
 @caso("la cara no añade texto sin traducción fuera del inglés único MVP")
 def t_cara_sin_texto_suelto():
     # APP: inglés único por decisión explícita; no se anuncian nueve
@@ -593,7 +670,7 @@ def t_cara_sin_texto_suelto():
         "APP dejó de forzar inglés: reactivar gate bilingüe"
     sueltos = _textos_sueltos("interface/dashboard.html")
     sueltos += [(ruta, texto) for ruta, texto in _textos_sueltos("interface/app.html")
-                if texto not in (APP_ENGLISH_FROZEN_COPY | APP_MVP_FROZEN_VISUAL_COPY_20261119 | APP_COMMISSION_FIRST_RUN_ENGLISH_20261119 | APP_COMMISSION_OWNER_COPY_20261119 | APP_RACK_LAB_OWNER_COPY_20261120)]
+                if texto not in (APP_ENGLISH_FROZEN_COPY | APP_MVP_FROZEN_VISUAL_COPY_20261119 | APP_COMMISSION_FIRST_RUN_ENGLISH_20261119 | APP_COMMISSION_OWNER_COPY_20261119 | APP_RACK_LAB_OWNER_COPY_20261120 | APP_JOYERO_ENGLISH_20261129)]
     assert not sueltos, (
         "texto nuevo sin enganche; en APP solo se admite inglés congelado "
         "y un catálogo cerrado de excepciones:\n  " +

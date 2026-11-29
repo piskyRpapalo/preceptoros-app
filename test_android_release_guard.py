@@ -128,6 +128,24 @@ class ReleaseGuardCases(unittest.TestCase):
         self.pack()
         self.hold("PUBLIC_ASSET_PRIVATE_REFERENCE")
 
+    def test_owner_assets_require_pinned_source_bytes_and_runner(self):
+        self.files["assets/app.html"] = b"/api/hexelion/chat"
+        self.files[rg.RUNNER] = b"fake arm64 runner"
+        manifest = {name: digest(data) for name, data in self.files.items()
+                    if name.startswith("assets/") and name != rg.MODEL}
+        self.pack()
+        self.hold("PUBLIC_ASSET_PRIVATE_REFERENCE")
+        self.hold("RUNNER_PIN_MISSING", owner_assets=manifest)
+        options = dict(owner_assets=manifest, runner_sha=digest(self.files[rg.RUNNER]))
+        self.assertIsNone(self.audit(**options))
+        self.hold("OWNER_RUNNER_MISSING_OR_MISMATCH", **dict(options, runner_sha="f" * 64))
+        self.files["assets/app.html"] += b" altered"
+        self.pack()
+        self.hold("OWNER_ASSET_SHA_MISMATCH", **options)
+        self.files["assets/extra.js"] = b"extra"
+        self.pack()
+        self.hold("OWNER_ASSET_INVENTORY_MISMATCH", **options)
+
     def test_duplicate_names_and_path_traversal(self):
         self.pack(entries=list(self.files.items()) + [(rg.MODEL, self.model)])
         self.hold("ZIP_DUPLICATE_ENTRY")

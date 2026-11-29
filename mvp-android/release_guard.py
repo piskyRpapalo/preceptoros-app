@@ -8,12 +8,16 @@ Usage (release candidate only):
     --aapt2 /path/to/aapt2
 
 Hashes/certificate must come from independent review, not from the APK being checked.
+For an OWNER-only candidate, supply --owner-assets-manifest, its independently
+pinned SHA-256, and --runner-sha256. The manifest is a JSON mapping of APK asset
+paths to approved source hashes, excluding the separately pinned model.
 No network, install, signing, changes to the APK, or private data printing.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import re
 import stat
@@ -24,6 +28,7 @@ from zipfile import BadZipFile, ZipFile
 MODEL_SHA256 = "ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747"
 MODEL = "assets/offline-mini.gguf"
 JNI = "lib/arm64-v8a/libmini_llama.so"
+RUNNER = "lib/arm64-v8a/libllama_server.so"
 REQUIRED = (
     MODEL, JNI, "assets/licenses/ATTRIBUTIONS.txt",
     "assets/licenses/Apache-2.0.txt", "assets/licenses/llama.cpp-MIT.txt",
@@ -73,7 +78,8 @@ def _valid_entry(info) -> bool:
     return True
 
 
-def _member_digest(archive: ZipFile, name: str, *, elf_paths=False, public_asset=False) -> str:
+def _member_digest(archive: ZipFile, name: str, *, elf_paths=False,
+                   public_asset=False, owner_asset=False) -> str:
     digest = hashlib.sha256()
     tail = b""
     with archive.open(name) as source:
@@ -87,15 +93,19 @@ def _member_digest(archive: ZipFile, name: str, *, elf_paths=False, public_asset
                 raise ReleaseHold("JNI_PRIVATE_BUILD_PATH")
             if public_asset and (_PRIVATE_PUBLIC_ROUTE.search(window) or _PRIVATE_HOST.search(window)):
                 raise ReleaseHold("PUBLIC_ASSET_PRIVATE_REFERENCE")
+            if owner_asset and _PRIVATE_HOST.search(window):
+                raise ReleaseHold("OWNER_ASSET_PRIVATE_HOST")
             tail = window[-256:]
     return digest.hexdigest()
 
 
 def inspect_zip(apk: Path, *, apk_sha: str, jni_sha: str,
-                model_sha: str = MODEL_SHA256) -> None:
+                model_sha: str = MODEL_SHA256, owner_assets: dict[str, str] | None = None,
+                runner_sha: str | None = None) -> None:
     apk_pin = pin(apk_sha, "APK_PIN_MISSING")
     jni_pin = pin(jni_sha, "JNI_PIN_MISSING")
     model_pin = pin(model_sha, "MODEL_PIN_INVALID")
+    runner_pin = pin(runner_sha, "RUNNER_PIN_MISSING") if owner_assets is not None else None
     try:
         if not apk.is_file() or not 0 < apk.stat().st_size <= MAX_APK_BYTES:
             raise ReleaseHold("APK_MISSING_OR_OVERSIZE")
@@ -124,10 +134,19 @@ def inspect_zip(apk: Path, *, apk_sha: str, jni_sha: str,
                 if not arc.getinfo(name).file_size:
                     raise ReleaseHold("LICENSE_EMPTY")
                 _member_digest(arc, name)
-            for info in infos:
-                if info.filename.startswith("assets/") and info.filename not in REQUIRED:
-                    if not info.is_dir():
-                        _member_digest(arc, info.filename, public_asset=True)
+            assets = {info.filename for info in infos
+                      if info.filename.startswith("assets/") and not info.is_dir()}
+            if owner_assets is None:
+                for name in assets.difference(REQUIRED):
+                    _member_digest(arc, name, public_asset=True)
+            else:
+                if RUNNER not in names or _member_digest(arc, RUNNER, elf_paths=True) != runner_pin:
+                    raise ReleaseHold("OWNER_RUNNER_MISSING_OR_MISMATCH")
+                if assets - {MODEL} != set(owner_assets):
+                    raise ReleaseHold("OWNER_ASSET_INVENTORY_MISMATCH")
+                for name, sha in owner_assets.items():
+                    if _member_digest(arc, name, owner_asset=True) != pin(sha, "OWNER_ASSET_PIN_INVALID"):
+                        raise ReleaseHold("OWNER_ASSET_SHA_MISMATCH")
     except (OSError, ValueError, BadZipFile, RuntimeError, EOFError) as exc:
         raise ReleaseHold("APK_UNREADABLE_OR_CORRUPT") from exc
 
@@ -167,11 +186,28 @@ def inspect_signature_and_identity(apk: Path, *, cert_sha: str,
 
 
 def audit(apk: Path, *, apk_sha: str, jni_sha: str, cert_sha: str,
-          apksigner: Path, aapt2: Path, model_sha: str = MODEL_SHA256) -> None:
+          apksigner: Path, aapt2: Path, model_sha: str = MODEL_SHA256,
+          owner_assets: dict[str, str] | None = None, runner_sha: str | None = None) -> None:
     # Verify authenticity before interpreting attacker-supplied ZIP entries.
     inspect_signature_and_identity(apk, cert_sha=cert_sha,
                                    apksigner=apksigner, aapt2=aapt2)
-    inspect_zip(apk, apk_sha=apk_sha, jni_sha=jni_sha, model_sha=model_sha)
+    inspect_zip(apk, apk_sha=apk_sha, jni_sha=jni_sha, model_sha=model_sha,
+                owner_assets=owner_assets, runner_sha=runner_sha)
+
+
+def load_owner_assets(path: Path, expected_sha: str) -> dict[str, str]:
+    expected = pin(expected_sha, "OWNER_MANIFEST_PIN_MISSING")
+    try:
+        with path.open("rb") as manifest:
+            data = manifest.read(1024 * 1024 + 1)
+        if len(data) > 1024 * 1024 or hashlib.sha256(data).hexdigest() != expected:
+            raise ReleaseHold("OWNER_MANIFEST_SHA_MISMATCH")
+        assets = json.loads(data)
+    except (OSError, ValueError) as exc:
+        raise ReleaseHold("OWNER_MANIFEST_UNREADABLE") from exc
+    if not isinstance(assets, dict) or any(not isinstance(value, str) for value in assets.values()):
+        raise ReleaseHold("OWNER_MANIFEST_INVALID")
+    return assets
 
 
 def main(argv=None) -> int:
@@ -182,10 +218,19 @@ def main(argv=None) -> int:
     p.add_argument("--cert-sha256", required=True)
     p.add_argument("--apksigner", type=Path, required=True)
     p.add_argument("--aapt2", type=Path, required=True)
+    p.add_argument("--owner-assets-manifest", type=Path)
+    p.add_argument("--owner-assets-sha256")
+    p.add_argument("--runner-sha256")
     a = p.parse_args(argv)
     try:
+        owner_assets = None
+        if a.owner_assets_manifest is not None:
+            owner_assets = load_owner_assets(a.owner_assets_manifest, a.owner_assets_sha256)
+        elif a.owner_assets_sha256 is not None or a.runner_sha256 is not None:
+            raise ReleaseHold("OWNER_MANIFEST_MISSING")
         audit(a.apk, apk_sha=a.apk_sha256, jni_sha=a.jni_sha256,
-              cert_sha=a.cert_sha256, apksigner=a.apksigner, aapt2=a.aapt2)
+              cert_sha=a.cert_sha256, apksigner=a.apksigner, aapt2=a.aapt2,
+              owner_assets=owner_assets, runner_sha=a.runner_sha256)
     except ReleaseHold as exc:
         print("HOLD(" + str(exc) + ")", file=sys.stderr)
         return 1

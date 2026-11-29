@@ -470,10 +470,21 @@ class G2_FicherosDeInterfazLimpios(unittest.TestCase):
                 )
 
     def test_la_interfaz_no_lleva_ids_de_regla_ni_rutas_locales(self):
+        # A leading SVG move coordinate such as M9 is geometry. Only normalize
+        # a full path made of SVG commands and numbers in the existing icon sinks.
+        geometry = r"M[0-9]?[0-9][0-9MmLlHhVvCcSsQqTtAaZzEe.,+ \-]*"
         for fichero in self.ficheros():
             contenido = fichero.read_text(encoding="utf-8")
+            reglas = contenido
+            if fichero.suffix == ".html":
+                reglas = re.sub(r'(<path\b[^<>]*?\s+d=")' + geometry + '"', r'\1"', reglas)
+            if fichero.name == "avatar_voice.js":
+                reglas = re.sub(
+                    r"((?:icon\((?:listen|read|stop), |const (?:muteIcon|soundIcon) = )')" + geometry + "'",
+                    r"\1'", reglas,
+                )
             self.assertIsNone(
-                FORMA_ID_REGLA.search(contenido), f"ID de regla ajeno en {fichero.name}"
+                FORMA_ID_REGLA.search(reglas), f"ID de regla ajeno en {fichero.name}"
             )
             self.assertIsNone(
                 RUTA_EN_MENSAJE.search(contenido), f"ruta local en {fichero.name}"
@@ -584,6 +595,8 @@ class G2_FicherosDeInterfazLimpios(unittest.TestCase):
         INTRINSECOS |= {"LISTED", "NOT_LISTED"}
         # B-05 WAV RIFF is an audio container marker, not a redaction policy.
         INTRINSECOS |= {"RIFF", "WAVE", "POST", "LOCAL_TRANSCRIPT_ONLY", "MEASURED"}
+        # Joyero labels, the catalogue name and the absence of a task marker.
+        INTRINSECOS |= {"ACHO", "JOYERO", "DRAFT", "ONLY", "SWARM", "NO_INDICATOR"}
         for fichero in self.ficheros():
             contenido = fichero.read_text(encoding="utf-8")
             for nombrada in re.findall(r"\b[A-Z][A-Z_]{3,}\b", contenido):

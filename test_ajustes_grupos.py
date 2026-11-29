@@ -38,7 +38,12 @@ class SettingsGroups(unittest.TestCase):
     def test_four_groups_in_order_each_holding_its_cards(self):
         panel = self.panel()
         found = re.findall(r'<details class="grupo ajustes-grupo" id="([a-z-]+)"', panel)
-        self.assertEqual(found, [g for g, _, _ in GROUPS])
+        self.assertEqual(found, [
+            "ajustes-nodo", "mynode-section-access", "mynode-section-profile",
+            "mynode-section-companion", "mynode-section-services", "mynode-section-territory",
+            "mynode-section-policies", "mynode-section-preview", "mynode-section-connection",
+            "ajustes-dispositivo", "ajustes-voz", "ajustes-puerta",
+        ])
         bounds = [panel.index('id="%s"' % g) for g, _, _ in GROUPS] + [len(panel)]
         for i, (gid, title, cards) in enumerate(GROUPS):
             chunk = panel[bounds[i]:bounds[i + 1]]

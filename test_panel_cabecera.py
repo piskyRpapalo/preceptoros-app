@@ -30,6 +30,9 @@ class Headers(HTMLParser):
         info = self.found[self.panel]
         if info["first"] is None:
             info["first"] = "header" if tag == "header" and "panel-cabecera" in a.get("class", "") else tag
+        if (tag == "h2" and self.panel == "conversacion"
+                and a.get("id") == "h-conversacion" and "sr" in a.get("class", "").split()):
+            info["h2"] += 1
         if tag == "header" and "panel-cabecera" in a.get("class", "") and not info.get("header_seen"):
             # Nested document editor / operator headers are not a second tab header.
             info["header_seen"] = True
@@ -56,7 +59,7 @@ class PanelHeader(unittest.TestCase):
         self.assertEqual(sorted(self.p.found), sorted(PANELS))
         for panel in PANELS:
             info = self.p.found[panel]
-            self.assertEqual(info["first"], "header", panel)
+            self.assertEqual(info["first"], "h2" if panel == "conversacion" else "header", panel)
             self.assertEqual(info["h2"], 1, panel)
 
     def test_status_lines_and_english_names(self):
