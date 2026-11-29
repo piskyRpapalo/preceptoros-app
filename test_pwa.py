@@ -84,7 +84,9 @@ class CanonicalModelStream(unittest.TestCase):
 
         fixture(PWA._casa, "raiz", return_value=self.home)
         # Real guardrails with the product policy, not the owner's effective policy.
-        fixture(G, "POLICIES_PATH", return_value=G.DEFECTO_PATH)
+        policy = mock.patch.object(G, "POLICIES_PATH", G.DEFECTO_PATH)
+        policy.start()
+        self.addCleanup(policy.stop)
         fixture(PWA._canales, "_registro", return_value=None)
         self.resolve = fixture(PWA._modelos_rack, "resolve", return_value=("http://100.64.1.2:11434", self.model))
         self.probe = fixture(PWA._modelos_rack, "_get", return_value=self.tags)
