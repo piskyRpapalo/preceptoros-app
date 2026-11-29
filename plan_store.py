@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import tempfile
 from pathlib import Path
 
@@ -61,7 +62,20 @@ def parse_request(raw: bytes) -> tuple[dict, bytes, str]:
     return {"schema": SCHEMA, "title": title, "text": text}, canonical, hashlib.sha256(canonical).hexdigest()
 
 
-def _plans_dir(home: Path) -> Path:
+def _plans_dir(home: Path, *, create: bool = True) -> Path:
+    if not create:
+        path = home / "plans"
+        if path.is_symlink():
+            raise PlanError("plan_store_directory_invalid")
+        try:
+            mode = path.stat().st_mode
+        except FileNotFoundError:
+            raise PlanError("plan_blob_unavailable") from None
+        except OSError:
+            raise PlanError("plan_store_unavailable") from None
+        if not stat.S_ISDIR(mode) or mode & 0o077:
+            raise PlanError("plan_store_directory_invalid")
+        return path
     # The app home is private; create the plan directory with owner-only access.
     home.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = home / "plans"
@@ -127,7 +141,7 @@ def _read_path(path: Path) -> bytes:
 def get(home: Path, sha: str) -> tuple[dict, int]:
     if not isinstance(sha, str) or not _SHA.fullmatch(sha):
         raise PlanError("invalid_plan_ref")
-    raw = _read_path(_plans_dir(Path(home)) / (sha + ".json"))
+    raw = _read_path(_plans_dir(Path(home), create=False) / (sha + ".json"))
     if hashlib.sha256(raw).hexdigest() != sha:
         raise PlanError("plan_digest_mismatch")
     try:

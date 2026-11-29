@@ -27,6 +27,58 @@ def request(title="Plan", text="step", **extra):
                       ensure_ascii=False).encode("utf-8")
 
 
+class ReadOnlyPlanStore(unittest.TestCase):
+    def test_missing_home_read_does_not_create_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = pathlib.Path(tmp) / 'absent'
+            with self.assertRaisesRegex(S.PlanError, 'plan_blob_unavailable'):
+                S.get(home, 'a' * 64)
+            self.assertFalse(home.exists())
+
+    def test_missing_store_read_does_not_create_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = pathlib.Path(tmp)
+            with self.assertRaisesRegex(S.PlanError, 'plan_blob_unavailable'):
+                S.get(home, 'a' * 64)
+            self.assertFalse((home / 'plans').exists())
+
+    def test_read_refuses_nonprivate_store_without_changing_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = pathlib.Path(tmp)
+            raw = json.dumps({'schema': S.SCHEMA, 'title': 'Plan', 'text': 'step'}).encode()
+            result = S.put(home, raw)
+            directory = home / 'plans'
+            directory.chmod(0o755)
+            try:
+                with self.assertRaisesRegex(S.PlanError, 'plan_store_directory_invalid'):
+                    S.get(home, result['plan_sha256'])
+                self.assertEqual(directory.stat().st_mode & 0o777, 0o755)
+            finally:
+                directory.chmod(0o700)
+
+    def test_valid_read_never_mkdir_or_chmod(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = pathlib.Path(tmp)
+            raw = json.dumps({'schema': S.SCHEMA, 'title': 'Plan', 'text': 'step'}).encode()
+            result = S.put(home, raw)
+            with mock.patch.object(pathlib.Path, 'mkdir', side_effect=AssertionError('mkdir on read')), \
+                    mock.patch.object(pathlib.Path, 'chmod', side_effect=AssertionError('chmod on read')):
+                doc, size = S.get(home, result['plan_sha256'])
+            self.assertEqual((doc['text'], size), ('step', result['bytes']))
+            self.assertFalse(S.put(home, raw)['created'])
+
+    def test_symlink_store_refused_without_touching_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = pathlib.Path(tmp)
+            target = home / 'target'
+            target.mkdir(mode=0o755)
+            target.chmod(0o755)
+            (home / 'plans').symlink_to(target, target_is_directory=True)
+            with self.assertRaisesRegex(S.PlanError, 'plan_store_directory_invalid'):
+                S.get(home, 'a' * 64)
+            self.assertEqual(target.stat().st_mode & 0o777, 0o755)
+
+
 class PlanStoreTests(unittest.TestCase):
     def test_long_plan_is_stored_whole_and_content_addressed(self):
         with tempfile.TemporaryDirectory() as tmp:
