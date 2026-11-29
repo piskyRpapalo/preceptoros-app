@@ -48,6 +48,8 @@
   let attention=0;
   const moving=new Set(['PROCESSING','SIMULATED','LOADING','GENERATING','SPEAKING']);
   const active=()=>!box.hidden && moving.has(box.dataset.state);
+  const voiceState=()=>root.HexelionAvatarVoice?.state?.().state || 'idle';
+  const voiceScene=()=>({listening:'listening',speaking:'speaking',awaiting_authorization:'waiting'}[voiceState()]||'rest');
   const visible=()=>!box.hidden && !root.document.hidden;
   function oval(ctx,x,y,rx,ry,angle,from,to) { ctx.ellipse(x,y,rx,ry,angle,from,to); }
   function paint(t) {
@@ -75,6 +77,12 @@
       const p=Math.min(1,elapsed/durations.curious), wave=Math.sin(Math.PI*p);
       pose.look={x:attention*wave,y:-0.25*wave};
       pose.raise=0.30*wave; pose.open=0.35+0.25*wave;
+    } else if (scene==='listening') {
+      pose.raise=0.35; pose.open=0.48;
+    } else if (scene==='speaking') {
+      pose.raise=0.24; pose.open=motion?0.35+0.20*Math.sin(elapsed/140):0.35;
+    } else if (scene==='waiting') {
+      pose.raise=0; pose.open=0.08;
     } else if (motion && scene==='settle') {
       // A gentle dip when a moving scene returns to IDLE, not a success signal.
       pose.sp=Math.min(1,elapsed/durations.settle);
@@ -93,11 +101,12 @@
     if (!visible() || reduced()) return;
     paint(t);
     if (scene==='processing' && active()) raf=root.requestAnimationFrame(frame);
+    else if (!active() && scene==='speaking' && voiceScene()==='speaking') raf=root.requestAnimationFrame(frame);
     else if (!active() && durations[scene] && t-origin<durations[scene]) raf=root.requestAnimationFrame(frame);
     else if (!active()) { scene='rest'; paint(t); }
   }
   function gesture(name) {
-    if (!visible() || reduced() || active() || box.dataset.state!=='IDLE') return;
+    if (!visible() || reduced() || active() || box.dataset.state!=='IDLE' || voiceScene()!=='rest') return;
     if (name==='curious' && scene!=='rest') return;
     stop(); scene=name; origin=root.performance.now();
     paint(origin); raf=root.requestAnimationFrame(frame);
@@ -108,10 +117,10 @@
     const busy=active(), idle=box.dataset.state==='IDLE';
     const settling=wasActive && !busy && idle && visible() && !reduced();
     wasActive=busy;
-    scene=busy?'processing':settling?'settle':'rest';
+    scene=busy?'processing':voiceScene()!=='rest'?voiceScene():settling?'settle':'rest';
     paint(origin);
     if (!visible() || reduced()) return;
-    if (busy || settling) raf=root.requestAnimationFrame(frame);
+    if (busy || scene==='settle' || scene==='speaking') raf=root.requestAnimationFrame(frame);
   }
   if (check) check.addEventListener('click',()=>{
     const state=box.dataset.state;
@@ -120,6 +129,8 @@
       : state==='SIMULATED'
         ? 'Animation preview only. No model request is running.'
         : 'Talk has no request in progress. The crab is resting.';
+    const voiceLine=root.document.getElementById('hex-avatar-state');
+    if (voiceLine && voiceScene()!=='rest' && state!=='SIMULATED') details.textContent+=' '+voiceLine.textContent;
     details.hidden=false;
     if (state==='IDLE') gesture('greeting');
   });
@@ -135,6 +146,12 @@
   new MutationObserver(sync).observe(box,{attributes:true,attributeFilter:['hidden','data-state']});
   new MutationObserver(sync).observe(root.document.documentElement,{attributes:true,attributeFilter:['data-reduce-motion']});
   root.document.addEventListener('visibilitychange',sync);
+  const observeVoice=()=>{
+    const voice=root.document.getElementById('hex-avatar-voice');
+    if (voice) { new MutationObserver(sync).observe(voice,{attributes:true,attributeFilter:['data-state','data-cause']}); sync(); }
+  };
+  if (root.document.readyState==='loading') root.document.addEventListener('DOMContentLoaded',observeVoice,{once:true});
+  else observeVoice();
   if (media) { if (media.addEventListener) media.addEventListener('change',sync); else if (media.addListener) media.addListener(sync); }
 
   // Optional local preview retains its explicit simulated label and cannot
