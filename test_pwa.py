@@ -186,6 +186,7 @@ class CanonicalModelStream(unittest.TestCase):
         self.assertNotIn("done", [event["e"] for event in events])
         self.assertTrue(self.engine.closed)
         self.assertEqual([row["voz"] for row in self.history()], ["soberano", "hexelion-door"])
+        self.assertIn("engine process state is not observed", PWA._turnos.turns(self.history())[0]["next"])
         self.e2e.assert_not_called()
         replay, _ = self.call()
         self.assertEqual(replay[-1]["cause"], "stream_cancelled_before_commit")
@@ -1783,6 +1784,61 @@ class HexelionStationContract(unittest.TestCase):
         self.assertEqual(captured["body"]["respuesta"]["maquina"].get("model_evidence"), historical)
         self.assertLess(len(json.dumps(captured["body"], ensure_ascii=False).encode("utf-8")), 1024)
         self.assertEqual(captured["body"]["turno"]["state"], "ANSWERED")
+
+    def test_chat_request_id_replay_rejects_unverified_evidence_extensions(self):
+        for extension in ({"authority": "GRANTED"}, {"epoch": 42}, {"pin_state": "AUTHORIZED"}):
+            with self.subTest(extension=extension):
+                import io
+                from types import SimpleNamespace
+                import hashlib
+                import json
+                import hexelion_proxy
+                request_id = "app-" + "d" * 32
+                context = json.dumps({"panel": "lab", "agente": ""}, separators=(",", ":"), sort_keys=True)
+                source_text = "The archive says: measured seed 17."
+                source = {"id": 9, "updated_at": "2026-11-06T00:00:00Z",
+                          "sha256": hashlib.sha256(source_text.encode()).hexdigest()}
+                historical = {"state": "REPORTED", "source": "station_tags", "sha256": "a" * 64,
+                              "epoch": None, "epoch_cause": "host_epoch_unavailable"}
+                historical.update(extension)
+                messages = [
+                    {"n": 1, "t": "2026-11-26T02:00:00Z", "voz": "soberano",
+                     "texto": "¿Qué dice el archivo?",
+                     "maquina": {"via": "app", "request_id": request_id, "request_context": context}},
+                    {"n": 2, "t": "2026-11-26T02:00:01Z", "voz": "hexelion", "texto": "measured seed 17",
+                     "maquina": {"pregunta_n": 1, "modelo": hexelion_proxy.MODEL, "ms": 23.0,
+                                 "via": "loopback station", "fuentes": [source],
+                                 "model_evidence": historical}}
+                ]
+                payload = json.dumps({"texto": "¿Qué dice el archivo?", "panel": "lab",
+                                      "request_id": request_id}, ensure_ascii=False).encode()
+                handler = PWA.PWA.__new__(PWA.PWA)
+                handler.path = "/api/hexelion/chat"
+                handler.headers = {"Content-Type": "application/json", "Content-Length": str(len(payload))}
+                handler.rfile = io.BytesIO(payload)
+                handler.server = SimpleNamespace(ruta_db="unused")
+                captured = {}
+                handler._json = lambda code, body: captured.update(code=code, body=body)
+                handler._nodo_local_autorizado = lambda: True
+                with mock.patch.object(PWA._casa, "raiz", return_value="unused"), \
+                     mock.patch.object(PWA._canales, "di_soberano",
+                                       return_value={"n": 1, "via": "acuse existente"}) as person, \
+                     mock.patch.object(PWA._canales, "lee", return_value={"estado": "MEDIDO", "mensajes": messages}), \
+                     mock.patch.object(PWA._memory_lookup, "buscar") as search, \
+                     mock.patch.object(PWA._hexelion_proxy, "ask") as ask, \
+                     mock.patch.object(PWA._canales, "di") as station:
+                    PWA.PWA._hexelion_chat(handler)
+                person.assert_called_once_with("orquesta", "¿Qué dice el archivo?", base="unused",
+                                               request_id=request_id, request_context=context, deduplicar=True)
+                search.assert_not_called()
+                ask.assert_not_called()
+                station.assert_not_called()
+                self.assertEqual(captured["code"], 200)
+                self.assertEqual(captured["body"]["respuesta"]["texto"], "measured seed 17")
+                self.assertEqual(captured["body"]["respuesta"]["maquina"].get("model_evidence"),
+                                 {"state": "NO_DATA", "cause": "cached_model_evidence_invalid"})
+                self.assertLess(len(json.dumps(captured["body"], ensure_ascii=False).encode("utf-8")), 1024)
+                self.assertEqual(captured["body"]["turno"]["state"], "ANSWERED")
 
     def test_chat_request_id_replay_survives_model_switch(self):
         import io
