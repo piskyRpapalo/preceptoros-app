@@ -1780,6 +1780,8 @@ class PWA(BaseHTTPRequestHandler):
             return error("stream_history_unavailable")
         if not question_present(reading):
             return error("stream_history_incomplete")
+        emit({"e": "stored", "request_id": request_id, "n": question_n,
+              "replayed": asked.get("via") == "acuse existente"})
         if asked.get("via") == "acuse existente":
             replies = related(reading)
             if len(replies) > 1:

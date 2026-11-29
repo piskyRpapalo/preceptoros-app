@@ -36,7 +36,8 @@ class PrivateTalkRoute(unittest.TestCase):
         for need in ("r.estado === 'MEASURED'", "answer.estado === 'MEASURED'", "Number(machine.ms) > 0",
                      "answer.fuentes.length", "clean(answer.texto, 4000)"):
             self.assertIn(need, PRIVATE)
-        self.assertIn("Not your on-device model.", PRIVATE)
+        self.assertIn("Colony · Hexelion · ", PRIVATE)
+        self.assertIn("root.PreceptorAndroidModelChoice?.isRack()", PRIVATE)
 
     def test_local_stays_default_and_private_is_explicit(self):
         self.assertIn("let privateOn = false;", PRIVATE)
@@ -123,9 +124,9 @@ class PendingProbe {
     def test_served_version_is_aligned(self):
         html = (ROOT / "interface/app.html").read_text(encoding="utf8")
         sw = (ROOT / "interface/sw.js").read_text(encoding="utf8")
-        self.assertIn('src="/browser_mini_gate.js?v=4"', html)
-        self.assertIn('"/browser_mini_gate.js?v=4"', sw)
-        self.assertIn('const Cache = "preceptoros-armazon-v278"', sw)
+        self.assertIn('src="/browser_mini_gate.js?v=5"', html)
+        self.assertIn('"/browser_mini_gate.js?v=5"', sw)
+        self.assertIn('const Cache = "preceptoros-armazon-v279"', sw)
 
 
 if __name__ == "__main__":

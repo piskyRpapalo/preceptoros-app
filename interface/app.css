@@ -2263,3 +2263,11 @@ html[data-theme="dark"] #panel-settings > details.settings-group[data-ui-categor
     flex-direction:column; gap:2px;
   }
 }
+
+#hilo[data-talk-scope="device"] > li[data-owner-thread="true"],
+#hilo[data-talk-scope="colony"] > li:not([data-owner-thread="true"]) { display:none; }
+
+#modelos-menu #private-talk-switch {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--joy-gap);
+}
+#modelos-menu #private-talk-switch > #private-talk-status { grid-column:1 / -1; margin:0; }

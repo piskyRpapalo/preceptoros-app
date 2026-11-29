@@ -4,6 +4,14 @@
  const kinds = { person: "person", private: "private", "rack-cli": "rack CLI", sensor: "sensor (not a model)",
   external: "external", door: "door (not a model)", unknown: "unknown voice" };
  let seen=0,routes={},names={},busy=false,timer=null,readGeneration=0,pendingSend=null,sendBusy=false;
+ let nativeHistory=null;
+ const canRead=()=>root.PreceptorProfile==="private_rack" || nativeHistory!==null;
+ function setNativeHistory(reader) {
+  const next=typeof reader==="function"?reader:null;
+  if (next===nativeHistory) return;
+  clearOwnerProjection();
+  nativeHistory=next;
+ }
  function paintInterlocutor() {
   const container=doc.getElementById("conv-interlocutor");
   const glyph=doc.getElementById("conv-interlocutor-glyph");
@@ -12,7 +20,7 @@
   if (!container || !glyph || !name || !type) return;
   glyph.textContent = "●";
   name.textContent = "Conversation";
-  type.textContent = "Choose an available model above, or use Mini Orchestrator offline.";
+  type.textContent = "Choose a model above.";
   container.dataset.state = "NO_DATA";
   container.dataset.acho = "NO_DATA";
   container.dataset.cause = "model_reply_not_verified";
@@ -75,16 +83,14 @@
   out.dataset.cause = "source_thread_destinations";
   const detail = doc.getElementById("talk-diagnostics-thread");
   if (detail) detail.textContent = list.some((d) => !d.addressable) ? "NO_DATA(destination_transport_unavailable)" : "MEASURED(thread_destinations_read)";
-  out.title = list.map((d) => "@" + d.id + ": " + d.transport).join("\n");
  }
  async function sync(opts) {
-    if (root.PreceptorProfile !== "private_rack") {
+    if (!canRead()) {
    clearOwnerProjection();
    const line = doc.getElementById("conv-destinos");
-   say(line, "Personal profile: the private rack conversation was not read.");
+   say(line, "Colony history is private.");
    if (line) { line.dataset.state = "NO_DATA"; line.dataset.acho = "silent"; line.dataset.cause = "personal_profile_shared_thread_denied"; }
-   const detail = doc.getElementById("talk-diagnostics-thread");
-   if (detail) detail.textContent = "NO_DATA(personal_profile_shared_thread_denied)";
+   say(doc.getElementById("talk-diagnostics-thread"), "NO_DATA");
    return { state: "NO_DATA", cause: "personal_profile_shared_thread_denied" };
   }
   if (busy) return null;
@@ -92,13 +98,15 @@
   const generation = readGeneration;
   const list=doc.getElementById("hilo"),status=doc.getElementById("conv-destinos");
   try {
-   const r=await fetch("/api/conversacion?desde="+seen,{ cache: "no-store" });
-   const d=await r.json();
-   if (generation !== readGeneration || root.PreceptorProfile !== "private_rack") {
-    clearOwnerProjection();
+   const r=nativeHistory?null:await fetch("/api/conversacion?desde="+seen,{ cache: "no-store" });
+   const d=r?await r.json():await nativeHistory(seen);
+   if (generation !== readGeneration || !canRead()) {
     return { state: "NO_DATA", cause: "owner_thread_view_invalidated" };
    }
-   if (!r.ok || !d || d.schema !== "preceptoros.multipreceptor/1") throw new Error("shape");
+   if (r && !r.ok) throw new Error("shape");
+   if (!d || d.schema !== "preceptoros.multipreceptor/1") {
+    return {state:"NO_DATA",cause:d?.causa || "history_receipt_unverified"};
+   }
    routes={};names={};
    (d.destinations || []).forEach((x) => { routes[x.id] = x.route; names[x.id] = x.name; });
    paintDestinations(d.destinations);
@@ -128,13 +136,13 @@
      li.dataset.ownerThread = "true";
      li.dataset.cause="history_window_truncated";
      li.dataset.state="NO_DATA";
-     li.textContent = d.hidden + (seen===0 ? " earlier messages are in the thread and not shown here." : " messages omitted since last refresh; history incomplete.");
+     li.textContent = d.hidden + (seen ? " messages omitted since last refresh." : " earlier messages omitted.");
      list.appendChild(li);
     }
     fresh.forEach((m) => {
      const li = row(m);
      const k = m.text ? draftWords.findIndex((w) => w.includes(m.text)) : -1;
-     if (k >= 0) { draftWords.splice(k, 1); li.setAttribute("aria-live", "off"); li.dataset.copyOf = "draft"; }
+     if (k >= 0) { draftWords.splice(k, 1); li.setAttribute("aria-live", "off"); }
      list.appendChild(li);
     });
     list.removeAttribute("aria-busy");
@@ -143,18 +151,16 @@
    seen = Math.max(seen, d.last || 0);
    return d;
   } catch {
-   if (generation !== readGeneration || root.PreceptorProfile !== "private_rack") {
-    clearOwnerProjection();
+   if (generation !== readGeneration || !canRead()) {
     return { state: "NO_DATA", cause: "owner_thread_view_invalidated" };
    }
-   say(status, "NO_DATA: the shared thread did not answer; your words stay in this window only.");
+   say(status, "NO_DATA: Colony history unavailable.");
    return null;
   } finally {
    busy = false;
   }
  }
  async function send(para, texto) {
-    // A personal_mvp
   if (root.PreceptorProfile !== "private_rack") clearOwnerProjection();
   if (root.PreceptorProfile !== "private_rack") {
       return { ok: false, cause: "personal_profile_shared_thread_denied" };
@@ -210,7 +216,7 @@
  } else if (doc) {
   paintInterlocutor();
  }
- root.PreceptorConversacion = Object.freeze({ sync, send, watch, routes: () => Object.assign({}, routes),
+ root.PreceptorConversacion = Object.freeze({ sync, send, watch, setNativeHistory, routes: () => Object.assign({}, routes),
   name: (id) => names[id] || id, provenance, paintInterlocutor });
  if (typeof module === "object" && module.exports) module.exports = { provenance };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -36,9 +36,9 @@ class MiniBrowserDoor(unittest.TestCase):
         self.assertIn('id="mini-local-mode-status" role="status" aria-live="polite"',html)
         self.assertIn('data-state="NO_DATA" data-acho="NO_DATA"',html)
         self.assertIn('src="/offline_mini.js?v=1"',html)
-        self.assertIn('src="/browser_mini_gate.js?v=4"',html)
-        self.assertIn('const Cache = "preceptoros-armazon-v278"',sw)
-        for asset in ("/offline_mini.js?v=1","/browser_mini_gate.js?v=4"):
+        self.assertIn('src="/browser_mini_gate.js?v=5"',html)
+        self.assertIn('const Cache = "preceptoros-armazon-v279"',sw)
+        for asset in ("/offline_mini.js?v=1","/browser_mini_gate.js?v=5"):
             self.assertIn('"'+asset+'"',sw)
         for panel in ("conversacion","cuaderno","lab","ajustes","modelos","settings"):
             self.assertIn('id="tab-'+panel+'"',html)

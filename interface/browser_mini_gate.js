@@ -84,12 +84,15 @@
   const pending = new Map();
   let privateOn = false;
   let busy = false;
+  let historyState = 'NO_DATA';
+  let historyCause = 'colony_not_selected';
+  const drafts = { device: '', colony: '' };
 
   const group = doc.createElement('div');
   group.className = 'mini-mode-switch';
   group.id = 'private-talk-switch';
   group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', 'Private orchestrator route');
+  group.setAttribute('aria-label', 'Talk scope');
   const toggle = doc.createElement('button');
   toggle.type = 'button'; toggle.id = 'private-talk-toggle';
   const configure = doc.createElement('button');
@@ -101,13 +104,12 @@
   status.className = 'pie'; status.id = 'private-talk-status';
   status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
   group.append(toggle, configure, status);
-  localGroup.insertAdjacentElement('afterend', group);
+  doc.getElementById('modelos-menu').prepend(group);
   const label = doc.querySelector('#modelos-toggle span');
 
   function say(message, state, cause, stage) {
-    const historyCause = 'private_talk_history_sync_not_built';
-    if (privateOn) message += ' Shared history: NO_DATA(' + historyCause + ').';
-    status.dataset.historyState = 'NO_DATA';
+    if (privateOn) message += historyState === 'MEASURED' ? ' Colony history received.' : ' Colony history · NO_DATA(' + historyCause + ').';
+    status.dataset.historyState = historyState;
     status.dataset.historyCause = historyCause;
     status.textContent = message;
     status.dataset.state = state;
@@ -118,15 +120,16 @@
     if (detail) detail.textContent = 'private_talk ' + state + '(' + (stage ? stage + ':' : '') + cause + ')';
     if (typeof root.CustomEvent === 'function') {
       doc.dispatchEvent(new root.CustomEvent('acho:event', { detail: {
-        id: 'talk/private-route', state: state, cause: cause, stage: stage || null, history_state: 'NO_DATA', history_cause: historyCause, sentence: message } }));
+        id: 'talk/private-route', state: state, cause: cause, stage: stage || null, scope: privateOn ? 'colony' : 'device', history_state: historyState, history_cause: historyCause, sentence: message } }));
     }
   }
   function paint() {
     toggle.setAttribute('aria-pressed', String(privateOn));
-    toggle.textContent = privateOn ? 'Use Local Mini on this phone' : 'Use private orchestrator (Hexelion)';
+    toggle.textContent = privateOn ? 'Colony · switch to Device' : 'Device · switch to Colony';
     toggle.disabled = busy;
     form.dataset.talkRoute = privateOn ? 'private_orchestrator' : 'local_mini';
-    if (label) label.textContent = privateOn ? 'Model · Private Hexelion' : 'Model · Local Mini';
+    thread.dataset.talkScope = privateOn ? 'colony' : 'device';
+    if (label) label.textContent = privateOn ? 'Colony · Hexelion' : 'Device · Local Mini';
   }
   function hex32() {
     const bytes = new Uint8Array(16);
@@ -165,8 +168,17 @@
     const cause = /^[a-z0-9_]{1,96}$/.test(result.causa || '') ? result.causa : 'private_talk_unverified';
     return { stage: stage, cause: cause };
   }
+  const readNativeHistory = since => ask({ op: 'history', since }, 20000);
+  async function syncHistory() {
+    if (!privateOn || !root.PreceptorConversacion) return;
+    const result = await root.PreceptorConversacion.sync({ replaceLocal: true });
+    if (!privateOn || !result) return;
+    historyState = result.state === 'MEASURED' ? 'MEASURED' : 'NO_DATA';
+    historyCause = result.cause || (historyState === 'MEASURED' ? 'colony_history_received' : 'history_receipt_unverified');
+  }
   async function refresh() {
     const r = await ask({ op: 'status' }, 15000);
+    if (privateOn) await syncHistory();
     const n = noData(r);
     if (!privateOn) {
       say('Private orchestrator is off. Local Mini answers on this phone, with or without network.',
@@ -183,6 +195,7 @@
     li.className = who === 'You' ? 'mio' : 'hilo-msg';
     li.dataset.state = state; li.dataset.acho = state === 'MEASURED' ? 'ok' : state;
     li.dataset.cause = cause; li.dataset.source = source;
+    li.dataset.ownerThread = 'true'; li.classList.add('local');
     const name = doc.createElement('strong'); name.className = 'quien';
     name.textContent = who === 'You' ? 'You · ' : who + ' · ';
     const body = doc.createElement('span'); body.textContent = text;
@@ -193,9 +206,14 @@
   }
 
   toggle.addEventListener('click', function () {
-    if (busy) return;
+    if (busy || root.PreceptorAndroidModelChoice?.busy()) return;
+    drafts[privateOn ? 'colony' : 'device'] = input.value;
     privateOn = !privateOn;
+    input.value = drafts[privateOn ? 'colony' : 'device'];
+    historyState = 'NO_DATA'; historyCause = privateOn ? 'colony_history_pending' : 'colony_not_selected';
+    root.PreceptorConversacion?.setNativeHistory(privateOn ? readNativeHistory : null);
     paint();
+    doc.dispatchEvent(new root.CustomEvent('preceptoros:talk-scope'));
     refresh();
   });
   configure.addEventListener('click', async function () {
@@ -211,7 +229,8 @@
   // Capture phase on the document: it runs before any listener on the form itself, including the offline Mini
   // capture listener that offline_mini.js registers earlier. Only when private is chosen.
   doc.addEventListener('submit', async function (event) {
-    if (event.target !== form || !privateOn) return; // Local Mini (or the configured server) handles it, unchanged.
+    if (event.target !== form || !privateOn) return;
+    if (root.PreceptorAndroidModelChoice?.isRack()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const text = String(input.value || '').trim();
@@ -227,7 +246,8 @@
         clean(answer.texto, 4000) && Number(machine.ms) > 0 && Array.isArray(answer.fuentes) && answer.fuentes.length) {
       const meta = clean(machine.modelo, 48) + ' · ' + Math.round(Number(machine.ms)) + ' ms · ' + answer.fuentes.length + ' sources';
       row('Hexelion · private orchestrator', clean(answer.texto, 4000), 'MEASURED', 'private_talk_turn_measured', 'private_orchestrator');
-      say('Private orchestrator · MEASURED · ' + meta + '. Not your on-device model.', 'MEASURED', 'private_talk_turn_measured', null);
+      await syncHistory();
+      say('Colony · Hexelion · ' + meta + '.', 'MEASURED', 'private_talk_turn_measured', null);
     } else {
       const n = noData(r || {});
       row('Hexelion · private orchestrator', 'NO_DATA(' + n.stage + ': ' + n.cause + ')', 'NO_DATA', n.cause, 'private_orchestrator');
@@ -239,11 +259,12 @@
   }, true);
 
   root.addEventListener('offline', function () {
+    historyState = 'NO_DATA'; historyCause = 'device_offline';
     if (privateOn) say('Network lost · NO_DATA(connection: device_offline). Local Mini still answers on this phone.',
       'NO_DATA', 'device_offline', 'connection');
   });
   root.addEventListener('online', function () { if (privateOn) refresh(); });
   paint();
   say('Private orchestrator is off. Local Mini answers on this phone, with or without network.', 'NO_DATA', 'private_talk_off', null);
-  root.PreceptorPrivateTalkRoute = Object.freeze({ isPrivate: function () { return privateOn; } });
+  root.PreceptorPrivateTalkRoute = Object.freeze({ isPrivate: function () { return privateOn; }, syncHistory });
 })(window);

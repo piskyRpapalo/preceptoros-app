@@ -49,8 +49,9 @@ class DayDPersonalBoundary(unittest.TestCase):
         self.assertIn('personal_profile_private_route_denied',APP)
 
     def test_shared_thread_reads_and_writes_are_profile_gated(self):
-        self.assertRegex(THREAD, r'async function sync\(opts\) \{\n[ \t]+if \(root\.PreceptorProfile !== "private_rack"\)')
-        self.assertRegex(THREAD, r'async function send\(para, texto\) \{\n[ \t]+// A personal_mvp')
+        self.assertRegex(THREAD, r'async function sync\(opts\) \{\n[ \t]+if \(!canRead\(\)\)')
+        self.assertIn('root.PreceptorProfile==="private_rack" || nativeHistory!==null', THREAD)
+        self.assertLess(THREAD.index("if (!canRead())"), THREAD.index("nativeHistory(seen)"))
         self.assertRegex(THREAD, r'if \(root\.PreceptorProfile !== "private_rack"\) \{\n[ \t]+return \{ ok: false')
         # Exact guard and denial remain required, independent of indentation.
         send = THREAD.index("async function send(para, texto)")

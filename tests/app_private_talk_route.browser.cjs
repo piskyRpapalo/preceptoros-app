@@ -23,6 +23,7 @@ function doubles(withPrivate) {
     window.PreceptorAndroidMiniModel = { generate(t) { window.__local++; return 'local answer to ' + t; } };
     if (!${withPrivate}) return;
     const listeners = [];
+    const history = [];
     const reply = (id, result) => setTimeout(() => listeners.forEach(f => f({ data: JSON.stringify({ id, result }) })), 30);
     window.PreceptorPrivateTalkNative = {
       addEventListener(type, f) { if (type === 'message') listeners.push(f); },
@@ -33,10 +34,18 @@ function doubles(withPrivate) {
         if (m.op === 'status') return reply(m.id, window.__configured
           ? { estado: 'NO_DATA', stage: 'authentication', causa: 'private_talk_auth_unverified' }
           : { estado: 'NO_DATA', stage: 'connection', causa: 'private_talk_serve_not_configured' });
-        if (m.op === 'send') return reply(m.id, window.__offline
-          ? { estado: 'NO_DATA', stage: 'connection', causa: 'private_talk_unreachable' }
-          : { estado: 'MEASURED', respuesta: { estado: 'MEASURED', voz: 'hexelion', texto: 'private answer',
-              fuentes: ['doc:1'], maquina: { modelo: 'hexelion:latest', ms: 2915 } } });
+        if (m.op === 'history') return reply(m.id, !window.__configured || window.__offline
+          ? { estado: 'NO_DATA', stage: 'connection', causa: 'private_talk_history_unavailable' }
+          : { schema:'preceptoros.multipreceptor/1', thread:'orquesta', state:'MEASURED',
+              messages:history.filter(row=>row.n>m.since), last:history.length, hidden:0, destinations:[] });
+        if (m.op === 'send') {
+          if(window.__offline) return reply(m.id,{estado:'NO_DATA',stage:'connection',causa:'private_talk_unreachable'});
+          const common={t:'2026-11-29T00:00:00Z',seal:'MEDIDO'};
+          history.push({...common,n:history.length+1,from:'soberano',name:'You',kind:'person',text:m.texto});
+          history.push({...common,n:history.length+1,from:'hexelion',name:'Hexelion',kind:'private',text:'private answer'});
+          return reply(m.id,{estado:'MEASURED',respuesta:{estado:'MEASURED',voz:'hexelion',texto:'private answer',
+            fuentes:['doc:1'],maquina:{modelo:'hexelion:latest',ms:2915}}});
+        }
       },
     };
   })();`;
@@ -90,7 +99,7 @@ for (const size of [{ width: 412, height: 900 }, { width: 1280, height: 900 }]) 
       await page.evaluate(() => document.addEventListener('acho:event', (e) => window.__acho(e.detail)));
       // Default: Local Mini, the private bridge is not used.
       assert.equal(await page.$eval('#private-talk-toggle', (b) => b.getAttribute('aria-pressed')), 'false');
-      assert.equal(await page.$eval('#modelos-toggle span', (e) => e.textContent), 'Model · Local Mini');
+      assert.equal(await page.$eval('#modelos-toggle span', (e) => e.textContent), 'Device · Local Mini');
       await say(page, 'why is the sea salty');
       await page.waitForFunction(() => window.__local === 1);
       assert.equal(await page.evaluate(() => window.__sent.filter((m) => m.op === 'send').length), 0);
@@ -102,7 +111,7 @@ for (const size of [{ width: 412, height: 900 }, { width: 1280, height: 900 }]) 
       await page.focus('#private-talk-toggle');
       await page.keyboard.press('Space');
       assert.equal(await page.$eval('#private-talk-toggle', (b) => b.getAttribute('aria-pressed')), 'true');
-      assert.equal(await page.$eval('#modelos-toggle span', (e) => e.textContent), 'Model · Private Hexelion');
+      assert.equal(await page.$eval('#modelos-toggle span', (e) => e.textContent), 'Colony · Hexelion');
       await page.waitForFunction(() => document.getElementById('private-talk-status').dataset.cause === 'private_talk_serve_not_configured');
       await page.click('#private-talk-configure');
       await page.waitForFunction(() => document.getElementById('private-talk-status').dataset.cause === 'private_talk_auth_unverified');
@@ -118,14 +127,14 @@ for (const size of [{ width: 412, height: 900 }, { width: 1280, height: 900 }]) 
       assert.deepEqual(Object.keys(sent[0]).sort(), ['id', 'op', 'texto']);
       assert.match(sent[0].id, /^[a-f0-9]{32}$/);
       const measured = await lastRow(page);
-      assert.match(measured.text, /^Hexelion · private orchestrator · private answer$/);
-      assert.equal(measured.state, 'MEASURED');
+      assert.match(measured.text, /Hexelion.*private answer/);
+      assert.equal(await page.locator('#hilo li[data-owner-thread=true]').count(),2);
       const st = await statusOf(page);
       assert.equal(st.acho, 'ok');
-      assert.equal(st.historyState, 'NO_DATA');
-      assert.equal(st.historyCause, 'private_talk_history_sync_not_built');
-      assert.match(st.text, /Shared history: NO_DATA/);
-      assert.match(st.text, /hexelion:latest · 2915 ms · 1 sources\. Not your on-device model\./);
+      assert.equal(st.historyState, 'MEASURED');
+      assert.equal(st.historyCause, 'colony_history_received');
+      assert.match(st.text, /Colony history received/);
+      assert.match(st.text, /hexelion:latest · 2915 ms · 1 sources/);
       assert.equal(await page.evaluate(() => window.__local), 1, 'local model not called for a private turn');
       assert.ok(events.some((e) => e.id === 'talk/private-route' && e.state === 'MEASURED'), 'acho:event carries the same state');
 
@@ -141,7 +150,9 @@ for (const size of [{ width: 412, height: 900 }, { width: 1280, height: 900 }]) 
       await page.click('#modelos-toggle');
       await page.click('#private-talk-toggle');
       await page.keyboard.press('Escape');
-      await page.click('#enviar');
+      assert.equal(await page.$eval('#dicho', t=>t.value),'','Colony draft stays in Colony');
+      assert.equal(await page.locator('#hilo li[data-owner-thread=true]').count(),0);
+      await say(page,'four local words');
       await page.waitForFunction(() => window.__local === 2);
       assert.equal((await lastRow(page)).source, 'smollm2_135m_on_device');
       assert.deepEqual(external, [], 'no request leaves the APK origin from the page');

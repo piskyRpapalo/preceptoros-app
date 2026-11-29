@@ -153,12 +153,12 @@ class CanonicalModelStream(unittest.TestCase):
         with self.subTest(stage="stream",
                           frames=tuple(e.get("e") for e in events),
                           cause=events[-1].get("cause") if events else response.get("code")):
-            self.assertEqual([e["e"] for e in events], ["loading", "token", "token", "committed", "done"])
+            self.assertEqual([e["e"] for e in events], ["stored", "loading", "token", "token", "committed", "done"])
 
     def test_commit_before_done_and_replay_after_host_change(self):
         events, response = self.call()
         self.assertFalse(response)
-        self.assertEqual([e["e"] for e in events], ["loading", "token", "token", "committed", "done"])
+        self.assertEqual([e["e"] for e in events], ["stored", "loading", "token", "token", "committed", "done"])
         first = events[-1]
         self.assertEqual(first["model_evidence"]["sha256"], self.digest)
         self.assertEqual(first["model_evidence"]["scope"], "catalog_not_loaded_bytes")
@@ -170,11 +170,13 @@ class CanonicalModelStream(unittest.TestCase):
         self.e2e.assert_called_once()
         self.resolve.return_value = (None, "model_host_not_configured")
         replay, _ = self.call()
-        self.assertEqual([e["e"] for e in replay], ["committed", "done"])
+        self.assertEqual([e["e"] for e in replay], ["stored", "committed", "done"])
         self.assertTrue(replay[-1]["replayed"])
         self.assertEqual(replay[-1]["answer_n"], first["answer_n"])
         self.assertEqual(replay[-1]["model_evidence"], first["model_evidence"])
-        self.assertEqual(replay[0]["text"], "Hola mundo")
+        self.assertEqual(replay[1]["text"], "Hola mundo")
+        self.assertEqual(replay[0]["n"], first["question_n"])
+        self.assertTrue(replay[0]["replayed"])
         self.resolve.assert_called_once()
         self.stream.assert_called_once()
         self.assertEqual(self.probe.call_count, 2)

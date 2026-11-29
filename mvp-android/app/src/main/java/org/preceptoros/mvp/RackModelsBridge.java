@@ -138,9 +138,18 @@ final class RackModelsBridge {
                         post(reply, rid, event("error", "cause", "request_invalid"));
                         return;
                     }
-                    boolean rag = m.optBoolean("rag", false);
+                    boolean localModel = model.startsWith(LocalModelRunner.DEVICE + "/");
+                    String requestId = m.optString("request_id", "");
+                    JSONObject last = msgs.optJSONObject(msgs.length() - 1);
+                    if (!localModel && (!requestId.matches("app-[a-f0-9]{32}") ||
+                            last == null || !"user".equals(last.optString("role")) ||
+                            !(last.opt("content") instanceof String))) {
+                        post(reply, rid, event("error", "cause", "colony_request_invalid"));
+                        return;
+                    }
+                    boolean rag = localModel && m.optBoolean("rag", false);
                     cancelled.set(false);
-                    talker.execute(() -> turn(reply, rid, model, msgs, rag));
+                    talker.execute(() -> turn(reply, rid, model, msgs, rag, localModel, requestId));
                     return;
                 }
                 case "cancel": cancel(); post(reply, rid, obj("cancel_requested", true)); return;
@@ -240,9 +249,17 @@ final class RackModelsBridge {
     }
 
     /** One turn: harness (sources) first, then the chosen model's own route. */
-    private void turn(JavaScriptReplyProxy reply, String id, String model, JSONArray msgs, boolean rag) {
+    private void turn(JavaScriptReplyProxy reply, String id, String model, JSONArray msgs,
+                      boolean rag, boolean localModel, String requestId) {
         talking.set(true);
         try {
+            if (!localModel) {
+                String text = msgs.getJSONObject(msgs.length() - 1).getString("content");
+                JSONArray message = new JSONArray().put(obj("role", "user", "content", text));
+                chat(reply, id, obj("modelo", model, "mensajes", message, "request_id", requestId)
+                    .toString().getBytes(StandardCharsets.UTF_8));
+                return;
+            }
             JSONArray sent = new JSONArray(msgs.toString());
             JSONObject last = sent.getJSONObject(sent.length() - 1);
             if (rag && "user".equals(last.optString("role"))) {
@@ -256,8 +273,7 @@ final class RackModelsBridge {
                 post(reply, id, obj("ev", obj("e", "sources", "sources", shown)));
                 last.put("content", LocalHarness.withSources(last.optString("content"), sources));
             }
-            if (model.startsWith(LocalModelRunner.DEVICE + "/")) { localTurn(reply, id, model, sent); return; }
-            chat(reply, id, obj("modelo", model, "mensajes", sent).toString().getBytes(StandardCharsets.UTF_8));
+            localTurn(reply, id, model, sent);
         } catch (JSONException e) {
             post(reply, id, event("error", "cause", "request_invalid"));
         } finally { talking.set(false); }
@@ -313,7 +329,7 @@ final class RackModelsBridge {
                     if (line.length() > 65536) break;
                     JSONObject ev = new JSONObject(line);
                     String e = ev.optString("e");
-                    if (!e.matches("loading|token|done|error")) continue;
+                    if (!e.matches("stored|loading|token|committed|done|error")) continue;
                     post(reply, id, obj("ev", ev));
                     if (e.equals("done") || e.equals("error")) { ended = true; return; }
                 }
