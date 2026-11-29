@@ -146,6 +146,19 @@ def _close(turn, reply):
             turn.update(state="ACTION_UNVERIFIED", cause=cause, evidence=evidence,
                         sentence="Hexelion's action «%s» has a receipt that does not prove success (%s); "
                                  "it is not counted as done." % (tool, cause.replace("_", " ")))
+    elif voice == "hexelion" and m.get("via") == "rack_model_stream":
+        model, ms, evidence = m.get("modelo"), _ms(m), m.get("model_evidence")
+        if (isinstance(model, str) and model and ms and isinstance(evidence, dict)
+                and evidence.get("state") == "REPORTED" and evidence.get("source") == "rack_tags"
+                and evidence.get("scope") == "catalog_not_loaded_bytes"
+                and isinstance(evidence.get("sha256"), str) and _SHA256.fullmatch(evidence["sha256"])):
+            turn.update(state="ANSWERED", model=model[:60], ms=ms, sources=0,
+                        evidence="model catalog digest reported; not loaded-byte attestation",
+                        sentence="Rack model %s answered in %.1f s; catalog digest reported, no tool authority." %
+                                 (model[:60], ms / 1000))
+        else:
+            turn.update(state="ANSWERED_UNVERIFIED", cause="stream_model_evidence_unverified",
+                        sentence="A rack model reply was recorded without verified catalog metadata.")
     elif voice == "hexelion":
         model, ms = m.get("modelo"), _ms(m)
         sources = m.get("fuentes") if isinstance(m.get("fuentes"), list) else []
@@ -253,7 +266,9 @@ def turns(messages, now_iso=""):
                 else:
                     turn["duplicate_reply_candidate"] = True
     for t in out:
-        t["next"] = NEXT[t["state"]]
+        t["next"] = ("Review the model reply before acting; it grants no permission."
+                     if t.get("evidence") == "model catalog digest reported; not loaded-byte attestation"
+                     else NEXT[t["state"]])
         t["reader"] = "%s asked %s. %s %s" % (t["asked_by_name"], t["to_name"], t["sentence"], t["next"])
         clase = acho_class(t)
         t["acho"] = {"class": clase, "motif": AF.motif_for_class(clase), "sound": "off_until_turned_on",
