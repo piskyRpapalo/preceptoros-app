@@ -192,6 +192,76 @@ def _shared_source_ref(agents, reports, receipts, bench, agent_cause, receipts_c
     return hashlib.sha256(raw).hexdigest()
 
 
+def _superbot_runs(root):
+    """Project the existing local run ledger, not relay liveness or task success."""
+    import os
+    import stat
+    import superbot_relevo as S
+
+    def unavailable(cause):
+        return {"state": "NO_DATA", "cause": cause, "runs": [],
+                "source": "superbot_run_ledger"}
+
+    directory = Path(root) / "superbot" / "runs"
+    try:
+        if _symlink_in_path(directory):
+            return unavailable("symlink_forbidden")
+        for folder in (directory.parent, directory):
+            mode = folder.lstat()
+            if (not stat.S_ISDIR(mode.st_mode) or mode.st_uid != os.geteuid()
+                    or mode.st_mode & 0o077):
+                return unavailable("run_ledger_not_private")
+        # Bound the existing reader before calling it; never read a linked,
+        # nonprivate or oversized run. This is not a concurrent openat fence.
+        with os.scandir(directory) as entries:
+            for n, entry in enumerate(entries, 1):
+                if n > 128:
+                    return unavailable("run_ledger_budget_exceeded")
+                if not entry.name.startswith("sb-") or not entry.name.endswith(".json"):
+                    continue
+                info = entry.stat(follow_symlinks=False)
+                if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                        or info.st_mode & 0o077 or info.st_nlink != 1
+                        or not 0 < info.st_size <= 65536):
+                    return unavailable("run_ledger_entry_invalid")
+        raw = S.notebook(Path(root))
+        if (raw.get("schema") != "preceptoros.superbot-runs/1"
+                or not isinstance(raw.get("runs"), list) or len(raw["runs"]) > 20):
+            return unavailable("run_projection_invalid")
+        rows = []
+        seen = set()
+        for row in raw["runs"]:
+            run_id, state = row.get("run_id"), row.get("state")
+            if (not isinstance(run_id, str) or not S.RUN_ID.fullmatch(run_id)
+                    or run_id in seen or state not in {"AUTHORIZED", "DISPATCHED", "RUNNING",
+                        "RESULT", "FAILED", "REJECTED", "OUTCOME_UNKNOWN"}):
+                return unavailable("run_projection_invalid")
+            seen.add(run_id)
+            receipt = row.get("receipt")
+            ref = None
+            if receipt is not None:
+                if (not isinstance(receipt, dict) or receipt.get("source") != "cli_relevo"
+                        or receipt.get("op_id") != run_id or type(receipt.get("seq")) is not int
+                        or receipt["seq"] <= 0 or _utc(receipt.get("ts")) is None
+                        or not isinstance(receipt.get("sha256"), str)
+                        or not _SHA.fullmatch(receipt["sha256"])):
+                    return unavailable("run_receipt_reference_invalid")
+                ref = {k: receipt[k] for k in ("source", "op_id", "seq", "ts", "sha256")}
+            if state == "RESULT" and ref is None:
+                return unavailable("run_receipt_reference_missing")
+            rows.append({"run_id": run_id, "recorded_state": state, "receipt_ref": ref,
+                         "state": "DECLARADO", "cause": "execution_not_independently_verified",
+                         "sentence": "Superbot run %s: recorded %s; task success not verified." % (run_id, state)})
+    except FileNotFoundError:
+        return unavailable("run_ledger_missing")
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
+        return unavailable("run_ledger_unreadable")
+    if not rows:
+        return unavailable("no_recorded_runs")
+    return {"state": "DECLARADO", "cause": "local_run_ledger_not_live",
+            "runs": rows, "source": "superbot_run_ledger"}
+
+
 def read(root, now=None):
     """Sanitized projection for the APP. No process-live or signing claims."""
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -214,6 +284,7 @@ def read(root, now=None):
             "agents": agents, "agents_status": "DECLARADO" if agents_obj is not None and agent_cause is None else "NO_DATA",
             "agents_cause": agent_cause, "reports": reports,
             "receipts": receipts, "receipts_cause": receipts_cause,
+            "superbot": _superbot_runs(root),
             "bench": bench, "bench_cause": bench_cause, "bench_observed_at": bench_at,
             "shared_source_ref": _shared_source_ref(agents, reports, receipts, bench,
                                                     agent_cause, receipts_cause, bench_cause)}
