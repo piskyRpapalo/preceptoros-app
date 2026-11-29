@@ -83,6 +83,10 @@
   // Static audited control names; never export values, messages, agent IDs or arbitrary DOM.
   const controlCatalog = [
     ["tab-conversacion","Talk","navigate","local UI",true],
+    ["app-find-toggle","Find and help","disclosure","local UI",true],
+    ["app-context-help","Help for this panel","activate","local UI",true],
+    ["app-version-open","Version details","navigate","local UI",true],
+    ["talk-history-open","Conversation history","navigate","local UI",true],
     ["tab-cuaderno","Operations Data","navigate","local UI",true],
     ["tab-lab","Lab","navigate","local UI",true],
     ["tab-ajustes","My node","navigate","local UI",true],
@@ -176,7 +180,19 @@
     ["node-default-save","Keep these defaults on this device","activate","NO_DATA(action policy)",true],
     ["node-default-reset","Restore example","activate","NO_DATA(action policy)",true],
     ["node-default-id","Suggest my node ID","activate","NO_DATA(action policy)",true],
-    ["node-admission-open","Prepare admission request","activate","NO_DATA(action policy)",true],
+    ["node-admission-open","Request Open World access","activate","NO_DATA(action policy)",true],
+    ["mynode-all","All","navigate","local UI",true],
+    ["mynode-guide","Getting started","navigate","local UI",true],
+    ["mynode-view-access","Open World access","navigate","local UI",true],
+    ["mynode-view-profile","Public profile","navigate","local UI",true],
+    ["mynode-view-companion","Companion","navigate","local UI",true],
+    ["mynode-view-services","Node services","navigate","local UI",true],
+    ["mynode-view-territory","Territory","navigate","local UI",true],
+    ["mynode-view-policies","Node policies","navigate","local UI",true],
+    ["mynode-view-preview","Public preview","navigate","local UI",true],
+    ["mynode-view-connection","Node connection","navigate","local UI",true],
+    ["mynode-device","Device and privacy","navigate","local UI",true],
+    ["talk-all","All conversation","navigate","local UI",true],
     ["node-identity-read","Leer identidad local","activate","NO_DATA(action policy)",true],
     ["node-identity-save","Provisionar identidad local","activate","NO_DATA(action policy)",true],
     ["control-declare-an-assigned-building-requires-verified-local-service","Declare an assigned building (requires verified local service)","disclosure","local UI",false],
@@ -321,7 +337,26 @@
     const el=doc.activeElement?.closest?.("button,summary,select");
     return el?read(el.id||el.getAttribute("data-acho-control")):fail("no_focused_control");
   }
-  return Object.freeze({read,focused,ids:()=>Array.from(table.keys())});
+  function find(query) {
+    const q=normalize(query).toLowerCase().slice(0,80);
+    if(!q||!doc)return [];
+    const matches=[];
+    for(const row of table.values()){
+      if(!row[1].toLowerCase().includes(q))continue;
+      const el=locate(row);
+      if(!el)continue;
+      const owner=el.closest('[role="tabpanel"]');
+      const panel=owner?.id?.replace(/^panel-/,"") || (el.getAttribute("role")==="tab" ? el.getAttribute("aria-controls")?.replace(/^panel-/,"") : null);
+      if(!panels.has(panel))continue;
+      let restricted=false;
+      for(let p=el;p&&p!==owner;p=p.parentElement) if(p.hidden||p.inert){restricted=true;break;}
+      if(restricted)continue;
+      matches.push({id:row[0],name:row[1],panel});
+      if(matches.length===16)break;
+    }
+    return matches;
+  }
+  return Object.freeze({read,focused,find,ids:()=>Array.from(table.keys())});
 }
   const controls=createControlReader(doc,root,controlCatalog);
   function read(){return speak(area());}

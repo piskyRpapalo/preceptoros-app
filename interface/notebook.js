@@ -394,6 +394,13 @@
     const text = p && p.counted && !p.blocks && !p.needs ? "" : taskSummary(p, why);
     if (spoken[statusId] !== text) { status.textContent = text; spoken[statusId] = text; }
     status.hidden = !text;
+    const indicator = document.getElementById("talk-pending-indicator");
+    if (indicator) {
+      const label = p && p.needs > 0 ? "Needs you" : p && p.blocks > 0 ? "Blocked" : "";
+      indicator.textContent = label;
+      indicator.hidden = !label;
+      indicator.dataset.state = label ? "OBSERVED" : "NO_INDICATOR";
+    }
     return p;
   }
   function turnCard(x) {
