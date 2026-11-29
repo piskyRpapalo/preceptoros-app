@@ -57,3 +57,21 @@ Reference hash prefixes (16 hex), in archive order:
 9. Owner-selected layout 78eec2798aab63ae.
 
 Beauty proposes; Codex CLI integrates; ACHO verifies visual/audio/machine semantics; D witnesses; the Sovereign retains merge/deploy authority. One underwater world, many players, two joysticks, four actions.
+
+
+## Open World — Beauty Master 02 · interaction, expression and visual integrity
+
+Owner approves all seven interaction refinements, the common crab expressive language and a visual validator. Master 01 remains byte-preserved as offline archive SHA256 c34912894c5695c41b79a788fb9dc71fc61614ea85bb5e0c72c8d6210c6bd1f7 and its documented section above is unchanged. The APP visual closure, original map and both crab renderers remain unchanged. This is a non-served candidate, not a claim of a connected game.
+
+### Interaction refinements (WEB candidate #1003)
+- HUD idle surface alpha 90% after 3500 ms, restored on activity; text/icons and hit targets never fade. No calm dim while a panel is open, a hold/drag or keyboard focus is active, or motion disabled.
+- Session memory per panel, clamped between HUDs on resize; keyboard arrow move/Shift+arrow resize, pointer drag and compact/expanded control. No extra permanent control or persistent store. Two fixed joystick identities (Camera/Move), visual swap for left-handed users, four horizontal actions. ACHO checks reading order.
+- 550 ms hold opens help without executing primary action, canceled by pointer motion >10 px; suppress release click, F1 equivalent. Use canonical haptics preference and existing 8 ms tap pattern; explicit accepted selection or measured limit edge only, 180 ms cooldown, no duplicate pointerdown on opted controls. Actual limit edge not connected.
+- Panel transparency 90–100%; measured mathematical worst-case text contrast of 90% paper alpha over arbitrary RGB backgrounds: night 7.77:1, day 6.62:1 (paper/ink and muted only). No opacity change to text.
+- Positive allowlist for empty-map dismissal: Places only, fail closed on protected marker, form, input, alert or modal. Chat, consent, decisions, errors and other action sheets never auto-close. Live integration must verify empty hit. Info events recoverable, no critical auto-expiry.
+
+### Common expression language (WEB candidate #1004)
+A pure pose projection consumes canonical crab_body.js, its pose/GREET/SETTLE/gazeOf and a required trusted host evidence verifier. Curiosity, local greeting, peer greeting (separate real event), listening, conversation, processing, rest, available interaction, orientation, human authorization wait, and verified danger. Shared text in visual, auditory and machine frame. Source/time/expiry/evidence checks; unknown, simulated, stale or unverified evidence returns neutral NO_DATA. No new semantic seal, signature, game effect, identity or movement. Preserve the WEB pre-signature ghost and APP body as-is. Normalized source names are proposed integration contract, not actual live event claims. ACHO owns live adapters and concurrent expression precedence, D witnesses. Reduced motion and secondary-off preserve meaning in static pose.
+
+### Validator and handoff
+Reuse Master 01 verify.py and extend via verify_master02.py; retain existing APP test_talk_crab_rest, test_public_names, test_app11_ui_p0, test_voz_lectura and test_panel_cabecera, WEB canonical haptics/crab/sound/UX cases and ACHO semantic table. No gate weakening. Candidate browser original 10/10 + extended 10/10 (360/390/420/780/1280 day/night); 10/10 deliberately bad DOM/geometry/palette/contrast mutations detected. Haptics 4/4 directed Node cases; expression 17/17 against exact WEB body and 17/17 against exact APP body (fixtures only). Source SHA256 HUD 00e1c2f21b02d6f127783d034b9bf16b946928a9a039f468a9ad14f42a1b0f09; expression 89f4c2591f9e36b92f789cd62ce68c3dc7e609d6f735c8b96b0d8340af3a297f. Real map/joystick edges, peer/danger events, real haptic, large text/forced colors, audio/AT and full CI remain NO_DATA(not_run). Candidate code is in non-served docs; use exact HEAD review, existing gates and seal/caching workflow before integration. See [WEB #1003](https://github.com/piskyRpapalo/preceptoros-web/pull/1003) and [WEB #1004](https://github.com/piskyRpapalo/preceptoros-web/pull/1004). No deploy. Beauty preserves Joyero; Codex CLI owns integration; ACHO and D verify.
