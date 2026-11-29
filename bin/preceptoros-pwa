@@ -1740,8 +1740,9 @@ class PWA(BaseHTTPRequestHandler):
                     or machine.get("modelo") != name or type(row.get("n")) is not int
                     or not isinstance(answer, str) or not answer.strip()
                     or type(machine.get("ms")) is not int or machine["ms"] <= 0
-                    or not isinstance(evidence, dict) or evidence.get("state") != "REPORTED"
-                    or evidence.get("source") != "rack_tags"
+                    or not isinstance(evidence, dict) or set(evidence) != {"state", "source", "sha256", "scope"}
+                    or evidence.get("state") != "REPORTED" or evidence.get("source") != "rack_tags"
+                    or evidence.get("scope") != "catalog_not_loaded_bytes"
                     or not isinstance(evidence.get("sha256"), str)
                     or not re.fullmatch(r"[a-f0-9]{64}", evidence["sha256"])):
                 error("stream_cached_reply_unverified")
@@ -2004,15 +2005,24 @@ class PWA(BaseHTTPRequestHandler):
                 historical = machine.get("model_evidence")
                 if not isinstance(historical, dict):
                     historical = {"state": "NO_DATA", "cause": "cached_model_evidence_unavailable"}
-                elif (historical.get("state") == "REPORTED"
-                      and historical.get("source") == "station_tags"
-                      and isinstance(historical.get("sha256"), str)
-                      and re.fullmatch(r"[a-f0-9]{64}", historical["sha256"])):
-                    historical = dict(historical)
-                elif historical.get("state") == "NO_DATA" and isinstance(historical.get("cause"), str):
-                    historical = dict(historical)
                 else:
-                    historical = {"state": "NO_DATA", "cause": "cached_model_evidence_invalid"}
+                    # A historical digest report is not an epoch or authority attestation.
+                    epoch_ok = (historical.get("epoch") is None
+                                and ("epoch_cause" not in historical
+                                     or historical["epoch_cause"] == "host_epoch_unavailable"))
+                    reported = (set(historical) <= {"state", "source", "sha256", "pin_state", "epoch", "epoch_cause"}
+                                and historical.get("state") == "REPORTED"
+                                and historical.get("source") == "station_tags"
+                                and isinstance(historical.get("sha256"), str)
+                                and re.fullmatch(r"[a-f0-9]{64}", historical["sha256"])
+                                and ("pin_state" not in historical
+                                     or historical["pin_state"] == "CATALOG_MATCH_NOT_OWNER_AUTH"))
+                    absent = (set(historical) <= {"state", "cause", "epoch", "epoch_cause"}
+                              and historical.get("state") == "NO_DATA"
+                              and isinstance(historical.get("cause"), str)
+                              and re.fullmatch(r"[a-z0-9_]{1,96}", historical["cause"]))
+                    historical = (dict(historical) if epoch_ok and (reported or absent) else
+                                  {"state": "NO_DATA", "cause": "cached_model_evidence_invalid"})
                 response["respuesta"]["maquina"]["model_evidence"] = historical
                 try:
                     _estado_compacto.serializar_objeto(response)
