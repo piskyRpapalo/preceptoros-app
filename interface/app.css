@@ -1939,3 +1939,55 @@ html[data-theme="dark"] :is(#panel-cuaderno,#panel-lab,#panel-ajustes,#panel-set
 #panel-modelos > .openworld-fallback { display:none; }
 #panel-modelos:has(> #openworld-retry:not([hidden])):not(:has(> #openworld-paused:not([hidden]))) > .openworld-fallback,
 #panel-modelos:has(> #openworld-status[data-cause="native_world_external_launch_not_verified"]):not(:has(> #openworld-paused:not([hidden]))) > .openworld-fallback { display:inline-flex; }
+
+/* ORC02 09 · approved marine composer, original Open World crab and real handlers. */
+#form-chat #agent-badge { display:none !important; }
+#talk-processing {
+  width:calc(100% - 16px); max-width:764px; min-height:48px;
+  margin:4px auto 0; padding:2px 4px 0; border:1px solid var(--line);
+  border-bottom:0; border-radius:12px 12px 0 0; background:var(--paper);
+}
+#talk-processing .talk-crab-check {
+  border-radius:8px; height:46px; background:transparent;
+}
+#talk-processing .talk-processing-track {
+  height:44px; border-radius:7px;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22780%22%20height%3D%2246%22%20viewBox%3D%220%200%20780%2046%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22sand%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%237250a2%22%20stop-opacity%3D%22.34%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%234a296f%22%20stop-opacity%3D%22.1%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M0%2039Q80%2022%20166%2039T340%2034T520%2039T780%2030V46H0Z%22%20fill%3D%22url(%23sand)%22%2F%3E%3Cpath%20d%3D%22M0%2044Q75%2030%20155%2042T330%2040T500%2043T780%2037V46H0Z%22%20fill%3D%22%23925ac2%22%20opacity%3D%22.19%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%239870c7%22%20stroke-opacity%3D%22.40%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M20%2040Q25%2025%2015%2012M22%2039Q32%2025%2034%2017M27%2039Q38%2033%2039%2024M755%2041Q749%2028%20758%2014M755%2040Q765%2028%20771%2025M752%2041Q741%2031%20743%2022%22%2F%3E%3Cpath%20d%3D%22M725%2035l3-6%204%206%207%201-5%204%201%205-7-3-6%203%201-6-5-4z%22%20fill%3D%22%238158ae%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23b692df%22%20opacity%3D%22.24%22%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2219%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2212%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%22707%22%20cy%3D%2221%22%20r%3D%221.7%22%2F%3E%3Ccircle%20cx%3D%22720%22%20cy%3D%2212%22%20r%3D%221.2%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center bottom / 100% 100% no-repeat;
+}
+html[data-theme="dark"] #talk-processing .talk-processing-track {
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22780%22%20height%3D%2246%22%20viewBox%3D%220%200%20780%2046%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22sand%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%237250a2%22%20stop-opacity%3D%22.34%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%234a296f%22%20stop-opacity%3D%22.1%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M0%2039Q80%2022%20166%2039T340%2034T520%2039T780%2030V46H0Z%22%20fill%3D%22url(%23sand)%22%2F%3E%3Cpath%20d%3D%22M0%2044Q75%2030%20155%2042T330%2040T500%2043T780%2037V46H0Z%22%20fill%3D%22%23925ac2%22%20opacity%3D%22.19%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%239870c7%22%20stroke-opacity%3D%22.40%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M20%2040Q25%2025%2015%2012M22%2039Q32%2025%2034%2017M27%2039Q38%2033%2039%2024M755%2041Q749%2028%20758%2014M755%2040Q765%2028%20771%2025M752%2041Q741%2031%20743%2022%22%2F%3E%3Cpath%20d%3D%22M725%2035l3-6%204%206%207%201-5%204%201%205-7-3-6%203%201-6-5-4z%22%20fill%3D%22%238158ae%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23b692df%22%20opacity%3D%22.24%22%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2219%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2212%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%22707%22%20cy%3D%2221%22%20r%3D%221.7%22%2F%3E%3Ccircle%20cx%3D%22720%22%20cy%3D%2212%22%20r%3D%221.2%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center bottom / 100% 100% no-repeat,
+    linear-gradient(180deg,#211638,#2b1d49);
+}
+#form-chat.redactar-anclado {
+  width:calc(100% - 16px); max-width:764px; margin:0 auto 8px; padding:6px 8px 8px;
+  border:1px solid var(--line); border-top:0; border-radius:0 0 12px 12px;
+  background:var(--paper); gap:6px; align-items:flex-end;
+}
+#form-chat #dicho {
+  box-sizing:border-box; min-height:44px; height:44px; flex:1 1 0; min-width:0;
+  border:1px solid var(--line); border-radius:8px; padding:8px 10px;
+  background:var(--ground); color:var(--ink); font:400 .90rem/1.35 system-ui,sans-serif;
+}
+#form-chat #dicho:focus-visible { outline:2px solid var(--acento); outline-offset:1px; }
+#form-chat #enviar {
+  box-sizing:border-box; width:44px; min-width:44px; height:44px; min-height:44px; flex:0 0 44px;
+  display:grid; place-items:center; padding:0; border:1px solid var(--acento);
+  border-radius:8px; background:var(--acento-tenue); color:var(--ink);
+  font-size:0; line-height:0;
+}
+#form-chat #enviar > .acho-mark { display:none !important; }
+#form-chat #enviar::before {
+  content:""; display:block; width:17px; height:18px; background:currentColor;
+  clip-path:polygon(20% 8%,88% 50%,20% 92%);
+}
+#form-chat #enviar:hover:not(:disabled) { background:var(--acento); color:var(--ground); }
+#form-chat #enviar:focus-visible { outline:3px solid var(--acento); outline-offset:2px; }
+#form-chat #detener-chat:not([hidden]) { min-height:44px; border-radius:8px; font-size:.78rem; }
+#panel-settings .composer-build-details { border:1px solid var(--line); border-radius:8px; padding:4px 8px; }
+#panel-settings .composer-build-details > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; }
+#panel-settings .app-installed-version { display:block; font-size:.78rem; color:var(--ink-soft); overflow-wrap:anywhere; padding:4px 0 8px; }
+@media(forced-colors:active) {
+  #talk-processing .talk-processing-track, html[data-theme="dark"] #talk-processing .talk-processing-track { background:Canvas; }
+  #form-chat #enviar { color:ButtonText; background:ButtonFace; border-color:ButtonText; }
+  #form-chat #enviar::before { forced-color-adjust:none; background:ButtonText; }
+}
