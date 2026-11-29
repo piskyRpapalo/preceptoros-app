@@ -101,4 +101,23 @@ assert.equal(sb({ ...ledger, runs: [{ ...run, state: "LIVE" }] }).state, "NO_DAT
 const known = sb({ ...ledger, runs: [{ ...result, receipt_ref: { ...run.receipt_ref, ts: "2026-11-29T19:14:10Z" } }] });
 assert.equal(known.sentence, "Superbot: 1 recorded runs; 0 with OUTCOME_UNKNOWN; live execution not verified.");
 assert.equal(known.acho, "proposed");
+
+// A complete counter is not evidence of completeness when the source itself is NO_DATA.
+const taskEnvelope = { schema: "preceptoros.hexelion-tasks/1", state: "NO_DATA",
+  cause: "p2_mirror_not_built", tasks: [] };
+const emptyTasks = N.projectTasks(taskEnvelope);
+assert.equal(emptyTasks.counted, false);
+assert(N.taskSummary(emptyTasks).includes("p2 mirror not built"));
+const completeCounter = { state: "MEASURED", complete_ref: receipt };
+const inconsistent = N.projectTasks({ ...taskEnvelope, counters: completeCounter });
+assert.equal(inconsistent.counted, false);
+assert.equal(inconsistent.countersCause, "p2_mirror_not_built");
+assert(!N.taskSummary(inconsistent).includes("Measured: no task"));
+const completeTasks = N.projectTasks({ ...taskEnvelope, state: "MEASURED", cause: null, counters: completeCounter });
+assert.equal(completeTasks.counted, true);
+assert.equal(N.taskSummary(completeTasks), "Measured: no task needs you or blocks new work.");
+const badCounter = N.projectTasks({ ...taskEnvelope, state: "MEASURED", counters: { ...completeCounter, complete_ref: "forged" } });
+assert.equal(badCounter.counted, false);
+assert(N.taskSummary(badCounter).includes("NO_DATA"));
+
 console.log("notebook_cases: OK (schema, status, loop freshness, fail-closed)");
