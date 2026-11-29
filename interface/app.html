@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icono-512.png?v=2">
 <link rel="apple-touch-icon" sizes="192x192" href="/assets/icono-192.png?v=2">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/app.css?v=68">
+<link rel="stylesheet" href="/app.css?v=69">
 <link rel="stylesheet" href="/hitl.css?v=5">
 </head>
 <body>
@@ -137,10 +137,18 @@
   <!-- Operations Data owns documents and receipts; Lab owns measured loops. -->
   <section class="panel" id="panel-cuaderno" role="tabpanel" aria-labelledby="tab-cuaderno" tabindex="0" aria-label="Operations Data" hidden>
     <header class="panel-cabecera sr"><h2 id="notebook-title">Operations Data</h2></header>
-    <div class="panel-actions" id="notebook-actions" role="group" aria-label="Operations Data actions">
+    <div class="panel-actions" id="notebook-actions" role="group" aria-label="Operations Data actions and filters">
       <button type="button" id="notebook-document-editor-toggle" aria-expanded="false" aria-controls="notebook-document-editor">Document Editor</button>
       <button type="button" id="notebook-plan-toggle" aria-expanded="false" aria-controls="plan-escribir">Write a plan</button>
       <button type="button" id="notebook-refresh" class="refrescar" data-refrescar="cuaderno" aria-label="Refresh Operations Data">Refresh</button>
+    <fieldset class="data-filter" aria-label="Filter Operations Data"><legend class="sr">Filter Operations Data</legend>
+      <label class="data-filter-chip" data-ui-icon="all"><input type="radio" name="ops-view" value="all" checked><span>All</span></label>
+      <label class="data-filter-chip" data-ui-icon="github"><input type="radio" name="ops-view" value="github"><span>GitHub</span></label>
+      <label class="data-filter-chip" data-ui-icon="documents"><input type="radio" name="ops-view" value="documents"><span>Documents</span></label>
+      <label class="data-filter-chip" data-ui-icon="plans"><input type="radio" name="ops-view" value="plans"><span>Plans</span></label>
+      <label class="data-filter-chip" data-ui-icon="evidence"><input type="radio" name="ops-view" value="evidence"><span>Evidence</span></label>
+      <label class="data-filter-chip" data-ui-icon="memory"><input type="radio" name="ops-view" value="memory"><span>Memory</span></label>
+    </fieldset>
     </div>
     <p class="pie sr" id="notebook-subtitle">Documents, plans, requests and operation receipts. Loop measurements live in Lab.</p>
     <p class="sr" id="notebook-bench-pointer">Benchmarks are measured in one place: they live in Lab.</p>
@@ -197,14 +205,6 @@
       <details id="plan-leido" hidden><summary data-i18n="plan_read_back_title" data-acho-control="control-the-stored-text">The stored text</summary><pre id="plan-leido-texto" class="plan-leido"></pre></details>
     </details>
     </div>
-    <fieldset class="data-filter" aria-label="Filter Operations Data"><legend class="sr">Filter Operations Data</legend>
-      <label class="data-filter-chip" data-ui-icon="all"><input type="radio" name="ops-view" value="all" checked><span>All</span></label>
-      <label class="data-filter-chip" data-ui-icon="github"><input type="radio" name="ops-view" value="github"><span>GitHub</span></label>
-      <label class="data-filter-chip" data-ui-icon="documents"><input type="radio" name="ops-view" value="documents"><span>Documents</span></label>
-      <label class="data-filter-chip" data-ui-icon="plans"><input type="radio" name="ops-view" value="plans"><span>Plans</span></label>
-      <label class="data-filter-chip" data-ui-icon="evidence"><input type="radio" name="ops-view" value="evidence"><span>Evidence</span></label>
-      <label class="data-filter-chip" data-ui-icon="memory"><input type="radio" name="ops-view" value="memory"><span>Memory</span></label>
-    </fieldset>
     <div class="data-row-head" aria-hidden="true"><span>Item</span><span>Description</span></div>
     <details class="grupo" data-ui-category="github documents" data-ui-icon="github">
       <summary data-acho-control="control-studies-and-proposals-proposals-and-external-study-references"><h3 id="tx-06">GitHub · Repositories</h3><span class="fold-teaser">Repositories and source documents</span></summary>
@@ -394,16 +394,7 @@
 
   <section class="panel" id="panel-lab" role="tabpanel" aria-labelledby="tab-lab" tabindex="0" aria-label="Lab" hidden>
     <header class="panel-cabecera sr"><h2 data-i18n="tab_lab" id="h-lab">Lab</h2></header>
-    <div class="panel-actions" id="lab-actions" role="group" aria-label="Lab actions">
-      <button type="button" id="lab-bench-toggle" hidden aria-expanded="false" aria-controls="lab-bench-group">Benchmarks</button>
-      <button type="button" class="refrescar" data-refrescar="lab" aria-label="Refresh the Lab" title="Refresh the Lab" data-acho-control="control-refresh-the-lab">Refresh</button>
-    </div>
-    <p class="pie sr" id="lab-first-experiment-help">
-      This is your Lab workspace: it shows sources you have configured and verified. Opening the Lab does not run experiments.
-      For your first test, write a plan in Operations Data. You choose when to save or run anything.
-    </p>
-    <button id="lab-first-experiment" type="button" class="probar"
-            aria-describedby="lab-first-experiment-help">Write experiment plan</button>
+    <div class="panel-actions" id="lab-actions" role="group" aria-label="Lab actions and filters">
     <fieldset class="data-filter" aria-label="Filter Lab inventory"><legend class="sr">Filter Lab inventory</legend>
       <label class="data-filter-chip" data-ui-icon="all"><input type="radio" name="lab-view" value="all" checked><span>All</span></label>
       <label class="data-filter-chip" data-ui-icon="runs"><input type="radio" name="lab-view" value="runs"><span>Runs</span></label>
@@ -413,6 +404,15 @@
       <label class="data-filter-chip" data-ui-icon="swarm"><input type="radio" name="lab-view" value="swarm"><span>Swarm</span></label>
       <label class="data-filter-chip" data-ui-icon="models"><input type="radio" name="lab-view" value="models"><span>Models</span></label>
     </fieldset>
+      <button type="button" id="lab-bench-toggle" hidden aria-expanded="false" aria-controls="lab-bench-group">Benchmarks</button>
+      <button type="button" class="refrescar" data-refrescar="lab" aria-label="Refresh the Lab" title="Refresh the Lab" data-acho-control="control-refresh-the-lab">Refresh</button>
+    <button id="lab-first-experiment" type="button" class="probar"
+            aria-describedby="lab-first-experiment-help">Write experiment plan</button>
+    </div>
+    <p class="pie sr" id="lab-first-experiment-help">
+      This is your Lab workspace: it shows sources you have configured and verified. Opening the Lab does not run experiments.
+      For your first test, write a plan in Operations Data. You choose when to save or run anything.
+    </p>
     <div class="data-row-head" aria-hidden="true"><span>Name</span><span>Status</span><span>Updated</span></div>
     <details class="grupo" data-ui-category="swarm" data-ui-icon="swarm">
       <summary><h3>SWARM</h3><span class="fold-teaser">Plans and execution evidence</span><span class="data-row-status" title="Open for source evidence">Unverified</span><span class="data-row-updated" aria-label="Aggregate update time not reported">—</span></summary>
@@ -1049,7 +1049,7 @@
 <script src="/plan_panels.js?v=3"></script>
 <script src="/plan_composer.js?v=2"></script>
 <script src="/hitl.js?v=7"></script>
-<script src="/notebook.js?v=24"></script>
+<script src="/notebook.js?v=25"></script>
 <script src="/acho_sonido.js?v=3"></script>
 <script src="/audio_accessibility.js?v=4"></script>
 <script src="/memory_onboarding.js?v=1"></script>

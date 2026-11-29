@@ -153,6 +153,7 @@
     // Busy, never disabled: a disabled button drops the keyboard focus to the page (panel flow).
     if (button.getAttribute("aria-disabled") === "true") return;
     button.setAttribute("aria-disabled", "true");
+    status.classList.remove("sr");
     status.textContent = t.loading;
     // Operations Data does not read or render Lab loops.
     let notes = null, rawNotes = null;
@@ -203,6 +204,7 @@
     await loadTurns("notebook-turns", "notebook-turns-status", 12);
     await loadTasks("notebook-tasks", "notebook-tasks-status");
     status.textContent = notes ? t.updated : t.error;
+    status.classList.toggle("sr", Boolean(notes));
     button.removeAttribute("aria-disabled");
   }
   async function loadSharedRack(rawNotes) {

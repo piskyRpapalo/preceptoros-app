@@ -1839,3 +1839,31 @@ html[data-theme="dark"] :is(#panel-cuaderno,#panel-lab) > .data-row-head { backg
   }
   #panel-lab .data-row-status { color:CanvasText; background:Canvas; }
 }
+
+/* ORC02 05 · single combined action/filter rail. Keep native controls and 44px touch height.
+   Wrap only when the available panel width requires it; no horizontal page overflow. */
+#panel-cuaderno #notebook-actions, #panel-lab #lab-actions {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:4px 0 8px;
+  padding:0; border:0; width:100%; min-width:0;
+}
+#panel-cuaderno #notebook-actions > .data-filter, #panel-lab #lab-actions > .data-filter {
+  display:flex; flex-wrap:wrap; flex:0 1 auto; gap:4px; margin:0; padding:0;
+  border:0; min-width:0; max-width:100%; align-items:center;
+}
+#panel-cuaderno #notebook-actions > button, #panel-lab #lab-actions > button,
+#panel-cuaderno #notebook-actions .data-filter-chip, #panel-lab #lab-actions .data-filter-chip {
+  box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+  flex:0 0 auto; gap:4px; min-height:44px; min-width:44px; margin:0;
+  padding:4px 6px; border-radius:8px; font:600 .75rem/1.2 system-ui,sans-serif;
+  white-space:nowrap;
+}
+#panel-cuaderno #notebook-actions > button::before, #panel-lab #lab-actions > button::before,
+#panel-cuaderno #notebook-actions .data-filter-chip::before, #panel-lab #lab-actions .data-filter-chip::before {
+  flex:0 0 15px; width:15px; height:15px;
+}
+#panel-lab #lab-actions > #lab-first-experiment { align-self:center; margin:0; width:auto; }
+#panel-cuaderno #notebook-action-workspace:not(:has(#notebook-document-editor:not([hidden]),#plan-escribir[open])) {
+  display:none;
+}
+#panel-cuaderno #notebook-status:not(.sr) { margin:0 0 4px; }
+#panel-cuaderno > .data-row-head, #panel-lab > .data-row-head { margin-block-start:0; }
