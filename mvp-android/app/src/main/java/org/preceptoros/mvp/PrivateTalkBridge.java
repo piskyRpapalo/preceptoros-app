@@ -36,6 +36,7 @@ final class PrivateTalkBridge {
     private static final String PREF_PENDING_HASH = "pending_request_hash";
     private static final String PREF_PENDING_ORIGIN = "pending_request_origin";
     private static final String PREF_PENDING_TERMINAL = "pending_request_terminal";
+    private static final String PREF_PENDING_ACK = "pending_request_ack_required";
     private final MainActivity activity;
     private final SharedPreferences settings;
     private final AtomicBoolean sending = new AtomicBoolean();
@@ -81,7 +82,10 @@ final class PrivateTalkBridge {
                     JSONObject status = unavailable("authentication", "private_talk_auth_unverified");
                     if (savedOrigin().equals(settings.getString(PREF_PENDING_ORIGIN, ""))) {
                         String pendingId = settings.getString(PREF_PENDING_ID, "");
-                        if (validRequestId(pendingId)) status.put("request_id", pendingId);
+                        if (validRequestId(pendingId)) {
+                            status.put("request_id", pendingId);
+                            status.put("pending_terminal", settings.getBoolean(PREF_PENDING_TERMINAL, false));
+                        }
                     }
                     emit(reply, id, status);
                 } else {
@@ -154,7 +158,8 @@ final class PrivateTalkBridge {
                     // The owner's explicit Forget decision also abandons unresolved local metadata.
                     // It does not remove or retry any server event.
                     boolean removed = settings.edit().remove(PREF_ORIGIN).remove(PREF_PENDING_ID)
-                            .remove(PREF_PENDING_HASH).remove(PREF_PENDING_ORIGIN).remove(PREF_PENDING_TERMINAL).commit();
+                            .remove(PREF_PENDING_HASH).remove(PREF_PENDING_ORIGIN).remove(PREF_PENDING_TERMINAL)
+                            .remove(PREF_PENDING_ACK).commit();
                     emit(reply, id, unavailable("connection", removed
                             ? "private_talk_serve_not_configured" : "private_talk_settings_unavailable"));
                 })
@@ -174,7 +179,7 @@ final class PrivateTalkBridge {
     private static String requestHash(String origin, String text) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest((origin + "\\u0000" + text).getBytes(StandardCharsets.UTF_8));
+                    .digest((origin + "\n" + text).getBytes(StandardCharsets.UTF_8));
             StringBuilder result = new StringBuilder(64);
             for (byte b : digest) {
                 result.append(Character.forDigit((b >>> 4) & 15, 16));
@@ -188,7 +193,7 @@ final class PrivateTalkBridge {
 
     private boolean clearPending() {
         return settings.edit().remove(PREF_PENDING_ID).remove(PREF_PENDING_HASH)
-                .remove(PREF_PENDING_ORIGIN).remove(PREF_PENDING_TERMINAL).commit();
+                .remove(PREF_PENDING_ORIGIN).remove(PREF_PENDING_TERMINAL).remove(PREF_PENDING_ACK).commit();
     }
 
     private void send(JavaScriptReplyProxy reply, String id, String text, String requested) throws JSONException {
@@ -220,9 +225,16 @@ final class PrivateTalkBridge {
             emit(reply, id, unavailable("request", "request_invalid"));
             return;
         }
+        final boolean requiresAck = requested != null || settings.getBoolean(PREF_PENDING_ACK, false);
         if (prior.isEmpty() && !settings.edit().putString(PREF_PENDING_ID, requestId)
                 .putString(PREF_PENDING_HASH, fingerprint).putString(PREF_PENDING_ORIGIN, origin)
-                .putBoolean(PREF_PENDING_TERMINAL, false).commit()) {
+                .putBoolean(PREF_PENDING_TERMINAL, false).putBoolean(PREF_PENDING_ACK, requiresAck).commit()) {
+            sending.set(false);
+            emit(reply, id, unavailable("request", "private_talk_settings_unavailable"));
+            return;
+        }
+        if (!prior.isEmpty() && requiresAck && !settings.getBoolean(PREF_PENDING_ACK, false)
+                && !settings.edit().putBoolean(PREF_PENDING_ACK, true).commit()) {
             sending.set(false);
             emit(reply, id, unavailable("request", "private_talk_settings_unavailable"));
             return;
@@ -233,7 +245,7 @@ final class PrivateTalkBridge {
                 result = request(origin, body, requestId);
                 if (terminal(result)) {
                     // Legacy clients cannot ACK; explicit-id clients keep the slot until UI ACK.
-                    boolean saved = requested == null ? clearPending()
+                    boolean saved = !requiresAck ? clearPending()
                             : settings.edit().putBoolean(PREF_PENDING_TERMINAL, true).commit();
                     if (!saved) result = unavailable("request", "private_talk_settings_unavailable");
                 }
@@ -313,7 +325,7 @@ final class PrivateTalkBridge {
                 return unavailable("context", "private_talk_history_unverified");
             JSONArray rows = result.optJSONArray("messages");
             long last = result.optLong("last", -1);
-            if (rows == null || rows.length() > 40 || last < 0 || result.optLong("hidden", -1) < 0)
+            if (rows == null || rows.length() > 40 || last < since || result.optLong("hidden", -1) < 0)
                 return unavailable("context", "private_talk_history_unverified");
             long previous = since;
             for (int i = 0; i < rows.length(); i++) {
