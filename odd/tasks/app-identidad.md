@@ -25,7 +25,7 @@ Stacked after APP #266 (cache v173 → v174).
 
 ## Check
 
-`test_app_identidad.py` (name, same installation, icon sizes/purposes, page = manifest addresses, shell caches the
+`test_app_identity.py` (name, same installation, icon sizes/purposes, page = manifest addresses, shell caches the
 manifest and exact icon addresses, cache moved). Sabotage 5/5 red. Gate figures in the PR receipt.
 
 ## Log
@@ -33,3 +33,5 @@ manifest and exact icon addresses, cache moved). Sabotage 5/5 red. Gate figures 
 - 2026-11-13 · A new manifest does not rename an existing WebAPK by itself: Chrome checks on launch after its own
   update interval and may ask the person to confirm a name/icon change. Measure after merge: package
   `lastUpdateTime`, launcher label and icon on both phones. No reinstall, no data clear, no shortcut removal.
+
+> 2026-11-29 navigation note: current English test names are used in this document; the original execution evidence remains at the historical revision.

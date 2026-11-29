@@ -8,7 +8,7 @@ Invariant: SIMULATED != VERIFIED. The success class needs MEASURED evidence. A p
 (a question's form on a dashed line, quiet, still, the proposal motif); a claim whose evidence cannot be named is
 silence. Six facts, six marks that differ in form and line (never colour alone), in words, and in motif. Sound stays
 off until the person turns it on; reduced motion and a failed Web Audio never change the fact (pinned elsewhere:
-test_acho_expression, test_acho_sonido, test_a11y_proof).
+test_acho_expression, test_acho_sound, test_a11y_proof).
 """
 from __future__ import annotations
 
