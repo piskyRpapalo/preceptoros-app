@@ -2161,3 +2161,27 @@ html[data-theme="dark"] #panel-settings > details.settings-group[data-ui-categor
 
 #panel-ajustes #mynode-actions > #node-admission-open { border-color:var(--ok); background:var(--ok-soft); color:var(--ink); }
 #panel-ajustes #mynode-actions > #node-admission-open::before { content:""; width:var(--joy-icon); height:var(--joy-icon); flex:0 0 var(--joy-icon); background:currentColor; mask:var(--data-icon) center/contain no-repeat; -webkit-mask:var(--data-icon) center/contain no-repeat; }
+
+/* ORC02 15 · discrete local discovery and consistent closed-row surfaces. */
+.app-find { position:relative; flex:0 0 auto; }
+.app-find > summary { display:grid; place-items:center; list-style:none; cursor:pointer; width:44px; height:44px; border:1px solid var(--line); border-radius:var(--joy-radius); background:var(--paper); color:var(--ink); }
+.app-find > summary::-webkit-details-marker { display:none; }
+.find-glyph { display:block; width:13px; height:13px; border:1.7px solid currentColor; border-radius:50%; position:relative; }
+.find-glyph::after { content:""; position:absolute; width:6px; height:1.7px; background:currentColor; transform:rotate(45deg); right:-5px; bottom:-3px; }
+.app-find .find-body { position:absolute; inset-inline-end:0; top:calc(100% + 4px); width:min(320px,calc(100vw - 32px)); max-height:60vh; overflow:auto; padding:8px; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:var(--joy-radius); z-index:8; box-shadow:0 6px 20px #0003; }
+.app-find:not([open]) .find-body { display:none; }
+.app-find .find-body label { display:block; margin:0 0 4px; font:650 var(--joy-row-font)/1.3 system-ui,sans-serif; }
+.app-find input { width:100%; box-sizing:border-box; min-height:44px; background:var(--ground); color:var(--ink); border:1px solid var(--line); border-radius:var(--joy-radius); padding:6px; }
+.app-find ul { margin:4px 0; padding:0; list-style:none; }
+.app-find li button { text-align:start; width:100%; min-height:44px; border:0; border-bottom:1px solid var(--line); background:var(--paper); color:var(--ink); }
+.find-actions { display:flex; flex-wrap:wrap; gap:4px; }
+.find-actions button,#talk-history-open { min-height:44px; padding:5px 8px; border:1px solid var(--line); border-radius:var(--joy-radius); background:var(--paper); color:var(--ink); font:600 var(--joy-row-font)/1.3 system-ui,sans-serif; }
+.app-find :is(summary,button,input):focus-visible { outline:3px solid var(--acento); outline-offset:2px; }
+#talk-pending-indicator:not([hidden]) { color:var(--warn); font:600 var(--joy-small-font)/1.3 system-ui,sans-serif; }
+#talk-pending-indicator[hidden] { display:none; }
+:is(#panel-cuaderno,#panel-lab,#panel-ajustes,#panel-settings) :is(.pie,[role="status"]):not(.sr) { overflow-wrap:anywhere; }
+:is(#panel-cuaderno,#panel-lab,#panel-ajustes,#panel-settings) [data-state="NO_DATA"]:not(button):not(summary) { color:var(--ink-soft); }
+:is(#panel-cuaderno,#panel-lab,#panel-ajustes,#panel-settings) :is(input:not([type=radio]):not([type=checkbox]),textarea,select) { max-width:100%; box-sizing:border-box; }
+#panel-ajustes > details.grupo[data-ui-category] > summary > .fold-teaser { grid-column:3; }
+@media(max-width:420px) { .app-find .find-body { inset-inline-end:-54px; } }
+@media(forced-colors:active) { .app-find > summary,.app-find .find-body,.app-find input,.app-find li button,.find-actions button { background:Canvas; color:CanvasText; border-color:CanvasText; } }
