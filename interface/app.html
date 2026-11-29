@@ -557,6 +557,8 @@
       <button type="button" id="mynode-view-preview" data-node-view="preview" data-ui-icon="documents" aria-pressed="false" aria-controls="mynode-section-preview">Public preview</button>
       <button type="button" id="mynode-view-connection" data-node-view="connection" data-ui-icon="loops" aria-pressed="false" aria-controls="mynode-section-connection">Node connection</button>
       <button type="button" id="mynode-device" data-node-view="device" data-ui-icon="models" aria-pressed="false" aria-controls="ajustes-dispositivo">Device and privacy</button>
+      <button id="node-admission-open" data-ui-icon="evidence" type="button" class="probar"
+                aria-controls="node-identity-advanced" aria-expanded="false">Request Open World access</button>
       <button type="button" class="refrescar" data-refrescar="ajustes" aria-label="Refresh My node" title="Refresh My node" data-acho-control="control-refresh-my-node">Refresh</button>
     </div>
     <p id="mynode-paused" class="node-paused" role="status" hidden>
@@ -688,8 +690,6 @@
           <li>Prepare an admission request and review it before sending anything. The owner must explicitly consent.</li>
           <li>Wait for human approval, your signed credential and a verified heartbeat. Only then can Open World show your node as LIVE.</li>
         </ol>
-        <button id="node-admission-open" type="button" class="probar"
-                aria-controls="node-identity-advanced" aria-expanded="false">Request Open World access</button>
         <p id="node-admission-state" class="pie" role="status" aria-live="polite"
            data-state="DRAFT_ONLY" data-acho="DRAFT_ONLY" data-cause="request_not_sent">No request sent. Review is required.</p>
       </section>
