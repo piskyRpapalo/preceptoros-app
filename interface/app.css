@@ -2066,3 +2066,83 @@ html[data-theme="dark"] #talk-processing .talk-processing-track {
 /* Selection must win over the old per-form display/background rules. */
 #panel-ajustes #mynode-actions > button[data-node-view][aria-pressed="true"], #panel-conversacion #talk-actions > #talk-all { background:var(--ok-soft); border-color:var(--ok); }
 @media(forced-colors:active) { #panel-ajustes #mynode-actions > button[data-node-view][aria-pressed="true"], #panel-conversacion #talk-actions > #talk-all { background:Canvas; color:CanvasText; border-color:Highlight; } }
+
+/* JOYERO · ORC02 13. One set of reusable visual tokens; no change to action policy. */
+:root {
+  --joy-target:44px; --joy-radius:8px; --joy-icon:15px; --joy-gap:4px;
+  --joy-row-gap:8px; --joy-motion:140ms; --joy-row-font:.86rem; --joy-small-font:.78rem;
+}
+html[data-theme="light"] {
+  color-scheme:light;
+  --ground:#f2edf9; --paper:#fdfaff; --ink:#29203b; --ink-soft:#554664;
+  --line:#a995c0; --acento:#67419a; --acento-tenue:#e9dcf8;
+  --halo-alto:#e8dcf7; --halo-bajo:#f7f3fd; --hover:#e9dcf8;
+  --ok:#216843; --ok-soft:#deefe4;
+}
+html[data-theme="light"] body {
+  background:radial-gradient(ellipse at 50% 0%,#e8dcf7 0%,transparent 48%),var(--ground);
+}
+/* Settings: flat descriptions and compact controls, not nested cards. */
+#panel-settings > details.settings-group[data-ui-category] {
+  border:1px solid var(--line); border-radius:var(--joy-radius); box-shadow:none;
+  background:var(--paper); padding:0;
+}
+html[data-theme="dark"] #panel-settings > details.settings-group[data-ui-category] { background:#201735; }
+#panel-settings > details.settings-group[data-ui-category] > summary {
+  min-height:var(--joy-target); padding:4px 8px; gap:var(--joy-row-gap);
+  background:transparent; border-radius:var(--joy-radius); color:var(--ink);
+}
+#panel-settings > details.settings-group[data-ui-category][open] > summary {
+  background:transparent; border-bottom:1px solid var(--line); border-radius:var(--joy-radius) var(--joy-radius) 0 0;
+}
+#panel-settings > details.settings-group[data-ui-category][open] > summary::before { color:var(--acento); }
+#panel-settings > details.settings-group[data-ui-category][open] > :not(summary) { margin:6px 10px; }
+#panel-settings .settings-fieldset {
+  display:flex; flex-wrap:wrap; align-items:center; gap:var(--joy-gap);
+  border:0; border-radius:0; background:transparent; padding:0 0 4px; min-width:0;
+}
+#panel-settings .settings-fieldset legend {
+  padding:0; margin:0 0 4px; font:650 var(--joy-row-font)/1.35 system-ui,sans-serif;
+}
+#panel-settings .settings-fieldset label, #panel-settings .settings-checkbox {
+  box-sizing:border-box; display:inline-flex; align-items:center; gap:6px;
+  min-height:var(--joy-target); padding:4px 8px; margin:0; border:1px solid var(--line);
+  border-radius:var(--joy-radius); background:var(--paper); font:500 var(--joy-row-font)/1.35 system-ui,sans-serif;
+}
+#panel-settings .settings-fieldset label + label { border-top:1px solid var(--line); }
+#panel-settings .settings-fieldset label:has(input:checked), #panel-settings .settings-checkbox:has(input:checked) {
+  border-color:var(--ok); background:var(--ok-soft); color:var(--ink); font-weight:650;
+}
+#panel-settings .settings-fieldset input[type=radio], #panel-settings .settings-checkbox input[type=checkbox] {
+  width:16px; height:16px; min-width:16px; min-height:16px; margin:0; flex:0 0 16px; accent-color:var(--ok);
+}
+#panel-settings .settings-audio { padding:6px 0 0; }
+#panel-settings .settings-audio h4 { margin:0 0 4px; }
+#panel-settings .settings-audio .settings-checkbox { display:flex; width:fit-content; max-width:100%; margin:4px 0; }
+#panel-settings .settings-audio > label[for="settings-speech-rate"] { display:inline-flex; align-items:center; min-height:44px; margin-inline-end:6px; }
+#panel-settings .settings-audio select { max-width:100%; }
+#panel-settings .settings-audio .pie { margin:4px 0; }
+#panel-settings #settings-actions .data-filter-chip { background:var(--paper); }
+#panel-settings #settings-actions .data-filter-chip:has(input:checked) { background:var(--ok-soft); border-color:var(--ok); }
+/* Respect real browser text scale and preserve wrapping. */
+#panel-settings .settings-fieldset label, #panel-settings .settings-checkbox { white-space:normal; overflow-wrap:anywhere; max-width:100%; }
+#panel-settings #settings-actions .data-filter-chip { white-space:normal; max-width:100%; }
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-reduce-motion="true"]) .pestanas button::before { transition:transform var(--joy-motion) ease-out; }
+  html:not([data-reduce-motion="true"]) .pestanas button[aria-selected="true"]::before { transform:translateY(-1px) scale(1.06); }
+  html:not([data-reduce-motion="true"]) :is(#talk-actions,#notebook-actions,#lab-actions,#mynode-actions,#settings-actions) :is(button,.data-filter-chip) {
+    transition:border-color var(--joy-motion) ease-out,background-color var(--joy-motion) ease-out;
+  }
+  html:not([data-reduce-motion="true"]) :is(#panel-cuaderno,#panel-lab,#panel-ajustes,#panel-settings) > details.grupo > summary::before {
+    transition:color var(--joy-motion) ease-out;
+  }
+}
+@media(forced-colors:active) {
+  html[data-theme="light"] body { background:Canvas; color:CanvasText; }
+  #panel-settings > details.settings-group[data-ui-category], html[data-theme="dark"] #panel-settings > details.settings-group[data-ui-category],
+  #panel-settings .settings-fieldset label, #panel-settings .settings-checkbox, #panel-settings #settings-actions .data-filter-chip {
+    background:Canvas; color:CanvasText; border-color:CanvasText;
+  }
+  #panel-settings .settings-fieldset label:has(input:checked), #panel-settings .settings-checkbox:has(input:checked),
+  #panel-settings #settings-actions .data-filter-chip:has(input:checked) { background:Canvas; color:CanvasText; border-color:Highlight; outline:2px solid Highlight; }
+}
