@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icono-512.png?v=2">
 <link rel="apple-touch-icon" sizes="192x192" href="/assets/icono-192.png?v=2">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/app.css?v=77">
+<link rel="stylesheet" href="/app.css?v=78">
 <link rel="stylesheet" href="/hitl.css?v=5">
 </head>
 <body>
@@ -18,6 +18,12 @@
   <div class="identidad">
     <h1 aria-label="PreceptorOS">Preceptor<span class="brand-os">OS</span></h1>
     <div class="connection-controls" role="group" aria-label="App connection controls">
+      <details id="app-find" class="app-find"><summary aria-label="Find and help" title="Find and help"><span aria-hidden="true" class="find-glyph"></span></summary>
+        <div class="find-body"><label for="app-find-query">Find in APP</label><input id="app-find-query" type="search" maxlength="80" autocomplete="off" placeholder="Find a panel or control">
+          <p class="pie" id="app-find-status" role="status" aria-live="polite">Searches local control names, not private documents or remote data.</p><ul id="app-find-results"></ul>
+          <div class="find-actions"><button type="button" id="app-context-help">Help for this panel</button><button type="button" id="app-version-open">Version details</button></div>
+        </div>
+      </details>
       <span id="connection-status" class="connection-status" role="status" aria-live="polite"
         data-state="NO_DATA" data-cause="service_not_checked" data-acho="silent">Checking connection…</span>
     </div>
@@ -81,15 +87,16 @@
       <button type="button" id="mvp-first-run-talk-help" aria-controls="mvp-first-run" aria-expanded="false" data-acho-control="control-talk-help" aria-label="Help" title="Help"><span aria-hidden="true" class="compact-icon">?</span><span class="talk-action-label">Help</span></button>
       <details class="superbot-agents" id="superbot-agent-disclosure" data-state="NO_DATA"
         data-cause="plan_references_unavailable" data-acho="silent">
-        <summary aria-labelledby="talk-more-label superbot-agent-count" data-acho-control="control-agents">
-          <span id="talk-more-label" class="sr">Talk details, voice evidence and plan references</span><span class="talk-more-icon" aria-hidden="true">⋯</span><span id="talk-voice-warning" hidden>Voice</span>
+        <summary aria-labelledby="talk-more-label superbot-agent-count talk-pending-indicator" data-acho-control="control-agents">
+          <span id="talk-more-label" class="sr">Talk details, voice evidence and plan references</span><span class="talk-more-icon" aria-hidden="true">⋯</span><span id="talk-voice-warning" hidden>Voice</span><span id="talk-pending-indicator" hidden></span>
           <span class="talk-plan-label sr">Plan references</span>
           <span id="superbot-agent-status-dot" class="superbot-agent-status-dot" aria-hidden="true"></span>
           <span id="superbot-agent-names" class="superbot-agent-names" aria-hidden="true">No plan references</span>
           <span id="superbot-agent-count" class="sr" role="status" aria-live="polite">Agents · plan unavailable</span>
         </summary>
         <p class="pie superbot-orchestrator" id="superbot-orchestrator">Primary orchestrator · NO_DATA(selection not verified)</p>
-    <p class="pie" id="talk-tasks" role="status" aria-live="polite" hidden></p>
+        <button id="talk-history-open" type="button" class="probar">Conversation history</button>
+        <p class="pie" id="talk-tasks" role="status" aria-live="polite" hidden></p>
         <p class="pie" id="superbot-agent-hint">This view shows plan references, not connected agents. Load a plan to inspect references; connectivity and authorization are not checked here.</p>
         <nav class="superbot-agent-tabs" id="superbot-agent-tabs" role="tablist" aria-label="Agents in this plan"></nav>
         <div id="superbot-agent-detail" class="superbot-agent-detail" role="region"
@@ -1113,11 +1120,11 @@
 <script src="/plan_panels.js?v=3"></script>
 <script src="/plan_composer.js?v=2"></script>
 <script src="/hitl.js?v=7"></script>
-<script src="/notebook.js?v=25"></script>
+<script src="/notebook.js?v=26"></script>
 <script src="/acho_sonido.js?v=3"></script>
-<script src="/audio_accessibility.js?v=4"></script>
+<script src="/audio_accessibility.js?v=5"></script>
 <script src="/memory_onboarding.js?v=1"></script>
-<script src="/app.js?v=62"></script>
+<script src="/app.js?v=63"></script>
 <!-- Enhancement only: Talk owns routing, identity and authorization. -->
 <script src="/avatar_voice.js?v=9"></script>
 <script src="/mvp_first_run.js?v=3"></script>
