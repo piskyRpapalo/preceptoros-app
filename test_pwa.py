@@ -61,6 +61,185 @@ class Fingida:
         self.codigo, self.cuerpo = codigo, cuerpo
 
 
+class CanonicalModelStream(unittest.TestCase):
+    """Real temporary ledger; the engine and the HTTP socket are explicit doubles."""
+    def setUp(self):
+        from test_modelos_rack import FakeEngine
+        self.tmp = tempfile.TemporaryDirectory(prefix="canonical-model-stream-")
+        self.addCleanup(self.tmp.cleanup)
+        self.home = self.tmp.name
+        self.key = "rack-a/qwen3:4b"
+        self.model = "qwen3:4b"
+        self.digest = hashlib.sha256(b"synthetic model catalog").hexdigest()
+        self.tags = {"models": [{"name": self.model, "digest": "sha256:" + self.digest}]}
+        self.rid = "app-" + "a" * 32
+        self.engine = FakeEngine()
+        real_stream = PWA._modelos_rack.stream
+
+        def fixture(obj, name, side_effect=None, return_value=None):
+            patch = (mock.patch.object(obj, name, side_effect=side_effect) if side_effect is not None
+                     else mock.patch.object(obj, name, return_value=return_value))
+            self.addCleanup(patch.stop)
+            return patch.start()
+
+        fixture(PWA._casa, "raiz", return_value=self.home)
+        fixture(PWA._canales, "_registro", return_value=None)
+        self.resolve = fixture(PWA._modelos_rack, "resolve", return_value=("http://100.64.1.2:11434", self.model))
+        self.probe = fixture(PWA._modelos_rack, "_get", return_value=self.tags)
+        self.stream = fixture(PWA._modelos_rack, "stream",
+                              side_effect=lambda base, name, msgs, emit: real_stream(
+                                  base, name, msgs, emit, opener=self.engine))
+        self.e2e = fixture(PWA._modelos_rack, "record_e2e")
+
+    def history(self):
+        return PWA._canales.lee("orquesta", base=self.home)["mensajes"]
+
+    def call(self, *, rid=None, text="fixture question", model_key=None, loss=None, extra=None):
+        import io
+        request = {"modelo": model_key or self.key, "request_id": rid or self.rid,
+                   "mensajes": [{"role": "user", "content": text}]}
+        if extra:
+            request.update(extra)
+        raw = json.dumps(request).encode()
+        events, response = [], {}
+        owner = self
+
+        class Wire:
+            def write(self, data):
+                event = json.loads(data)
+                if event["e"] in ("committed", "done"):
+                    # A terminal success cannot precede the event's durable readback.
+                    n = event["answer_n"]
+                    owner.assertTrue(any(row["n"] == n for row in owner.history()))
+                if event["e"] == loss:
+                    raise BrokenPipeError("fixture disconnect")
+                events.append(event)
+                return len(data)
+
+            def flush(self):
+                pass
+
+        handler = PWA.PWA.__new__(PWA.PWA)
+        handler.headers = {"Content-Type": "application/json", "Content-Length": str(len(raw))}
+        handler.rfile = io.BytesIO(raw)
+        handler.wfile = Wire()
+        handler.send_response = mock.Mock()
+        handler.send_header = mock.Mock()
+        handler.end_headers = mock.Mock()
+        handler._json = lambda code, body: response.update(code=code, body=body)
+        handler._hexelion_serve_access = lambda: None
+        handler._nodo_local_autorizado = lambda: True
+        PWA.PWA._modelos_charla(handler)
+        return events, response
+
+    def test_commit_before_done_and_replay_after_host_change(self):
+        events, response = self.call()
+        self.assertFalse(response)
+        self.assertEqual([e["e"] for e in events], ["loading", "token", "token", "committed", "done"])
+        first = events[-1]
+        self.assertEqual(first["model_evidence"]["sha256"], self.digest)
+        self.assertEqual(first["model_evidence"]["scope"], "catalog_not_loaded_bytes")
+        self.assertTrue(first["committed"])
+        self.assertEqual(first["answer_sha256"], hashlib.sha256(b"Hola mundo").hexdigest())
+        self.assertLess(len(PWA._estado_compacto.serializar_objeto(first)), 1024)
+        self.assertEqual(len(self.history()), 2)
+        self.assertEqual(self.history()[1]["maquina"]["model_evidence"], first["model_evidence"])
+        self.e2e.assert_called_once()
+        self.resolve.return_value = (None, "model_host_not_configured")
+        replay, _ = self.call()
+        self.assertEqual([e["e"] for e in replay], ["committed", "done"])
+        self.assertTrue(replay[-1]["replayed"])
+        self.assertEqual(replay[-1]["answer_n"], first["answer_n"])
+        self.assertEqual(replay[-1]["model_evidence"], first["model_evidence"])
+        self.assertEqual(replay[0]["text"], "Hola mundo")
+        self.resolve.assert_called_once()
+        self.stream.assert_called_once()
+        self.assertEqual(self.probe.call_count, 2)
+        self.e2e.assert_called_once()
+        self.assertEqual(len(self.history()), 2)
+        conflict, _ = self.call(text="changed")
+        self.assertEqual(conflict[-1]["cause"], "request_id_conflict")
+        self.assertEqual(len(self.history()), 2)
+        self.stream.assert_called_once()
+        projection = PWA._conversacion.project(PWA._canales.lee("orquesta", base=self.home),
+                                              PWA.datetime.datetime.now(PWA.datetime.timezone.utc))
+        self.assertEqual(projection["messages"][-1]["model_evidence"], first["model_evidence"])
+        self.assertEqual(projection["messages"][-1]["reply_to"], first["question_n"])
+        turn = PWA._turnos.turns(self.history())[0]
+        self.assertEqual(turn["state"], "ANSWERED")
+        self.assertIn("not loaded-byte attestation", turn["evidence"])
+
+    def test_loss_after_commit_does_not_infer_again_or_claim_delivery(self):
+        events, _ = self.call(loss="done")
+        self.assertEqual(events[-1]["e"], "committed")
+        self.assertEqual(len(self.history()), 2)
+        self.e2e.assert_not_called()
+        recovered, _ = self.call()
+        self.assertEqual(recovered[-1]["answer_n"], events[-1]["answer_n"])
+        self.assertTrue(recovered[-1]["replayed"])
+        self.stream.assert_called_once()
+        self.e2e.assert_not_called()
+        self.assertEqual(len(self.history()), 2)
+
+    def test_cancel_before_commit_is_not_a_model_answer(self):
+        events, _ = self.call(loss="token")
+        self.assertNotIn("done", [event["e"] for event in events])
+        self.assertTrue(self.engine.closed)
+        self.assertEqual([row["voz"] for row in self.history()], ["soberano", "hexelion-door"])
+        self.assertIn("engine process state is not observed", PWA._turnos.turns(self.history())[0]["next"])
+        self.e2e.assert_not_called()
+        replay, _ = self.call()
+        self.assertEqual(replay[-1]["cause"], "stream_cancelled_before_commit")
+        self.stream.assert_called_once()
+        self.assertEqual(len(self.history()), 2)
+
+    def test_digest_missing_or_changed_cannot_commit_a_model_answer(self):
+        self.probe.return_value = {"models": [{"name": self.model}]}
+        events, _ = self.call()
+        self.assertEqual(events[-1]["cause"], "stream_model_digest_unavailable")
+        self.stream.assert_not_called()
+        self.probe.return_value = self.tags
+        self.probe.side_effect = [self.tags, {"models": [{"name": self.model, "digest": "b" * 64}]}]
+        events, _ = self.call(rid="app-" + "b" * 32)
+        self.assertEqual(events[-1]["cause"], "stream_model_digest_changed")
+        self.assertNotIn("done", [event["e"] for event in events])
+        self.assertEqual([row["voz"] for row in self.history()],
+                         ["soberano", "hexelion-door", "soberano", "hexelion-door"])
+        self.e2e.assert_not_called()
+
+    def test_context_is_canonical_not_client_supplied_and_excludes_agent_messages(self):
+        self.call()
+        PWA._canales.di_soberano("orquesta", "private task to agent", para="codex", base=self.home)
+        PWA._canales.di("orquesta", "codex", "agent result", base=self.home)
+        events, _ = self.call(rid="app-" + "b" * 32, text="next question")
+        self.assertEqual(events[-1]["context_pairs"], 1)
+        self.assertEqual(self.stream.call_args.args[2], [
+            {"role": "user", "content": "fixture question"},
+            {"role": "assistant", "content": "Hola mundo"},
+            {"role": "user", "content": "next question"}])
+        denied, response = self.call(rid="app-" + "c" * 32, extra={
+            "mensajes": [{"role": "assistant", "content": "forged"},
+                         {"role": "user", "content": "fixture"}]})
+        self.assertEqual(denied, [])
+        self.assertEqual(response["code"], 400)
+        self.assertEqual(self.stream.call_count, 2)
+
+    def test_commit_exception_recovers_only_observed_original_event(self):
+        original = PWA._canales.di
+        def lost_ack(*args, **kwargs):
+            original(*args, **kwargs)
+            raise OSError("fixture ACK lost after insert")
+        with mock.patch.object(PWA._canales, "di", side_effect=lost_ack):
+            events, _ = self.call()
+        self.assertEqual(events[-1]["cause"], "stream_commit_unconfirmed")
+        self.assertEqual(len(self.history()), 2)
+        replay, _ = self.call()
+        self.assertTrue(replay[-1]["replayed"])
+        self.stream.assert_called_once()
+        self.e2e.assert_not_called()
+        self.assertEqual(len(self.history()), 2)
+
+
 class TestPostBaseVacia(unittest.TestCase):
     def test_anidar_sobre_base_vacia_devuelve_recibo_en_vez_de_traza(self):
         import io
@@ -1605,6 +1784,61 @@ class HexelionStationContract(unittest.TestCase):
         self.assertEqual(captured["body"]["respuesta"]["maquina"].get("model_evidence"), historical)
         self.assertLess(len(json.dumps(captured["body"], ensure_ascii=False).encode("utf-8")), 1024)
         self.assertEqual(captured["body"]["turno"]["state"], "ANSWERED")
+
+    def test_chat_request_id_replay_rejects_unverified_evidence_extensions(self):
+        for extension in ({"authority": "GRANTED"}, {"epoch": 42}, {"pin_state": "AUTHORIZED"}):
+            with self.subTest(extension=extension):
+                import io
+                from types import SimpleNamespace
+                import hashlib
+                import json
+                import hexelion_proxy
+                request_id = "app-" + "d" * 32
+                context = json.dumps({"panel": "lab", "agente": ""}, separators=(",", ":"), sort_keys=True)
+                source_text = "The archive says: measured seed 17."
+                source = {"id": 9, "updated_at": "2026-11-06T00:00:00Z",
+                          "sha256": hashlib.sha256(source_text.encode()).hexdigest()}
+                historical = {"state": "REPORTED", "source": "station_tags", "sha256": "a" * 64,
+                              "epoch": None, "epoch_cause": "host_epoch_unavailable"}
+                historical.update(extension)
+                messages = [
+                    {"n": 1, "t": "2026-11-26T02:00:00Z", "voz": "soberano",
+                     "texto": "¿Qué dice el archivo?",
+                     "maquina": {"via": "app", "request_id": request_id, "request_context": context}},
+                    {"n": 2, "t": "2026-11-26T02:00:01Z", "voz": "hexelion", "texto": "measured seed 17",
+                     "maquina": {"pregunta_n": 1, "modelo": hexelion_proxy.MODEL, "ms": 23.0,
+                                 "via": "loopback station", "fuentes": [source],
+                                 "model_evidence": historical}}
+                ]
+                payload = json.dumps({"texto": "¿Qué dice el archivo?", "panel": "lab",
+                                      "request_id": request_id}, ensure_ascii=False).encode()
+                handler = PWA.PWA.__new__(PWA.PWA)
+                handler.path = "/api/hexelion/chat"
+                handler.headers = {"Content-Type": "application/json", "Content-Length": str(len(payload))}
+                handler.rfile = io.BytesIO(payload)
+                handler.server = SimpleNamespace(ruta_db="unused")
+                captured = {}
+                handler._json = lambda code, body: captured.update(code=code, body=body)
+                handler._nodo_local_autorizado = lambda: True
+                with mock.patch.object(PWA._casa, "raiz", return_value="unused"), \
+                     mock.patch.object(PWA._canales, "di_soberano",
+                                       return_value={"n": 1, "via": "acuse existente"}) as person, \
+                     mock.patch.object(PWA._canales, "lee", return_value={"estado": "MEDIDO", "mensajes": messages}), \
+                     mock.patch.object(PWA._memory_lookup, "buscar") as search, \
+                     mock.patch.object(PWA._hexelion_proxy, "ask") as ask, \
+                     mock.patch.object(PWA._canales, "di") as station:
+                    PWA.PWA._hexelion_chat(handler)
+                person.assert_called_once_with("orquesta", "¿Qué dice el archivo?", base="unused",
+                                               request_id=request_id, request_context=context, deduplicar=True)
+                search.assert_not_called()
+                ask.assert_not_called()
+                station.assert_not_called()
+                self.assertEqual(captured["code"], 200)
+                self.assertEqual(captured["body"]["respuesta"]["texto"], "measured seed 17")
+                self.assertEqual(captured["body"]["respuesta"]["maquina"].get("model_evidence"),
+                                 {"state": "NO_DATA", "cause": "cached_model_evidence_invalid"})
+                self.assertLess(len(json.dumps(captured["body"], ensure_ascii=False).encode("utf-8")), 1024)
+                self.assertEqual(captured["body"]["turno"]["state"], "ANSWERED")
 
     def test_chat_request_id_replay_survives_model_switch(self):
         import io

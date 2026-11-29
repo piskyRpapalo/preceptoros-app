@@ -1645,10 +1645,24 @@ class PWA(BaseHTTPRequestHandler):
         except (ValueError, UnicodeError):
             return self._json(400, {"estado": "NO_DATA", "causa": "request_invalid", "stage": "request"})
         msgs = _modelos_rack.messages(datos.get("mensajes") if isinstance(datos, dict) else None)
-        base, name = _modelos_rack.resolve(datos.get("modelo") if isinstance(datos, dict) else None)
-        if msgs is None or base is None:
-            return self._json(400, {"estado": "NO_DATA", "causa": name if base is None else "messages_invalid",
-                                    "stage": "request"})
+        canonical = isinstance(datos, dict) and "request_id" in datos
+        if canonical:
+            # Upgraded clients send only the new user text. The server owns history.
+            key, request_id = datos.get("modelo"), datos.get("request_id")
+            parts = key.split("/", 1) if isinstance(key, str) else []
+            if (set(datos) != {"modelo", "mensajes", "request_id"}
+                    or not _canales.solicitud_app_valida(request_id)
+                    or len(parts) != 2 or not _modelos_rack.HOST_ID.fullmatch(parts[0])
+                    or not _modelos_rack.MODEL_NAME.fullmatch(parts[1])
+                    or msgs is None or len(datos["mensajes"]) != 1 or len(msgs[0]["content"].strip()) > 600):
+                return self._json(400, {"estado": "NO_DATA", "causa": "canonical_stream_request_invalid",
+                                        "stage": "request"})
+        else:
+            # Preserve the old client while it is being migrated. Its turns are not durable.
+            base, name = _modelos_rack.resolve(datos.get("modelo") if isinstance(datos, dict) else None)
+            if msgs is None or base is None:
+                return self._json(400, {"estado": "NO_DATA", "causa": name if base is None else "messages_invalid",
+                                        "stage": "request"})
         self.close_connection = True
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
@@ -1664,11 +1678,224 @@ class PWA(BaseHTTPRequestHandler):
                 return True
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return False
+        if canonical:
+            return self._modelos_charla_persistente(key, msgs[0]["content"].strip(), request_id, emit)
         result = _modelos_rack.stream(base, name, msgs, emit)
         if result.get("state") == "MEASURED":
             try:
                 _modelos_rack.record_e2e(datos["modelo"], {k: result[k] for k in
                                          ("at", "first_token_ms", "total_ms", "tokens") if k in result})
+            except OSError:
+                pass
+
+    def _modelos_charla_persistente(self, key, text, request_id, emit):
+        """Owner-gated durable stream: one canonical question, one committed answer.
+
+        Tokens are provisional. Only committed+done acknowledge a ledger event.
+        A lost connection never authorizes re-running an existing request.
+        """
+        home = _casa.raiz()
+        question_n = None
+        name = key.split("/", 1)[1]
+
+        def error(cause, **extra):
+            emit({"e": "error", "cause": cause, "request_id": request_id, **extra})
+
+        def rows():
+            try:
+                reading = _canales.lee("orquesta", 0, base=home)
+                if reading.get("estado") == "MEDIDO" and reading.get("corruptas", 0) == 0:
+                    return reading
+            except Exception:
+                pass
+            return None
+
+        def question_present(reading):
+            return any(row.get("n") == question_n and row.get("voz") == "soberano"
+                       and isinstance(row.get("maquina"), dict)
+                       and row["maquina"].get("request_id") == request_id
+                       for row in reading["mensajes"])
+
+        def related(reading):
+            return [row for row in reading["mensajes"]
+                    if isinstance(row.get("maquina"), dict)
+                    and row["maquina"].get("pregunta_n") == question_n
+                    and row.get("voz") in ("hexelion", "hexelion-door", "orquestador")]
+
+        def catalog_digest(base):
+            try:
+                tags = _modelos_rack._get(base + "/api/tags").get("models")
+                matches = [m for m in tags if isinstance(m, dict) and m.get("name") == name]
+                digest = matches[0].get("digest") if len(matches) == 1 else None
+                digest = digest.removeprefix("sha256:") if isinstance(digest, str) else ""
+                return digest if re.fullmatch(r"[a-f0-9]{64}", digest) else None
+            except Exception:
+                return None
+
+        def deliver(row, replayed):
+            machine, answer = row.get("maquina", {}), row.get("texto")
+            evidence = machine.get("model_evidence")
+            if (row.get("voz") != "hexelion" or machine.get("via") != "rack_model_stream"
+                    or machine.get("request_id") != request_id or machine.get("model_key") != key
+                    or machine.get("modelo") != name or type(row.get("n")) is not int
+                    or not isinstance(answer, str) or not answer.strip()
+                    or type(machine.get("ms")) is not int or machine["ms"] <= 0
+                    or not isinstance(evidence, dict) or set(evidence) != {"state", "source", "sha256", "scope"}
+                    or evidence.get("state") != "REPORTED" or evidence.get("source") != "rack_tags"
+                    or evidence.get("scope") != "catalog_not_loaded_bytes"
+                    or not isinstance(evidence.get("sha256"), str)
+                    or not re.fullmatch(r"[a-f0-9]{64}", evidence["sha256"])):
+                error("stream_cached_reply_unverified")
+                return False
+            receipt = {"e": "done", "state": "MEASURED", "model": name, "model_key": key,
+                       "request_id": request_id, "question_n": question_n, "answer_n": row["n"],
+                       "answer_sha256": hashlib.sha256(answer.encode("utf-8")).hexdigest(),
+                       "model_evidence": evidence, "replayed": replayed, "committed": True,
+                       "total_ms": machine["ms"], "first_token_ms": machine.get("first_token_ms"),
+                       "tokens": machine.get("tokens"), "at": machine.get("at"),
+                       "context_pairs": machine.get("context_pairs"),
+                       "context_truncated": machine.get("context_truncated")}
+            try:
+                _estado_compacto.serializar_objeto(receipt)
+            except (TypeError, ValueError, UnicodeError):
+                error("stream_commit_receipt_exceeds_budget")
+                return False
+            # The canonical text can differ from provisional tokens after ledger redaction.
+            if not emit({"e": "committed", "request_id": request_id, "answer_n": row["n"], "text": answer}):
+                return False
+            return emit(receipt)
+
+        def fail(cause):
+            # Only the new-request path can close a known pre-commit failure.
+            # A write with an unknown outcome must not acquire a second terminal event.
+            try:
+                _canales.di_recibo_puerta("orquesta", question_n, cause, base=home)
+            except Exception:
+                return error("stream_outcome_unknown")
+            return error(cause)
+
+        context_ref = "rack-stream:" + hashlib.sha256(key.encode("utf-8")).hexdigest()
+        try:
+            asked = _canales.di_soberano("orquesta", text, base=home, request_id=request_id,
+                                         request_context=context_ref, deduplicar=True)
+        except _canales.ConflictoSolicitud:
+            return error("request_id_conflict")
+        except Exception:
+            return error("stream_question_commit_unconfirmed")
+        if not isinstance(asked, dict) or type(asked.get("n")) is not int or asked["n"] <= 0:
+            return error("stream_question_commit_unconfirmed")
+        question_n = asked["n"]
+        reading = rows()
+        if reading is None:
+            return error("stream_history_unavailable")
+        if not question_present(reading):
+            return error("stream_history_incomplete")
+        if asked.get("via") == "acuse existente":
+            replies = related(reading)
+            if len(replies) > 1:
+                return error("duplicate_reply_conflict")
+            if not replies:
+                return error("stream_history_incomplete" if reading.get("recortados") else "stream_outcome_unknown")
+            if replies[0].get("voz") == "hexelion-door":
+                return error(replies[0]["maquina"].get("causa") or "stream_no_answer", replayed=True)
+            return deliver(replies[0], True)
+
+        base, resolved_name = _modelos_rack.resolve(key)
+        if base is None or resolved_name != name:
+            return fail("stream_model_host_unavailable")
+        digest = catalog_digest(base)
+        if digest is None:
+            return fail("stream_model_digest_unavailable")
+
+        # Only completed, earlier owner turns; no addressed agent messages or client-supplied assistant text.
+        questions, answers = {}, {}
+        for row in reading["mensajes"]:
+            n, voice = row.get("n"), row.get("voz")
+            machine = row.get("maquina") if isinstance(row.get("maquina"), dict) else {}
+            if type(n) is not int or n >= question_n:
+                continue
+            if voice == "soberano" and machine.get("para") is None:
+                questions[n] = row.get("texto")
+            elif voice == "hexelion" and machine.get("via") in ("loopback station", "rack_model_stream"):
+                target = machine.get("pregunta_n")
+                if type(target) is int:
+                    answers.setdefault(target, []).append(row.get("texto"))
+        pairs, omitted = [], False
+        for n, prompt in sorted(questions.items()):
+            reply = answers.get(n, [])
+            if (len(reply) != 1 or not isinstance(prompt, str) or not isinstance(reply[0], str)
+                    or not prompt.strip() or not reply[0].strip()
+                    or len(prompt.encode("utf-8")) > _modelos_rack.MAX_TEXT_B
+                    or len(reply[0].encode("utf-8")) > _modelos_rack.MAX_TEXT_B):
+                omitted = True
+                continue
+            pairs.append((prompt, reply[0]))
+        limit = (_modelos_rack.MAX_TURNS - 1) // 2
+        context_truncated = bool(reading.get("recortados") or omitted or len(pairs) > limit)
+        pairs = pairs[-limit:]
+        context = [item for prompt, answer in pairs for item in
+                   ({"role": "user", "content": prompt}, {"role": "assistant", "content": answer})]
+        canonical_question = next((r.get("texto") for r in reading["mensajes"] if r.get("n") == question_n
+                                   and r.get("voz") == "soberano"), None)
+        if not isinstance(canonical_question, str) or not canonical_question.strip():
+            return fail("stream_question_readback_unavailable")
+        context.append({"role": "user", "content": canonical_question})
+
+        terminals, bytes_seen, overflow = [], 0, False
+
+        def provisional(event):
+            nonlocal bytes_seen, overflow
+            if event.get("e") == "done":
+                terminals.append(event)
+                return True  # buffer; it is not a delivery acknowledgement
+            if event.get("e") == "error":
+                return True  # the canonical door records and emits the failure once
+            if event.get("e") == "token":
+                piece = event.get("t")
+                if not isinstance(piece, str):
+                    return False
+                bytes_seen += len(piece.encode("utf-8"))
+                if bytes_seen > 4 * _canales.TOPE_TEXTO:
+                    overflow = True
+                    return False
+            return emit(event)
+
+        try:
+            result = _modelos_rack.stream(base, name, context, provisional)
+        except Exception:
+            return fail("stream_engine_unavailable")
+        if result.get("state") != "MEASURED":
+            return fail("stream_output_exceeds_ledger_budget" if overflow else
+                        "stream_cancelled_before_commit" if result.get("state") == "CANCELLED" else
+                        result.get("cause") or "stream_engine_unconfirmed")
+        answer, duration = result.get("text"), result.get("total_ms")
+        if (len(terminals) != 1 or result.get("model") != name or type(duration) is not int or duration <= 0
+                or not isinstance(answer, str) or not answer.strip() or len(answer) > _canales.TOPE_TEXTO):
+            return fail("stream_terminal_unverified")
+        if catalog_digest(base) != digest:
+            return fail("stream_model_digest_changed")
+        evidence = {"state": "REPORTED", "source": "rack_tags", "sha256": digest,
+                    "scope": "catalog_not_loaded_bytes"}
+        machine = {"via": "rack_model_stream", "pregunta_n": question_n, "request_id": request_id,
+                   "model_key": key, "modelo": name, "ms": duration, "model_evidence": evidence,
+                   "context_pairs": len(pairs), "context_truncated": context_truncated,
+                   **{k: result.get(k) for k in ("at", "first_token_ms", "tokens")}}
+        try:
+            written = _canales.di("orquesta", "hexelion", answer, sello="DECLARADO",
+                                  rol="Rack model stream", maquina=machine, base=home)
+        except Exception:
+            return error("stream_commit_unconfirmed")
+        observed = rows()
+        if observed is None or not question_present(observed):
+            return error("stream_commit_unconfirmed")
+        matches = related(observed)
+        if (len(matches) != 1 or not isinstance(written, dict) or matches[0].get("n") != written.get("n")
+                or matches[0]["maquina"].get("model_evidence") != evidence):
+            return error("stream_commit_unconfirmed")
+        if deliver(matches[0], False):
+            try:
+                _modelos_rack.record_e2e(key, {k: result[k] for k in
+                                            ("at", "first_token_ms", "total_ms", "tokens") if k in result})
             except OSError:
                 pass
 
@@ -1778,15 +2005,24 @@ class PWA(BaseHTTPRequestHandler):
                 historical = machine.get("model_evidence")
                 if not isinstance(historical, dict):
                     historical = {"state": "NO_DATA", "cause": "cached_model_evidence_unavailable"}
-                elif (historical.get("state") == "REPORTED"
-                      and historical.get("source") == "station_tags"
-                      and isinstance(historical.get("sha256"), str)
-                      and re.fullmatch(r"[a-f0-9]{64}", historical["sha256"])):
-                    historical = dict(historical)
-                elif historical.get("state") == "NO_DATA" and isinstance(historical.get("cause"), str):
-                    historical = dict(historical)
                 else:
-                    historical = {"state": "NO_DATA", "cause": "cached_model_evidence_invalid"}
+                    # A historical digest report is not an epoch or authority attestation.
+                    epoch_ok = (historical.get("epoch") is None
+                                and ("epoch_cause" not in historical
+                                     or historical["epoch_cause"] == "host_epoch_unavailable"))
+                    reported = (set(historical) <= {"state", "source", "sha256", "pin_state", "epoch", "epoch_cause"}
+                                and historical.get("state") == "REPORTED"
+                                and historical.get("source") == "station_tags"
+                                and isinstance(historical.get("sha256"), str)
+                                and re.fullmatch(r"[a-f0-9]{64}", historical["sha256"])
+                                and ("pin_state" not in historical
+                                     or historical["pin_state"] == "CATALOG_MATCH_NOT_OWNER_AUTH"))
+                    absent = (set(historical) <= {"state", "cause", "epoch", "epoch_cause"}
+                              and historical.get("state") == "NO_DATA"
+                              and isinstance(historical.get("cause"), str)
+                              and re.fullmatch(r"[a-z0-9_]{1,96}", historical["cause"]))
+                    historical = (dict(historical) if epoch_ok and (reported or absent) else
+                                  {"state": "NO_DATA", "cause": "cached_model_evidence_invalid"})
                 response["respuesta"]["maquina"]["model_evidence"] = historical
                 try:
                     _estado_compacto.serializar_objeto(response)
