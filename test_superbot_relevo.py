@@ -267,6 +267,16 @@ class ReceiptChain(unittest.TestCase):
                 if expected in {"NO_DATA", "DISPATCHED"}:
                     self.assertEqual(path.read_bytes(), before)
                     self.assertEqual(out["run"], original)
+                if expected == "OUTCOME_UNKNOWN":
+                    from notebook_read import read
+                    event = blocked if name == "blocked" else expired
+                    projected = read(root)["superbot"]
+                    self.assertEqual(projected["state"], "DECLARADO")
+                    row = projected["runs"][0]
+                    self.assertEqual(row["recorded_state"], "OUTCOME_UNKNOWN")
+                    self.assertEqual(row["receipt_ref"]["ts"], event["ts"])
+                    self.assertEqual(row["receipt_ref"]["sha256"], event["sha256"])
+                    self.assertEqual(row["receipt_ref"]["seq"], event["seq"])
                 relay.goal_send.assert_not_called()
 
 
