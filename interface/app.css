@@ -1926,3 +1926,9 @@ html[data-theme="dark"] :is(#panel-cuaderno,#panel-lab,#panel-ajustes,#panel-set
 @media(forced-colors:active) {
   #panel-conversacion #talk-actions > .superbot-agents > summary, #panel-settings button.acho-option:not(.connection-kill) { background:ButtonFace; color:ButtonText; border-color:ButtonText; }
 }
+
+/* ORC02 07 · same disclosure geometry for the building form and node rows. */
+#panel-ajustes > #room-building { display:block; padding:0; gap:0; min-width:0; }
+#panel-ajustes > #room-building > summary { margin:0; }
+#panel-ajustes > #room-building:not([open]) > :not(summary) { display:none; }
+#panel-ajustes > #room-building[open] > :not(summary) { margin-inline:10px; }
