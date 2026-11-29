@@ -1710,6 +1710,12 @@ class PWA(BaseHTTPRequestHandler):
                 pass
             return None
 
+        def question_present(reading):
+            return any(row.get("n") == question_n and row.get("voz") == "soberano"
+                       and isinstance(row.get("maquina"), dict)
+                       and row["maquina"].get("request_id") == request_id
+                       for row in reading["mensajes"])
+
         def related(reading):
             return [row for row in reading["mensajes"]
                     if isinstance(row.get("maquina"), dict)
@@ -1781,6 +1787,8 @@ class PWA(BaseHTTPRequestHandler):
         reading = rows()
         if reading is None:
             return error("stream_history_unavailable")
+        if not question_present(reading):
+            return error("stream_history_incomplete")
         if asked.get("via") == "acuse existente":
             replies = related(reading)
             if len(replies) > 1:
@@ -1877,10 +1885,11 @@ class PWA(BaseHTTPRequestHandler):
         except Exception:
             return error("stream_commit_unconfirmed")
         observed = rows()
-        if observed is None:
+        if observed is None or not question_present(observed):
             return error("stream_commit_unconfirmed")
         matches = related(observed)
-        if len(matches) != 1 or not isinstance(written, dict) or matches[0].get("n") != written.get("n"):
+        if (len(matches) != 1 or not isinstance(written, dict) or matches[0].get("n") != written.get("n")
+                or matches[0]["maquina"].get("model_evidence") != evidence):
             return error("stream_commit_unconfirmed")
         if deliver(matches[0], False):
             try:
