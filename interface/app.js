@@ -740,7 +740,7 @@ function mostrar(i, opciones = {}) {
   closePanelDisclosures($("panel-" + paneles[panelActual].panel));
   if ($("app-find")) $("app-find").open=false;
   const modelMenu=$("modelos-menu");
-  if (modelMenu && !modelMenu.hidden) modelosWeb.toggleCatalog();
+  if (modelMenu && !modelMenu.hidden) modelosWeb.closeCatalog(false);
   if (paneles[panelActual].id === "cuaderno") selectDataView("panel-cuaderno","ops-view","all");
   if (paneles[panelActual].id === "lab") selectDataView("panel-lab","lab-view","all");
   if (paneles[panelActual].id === "modelos") modelosWeb.openWorld();
