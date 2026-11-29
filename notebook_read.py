@@ -172,7 +172,7 @@ def _bench(obj):
     return runs, None if runs else "no_valid_bench_receipt", obj.get("observed_at")
 
 
-def _shared_source_ref(agents, reports, receipts, bench, agent_cause, receipts_cause, bench_cause):
+def _shared_source_ref(agents, reports, receipts, bench, agent_cause, receipts_cause, bench_cause, superbot):
     """Stable identity of the projected source RECEIPTS, not an auth signature.
 
     Ignore read-time clocks and transient STALE labels. Two owner clients can
@@ -187,6 +187,9 @@ def _shared_source_ref(agents, reports, receipts, bench, agent_cause, receipts_c
         "commands": [r.get("receipt_sha256") for r in receipts],
         "benchmarks": [(r.get("fingerprint"), r.get("receipt")) for r in bench],
         "absence": [agent_cause, receipts_cause, bench_cause],
+        "superbot": {"state": superbot["state"], "cause": superbot["cause"],
+                     "runs": [(r["run_id"], r["recorded_state"], r["receipt_ref"])
+                              for r in superbot["runs"]]},
     }
     raw = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
@@ -279,12 +282,13 @@ def read(root, now=None):
     receipts, receipts_cause = _receipts(receipts_obj, now) if receipts_obj is not None else ([], receipts_error)
     bench_obj, bench_error = _load(directory, "bench")
     bench, bench_cause, bench_at = _bench(bench_obj) if bench_obj is not None else ([], bench_error, None)
+    superbot = _superbot_runs(root)
     return {"schema": "preceptoros.notebook-readonly/0",
             "observed_at": now.isoformat().replace("+00:00", "Z"),
             "agents": agents, "agents_status": "DECLARADO" if agents_obj is not None and agent_cause is None else "NO_DATA",
             "agents_cause": agent_cause, "reports": reports,
             "receipts": receipts, "receipts_cause": receipts_cause,
-            "superbot": _superbot_runs(root),
+            "superbot": superbot,
             "bench": bench, "bench_cause": bench_cause, "bench_observed_at": bench_at,
             "shared_source_ref": _shared_source_ref(agents, reports, receipts, bench,
-                                                    agent_cause, receipts_cause, bench_cause)}
+                                                    agent_cause, receipts_cause, bench_cause, superbot)}
