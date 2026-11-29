@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icono-512.png?v=2">
 <link rel="apple-touch-icon" sizes="192x192" href="/assets/icono-192.png?v=2">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/app.css?v=74">
+<link rel="stylesheet" href="/app.css?v=75">
 <link rel="stylesheet" href="/hitl.css?v=5">
 </head>
 <body>
@@ -42,10 +42,7 @@
   <section class="panel" id="panel-conversacion" role="tabpanel" aria-labelledby="tab-conversacion" tabindex="0" aria-label="Talk">
     <h2 id="h-conversacion" class="sr">Talk</h2>
     <div class="panel-actions" id="talk-actions" role="group" aria-label="Talk actions">
-      <div class="superbot-heading" role="group" aria-label="Primary orchestrator">
-        <h3 id="superbot-title" class="sr">Orchestrator identity</h3>
-        <span class="superbot-orchestrator" id="talk-primary-agent" role="status" aria-live="polite" data-state="NO_DATA" data-cause="principal_not_verified" data-acho="NO_DATA">Orchestrator unverified</span>
-      </div>
+      <button type="button" id="talk-all" class="view-all" data-ui-icon="all" aria-label="All conversation" title="Show full conversation">All</button>
       <div class="talk-model-picker" role="group" aria-label="Model selection">
       <button id="modelos-toggle" class="modelos-toggle" type="button"
               aria-haspopup="dialog" aria-expanded="false" aria-controls="modelos-menu" aria-label="Choose model" title="Choose model">
@@ -92,11 +89,16 @@
           <span id="superbot-agent-count" class="sr" role="status" aria-live="polite">Agents · plan unavailable</span>
         </summary>
         <p class="pie superbot-orchestrator" id="superbot-orchestrator">Primary orchestrator · NO_DATA(selection not verified)</p>
+    <p class="pie" id="talk-tasks" role="status" aria-live="polite" hidden></p>
         <p class="pie" id="superbot-agent-hint">This view shows plan references, not connected agents. Load a plan to inspect references; connectivity and authorization are not checked here.</p>
         <nav class="superbot-agent-tabs" id="superbot-agent-tabs" role="tablist" aria-label="Agents in this plan"></nav>
         <div id="superbot-agent-detail" class="superbot-agent-detail" role="region"
           aria-label="Selected agent functions" hidden></div>
       </details>
+      <div class="superbot-heading" role="group" aria-label="Primary orchestrator">
+        <h3 id="superbot-title" class="sr">Orchestrator identity</h3>
+        <span class="superbot-orchestrator" id="talk-primary-agent" role="status" aria-live="polite" data-state="NO_DATA" data-cause="principal_not_verified" data-acho="NO_DATA">Orchestrator unverified</span>
+      </div>
     </div>
     <!-- First-use guide belongs to this APP, not the separate Mini Orchestrator. -->
     <section id="mvp-first-run" class="mvp-first-run" hidden role="region"
@@ -130,7 +132,6 @@
       data-state="NO_DATA" data-cause="no_verified_talk_turn" data-acho="silent">
       No verified conversation turn yet.
     </p>
-    <p class="pie" id="talk-tasks" role="status" aria-live="polite" hidden></p>
     <p class="talk-empty sr">No messages in this view yet. Choose a model or use Mini Orchestrator offline.</p>
     <ol class="hilo" id="hilo" aria-live="polite" aria-label="Conversation history" tabindex="0" aria-description="Use Up, Down, Home and End to select a message. Use the existing voice read button to hear it."></ol>
   </section>
@@ -542,17 +543,19 @@
   </section>
   <section class="panel" id="panel-ajustes" role="tabpanel" aria-labelledby="tab-ajustes" tabindex="0" aria-label="My node" hidden>
     <header class="panel-cabecera sr"><h2 data-i18n="tab_mynode" id="h-ajustes">My node</h2></header>
-    <div class="panel-actions" id="mynode-actions" role="group" aria-label="My node actions">
-      <button type="button" id="mynode-identity-toggle" aria-expanded="false" aria-controls="ajustes-nodo">Node identity</button>
-      <button type="button" id="mynode-building-toggle" aria-expanded="false" aria-controls="room-building">Create building</button>
+    <div class="panel-actions" id="mynode-actions" role="group" aria-label="My node actions and categories">
+      <button type="button" id="mynode-all" data-node-view="all" data-ui-icon="all" aria-pressed="true">All</button>
+      <button type="button" id="mynode-guide" data-node-view="guide" data-ui-icon="babel" aria-pressed="false" aria-controls="mvp-journey-guide">Getting started</button>
+      <button type="button" id="mynode-identity-toggle" data-node-view="identity" aria-pressed="false" aria-expanded="false" aria-controls="ajustes-nodo">Node identity</button>
+      <button type="button" id="mynode-building-toggle" data-node-view="building" aria-pressed="false" aria-expanded="false" aria-controls="room-building">Create building</button>
+      <button type="button" id="mynode-device" data-node-view="device" data-ui-icon="models" aria-pressed="false" aria-controls="ajustes-dispositivo">Device and privacy</button>
       <button type="button" class="refrescar" data-refrescar="ajustes" aria-label="Refresh My node" title="Refresh My node" data-acho-control="control-refresh-my-node">Refresh</button>
     </div>
     <p id="mynode-paused" class="node-paused" role="status" hidden>
       My node connections are paused. Talk and documents remain available.
     </p>
     <p class="pie" id="ajustes-estado" role="status" aria-live="polite">NO_DATA: Settings are read when this tab opens.</p>
-    <div class="data-row-head" aria-hidden="true"><span>Item</span><span>Description</span></div>
-    <details class="grupo" id="mvp-journey-guide" data-ui-category="configuration" data-ui-icon="babel">
+    <details class="grupo" id="mvp-journey-guide" data-ui-category="guide" data-ui-icon="babel">
       <summary data-acho-control="control-getting-started-installation-guide-first-steps-instructions-and-i"><h3>Getting started · installation guide</h3><span class="fold-teaser">First steps, instructions and installation</span></summary>
       <p class="pie">These steps are guidance, not verified accomplishments or admission decisions.</p>
       <ol id="mvp-three-steps" aria-label="PreceptorOS in three steps">
@@ -582,7 +585,7 @@
       <p class="pie" id="mvp-tools-status" role="status" aria-live="polite" data-state="HIDDEN" data-acho="HIDDEN">Advanced tools are hidden. Open them in My node.</p>
     </section>
     </details>
-    <details class="grupo ajustes-grupo" id="ajustes-nodo" data-ui-category="configuration" data-ui-icon="identity">
+    <details class="grupo ajustes-grupo" id="ajustes-nodo" data-ui-category="identity" data-ui-icon="identity">
       <summary data-acho-control="control-node-identity-local-node-id-and-identity-controls"><h3 id="ajustes-nodo-titulo">Node identity</h3><span class="fold-teaser">Local node ID and identity controls</span></summary>
       <p class="pie">Read and configure your local node identity. This does not register, deploy or approve a remote node.</p>
       <section id="mini-recovery" class="tarjeta" aria-labelledby="mini-recovery-title">
@@ -752,7 +755,7 @@
     </details>
     <!-- Day D: creating a building means making a private local draft, not
          requesting Companion admission, sending feedback or publishing. -->
-    <details class="grupo room-building" id="room-building" data-ui-category="configuration" data-ui-icon="building" aria-labelledby="room-building-title">
+    <details class="grupo room-building" id="room-building" data-ui-category="building" data-ui-icon="building" aria-labelledby="room-building-title">
       <summary data-acho-control="control-create-your-building-create-a-building-draft-on-this-device"><h3 id="room-building-title">Create your building</h3><span class="fold-teaser">Create a building draft on this device</span></summary>
       <p class="pie" id="room-building-help">Prepare one building draft; no identity or ownership is verified here. Make a draft, download it to your device, and decide what to do with it at home. No GitHub account, model, node, or permission is required today.</p>
       <form id="room-building-form" autocomplete="off">
@@ -769,7 +772,7 @@
       <button type="button" id="room-building-clear" class="probar">Clear draft</button>
       <p class="pie">Created means <strong>local draft only</strong>. OpenWorld publication: NO_DATA(world_publication_not_verified). Your models stay on your device. At the Lisbon table, prepare a docs-only Companion HITL PR if you have GitHub; otherwise keep this draft. Connect your own model at home later. Feedback stays on the node owner's hardware.</p>
     </details>
-    <details class="grupo ajustes-grupo" id="ajustes-dispositivo" data-ui-category="configuration" data-ui-icon="models">
+    <details class="grupo ajustes-grupo" id="ajustes-dispositivo" data-ui-category="device" data-ui-icon="models">
       <summary data-acho-control="control-this-device-and-privacy-updates-storage-and-privacy-choices"><h3 id="ajustes-dispositivo-titulo">This device and privacy</h3><span class="fold-teaser">Updates, storage and privacy choices</span></summary>
     <section class="tarjeta" id="app-update" aria-labelledby="app-update-title">
       <h3 id="app-update-title" data-i18n="update_title">This app · install and update</h3>
@@ -799,7 +802,7 @@
       <p class="pie" id="keep-device-status" role="status" aria-live="polite">Not asked yet.</p>
     </section>
     </details>
-    <details class="grupo ajustes-grupo" id="ajustes-voz" data-ui-category="configuration" data-ui-icon="audio" hidden>
+    <details class="grupo ajustes-grupo" id="ajustes-voz" data-ui-category="voice" data-ui-icon="audio" hidden>
       <summary data-acho-control="control-voice-and-creations-optional-voice-and-creation-tools"><h3 id="ajustes-voz-titulo">Voice and creations</h3><span class="fold-teaser">Optional voice and creation tools</span></summary>
     <section class="tarjeta" lang="en" aria-labelledby="creation-voice-title">
       <h3 id="creation-voice-title">Creation voice</h3>
@@ -823,7 +826,7 @@
       <p class="pie" id="creation-publish-status" role="status" aria-live="polite">No creation chosen or sent.</p>
     </section>
     </details>
-    <details class="grupo ajustes-grupo" id="ajustes-puerta" data-ui-category="configuration" data-ui-icon="evidence" hidden>
+    <details class="grupo ajustes-grupo" id="ajustes-puerta" data-ui-category="gate" data-ui-icon="evidence" hidden>
       <summary data-acho-control="control-public-gate-and-local-tray-admission-status-and-local-tray"><h3 id="ajustes-puerta-titulo">Public gate and local tray</h3><span class="fold-teaser">Admission status and local tray</span></summary>
     <details class="tarjeta grupo" id="puerta-ajustes">
       <summary id="tx-24">Public gate</summary>
@@ -858,7 +861,6 @@
         <label class="data-filter-chip" data-ui-icon="info"><input type="radio" name="settings-view" value="about"><span>About this APP</span></label>
       </fieldset>
     </div>
-    <div class="data-row-head" aria-hidden="true"><span>Item</span><span>Description</span></div>
     <details class="grupo settings-group" id="settings-appearance" data-ui-category="appearance" data-ui-icon="appearance">
       <summary data-acho-control="control-appearance-day-night-or-device-preference"><h3>Appearance</h3><span class="fold-teaser">Day, night or device preference</span></summary>
       <fieldset class="settings-fieldset" id="settings-theme-group">
@@ -1068,7 +1070,7 @@
 <script src="/acho_sonido.js?v=3"></script>
 <script src="/audio_accessibility.js?v=4"></script>
 <script src="/memory_onboarding.js?v=1"></script>
-<script src="/app.js?v=60"></script>
+<script src="/app.js?v=61"></script>
 <!-- Enhancement only: Talk owns routing, identity and authorization. -->
 <script src="/avatar_voice.js?v=9"></script>
 <script src="/mvp_first_run.js?v=3"></script>

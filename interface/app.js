@@ -738,6 +738,8 @@ function mostrar(i, opciones = {}) {
   }
   if (opciones.enfocar) document.querySelector(`[data-panel="${paneles[panelActual].id}"]`).focus();
   if (paneles[panelActual].id === "modelos") modelosWeb.openWorld();
+  if (paneles[panelActual].id === "ajustes") selectNodeView("all");
+  if (paneles[panelActual].id === "settings") selectSettingsView("all");
   cargarPanel(paneles[panelActual].id);
 }
 /* One loader per panel (common header, 2026-11-12): opening a panel and pressing its ↻ run the same readers.
@@ -755,6 +757,7 @@ const cargadores = {
   ajustes: () => {
     // Opening My node does not read private memory or credentials.
     $("ajustes-estado").textContent = "Choose a section to inspect this device.";
+    $("ajustes-estado").classList.add("sr");
   },
 };
 /* Nested reader gates: opening a group reads the original endpoint with its
@@ -825,8 +828,51 @@ function bindDisclosureButton(buttonId, groupId, openFocusId) {
 }
 bindDisclosureButton("notebook-plan-toggle", "plan-escribir", "plan-titulo");
 bindDisclosureButton("lab-bench-toggle", "lab-bench-group");
-bindDisclosureButton("mynode-identity-toggle", "ajustes-nodo");
-bindDisclosureButton("mynode-building-toggle", "room-building");
+/* Category bars are navigation, not execution. Never open hidden advanced gates. */
+function selectSettingsView(view) {
+  const panel=$("panel-settings");
+  if (!panel) return;
+  for (const input of panel.querySelectorAll('input[name="settings-view"]')) input.checked=input.value===view;
+  for (const section of panel.querySelectorAll(':scope > details.settings-group')) {
+    if (!section.hidden) section.open=view==="all" || section.dataset.uiCategory===view;
+  }
+}
+function selectNodeView(view) {
+  const panel=$("panel-ajustes");
+  if (!panel) return;
+  panel.dataset.nodeView=view;
+  for (const section of panel.querySelectorAll(':scope > details.grupo[data-ui-category]')) {
+    if (section.hidden) continue;
+    section.open=view==="all" || section.dataset.uiCategory===view;
+  }
+  for (const button of panel.querySelectorAll('button[data-node-view]')) {
+    button.setAttribute("aria-pressed",String(button.dataset.nodeView===view));
+    if (button.hasAttribute("aria-expanded")) button.setAttribute("aria-expanded",String(!!$(button.getAttribute("aria-controls"))?.open));
+  }
+}
+$("settings-actions")?.addEventListener("click",event=>{
+  const input=event.target.closest?.('input[name="settings-view"]');
+  if (input) selectSettingsView(input.value);
+});
+$("settings-actions")?.addEventListener("change",event=>{
+  const input=event.target.closest?.('input[name="settings-view"]');
+  if (input) selectSettingsView(input.value);
+});
+$("mynode-actions")?.addEventListener("click",event=>{
+  const button=event.target.closest?.('button[data-node-view]');
+  if (button) selectNodeView(button.dataset.nodeView);
+});
+for (const id of ["mynode-identity-toggle","mynode-building-toggle"]) {
+  const button=$(id), section=button && $(button.getAttribute("aria-controls"));
+  section?.addEventListener("toggle",()=>button.setAttribute("aria-expanded",String(section.open)));
+}
+$("talk-all")?.addEventListener("click",()=>{
+  const more=$("superbot-agent-disclosure");
+  if (more) more.open=false;
+  const model=$("modelos-menu"), toggle=$("modelos-toggle");
+  if (model && !model.hidden && toggle) toggle.click();
+  $("hilo")?.focus();
+});
 /* Admission is review-only: this button opens the existing signed-credential
  * workflow. It performs no request, credential grant or remote publication. */
 (() => {
@@ -850,6 +896,7 @@ bindDisclosureButton("mynode-building-toggle", "room-building");
 async function refreshMyNode() {
   const status = $("ajustes-estado");
   if (!status) return;
+  status.classList.remove("sr");
   status.dataset.state = "READING"; status.dataset.acho = "waiting";
   status.textContent = "Reading local node identity…";
   try {
