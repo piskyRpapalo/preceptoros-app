@@ -254,11 +254,14 @@ def _superbot_runs(root):
             if receipt is not None:
                 if (not isinstance(receipt, dict) or receipt.get("source") != "cli_relevo"
                         or receipt.get("op_id") != run_id or type(receipt.get("seq")) is not int
-                        or receipt["seq"] <= 0 or _utc(receipt.get("ts")) is None
+                        or receipt["seq"] <= 0
+                        or (_utc(receipt.get("ts")) is None and not
+                            (state == "OUTCOME_UNKNOWN" and "ts" not in receipt))
                         or not isinstance(receipt.get("sha256"), str)
                         or not _SHA.fullmatch(receipt["sha256"])):
                     return unavailable("run_receipt_reference_invalid")
-                ref = {k: receipt[k] for k in ("source", "op_id", "seq", "ts", "sha256")}
+                ref = {k: receipt[k] for k in ("source", "op_id", "seq", "sha256")}
+                ref["ts"] = receipt.get("ts")
             if state == "RESULT" and ref is None:
                 return unavailable("run_receipt_reference_missing")
             rows.append({"run_id": run_id, "recorded_state": state, "receipt_ref": ref,
