@@ -1603,3 +1603,7 @@ html[data-theme="dark"] :is(#panel-cuaderno,#panel-lab) > details.grupo[open] {
   #panel-conversacion #talk-actions, :is(#panel-cuaderno,#panel-lab) > details.grupo { border-color:CanvasText; }
   :is(#panel-cuaderno,#panel-lab) > details.grupo[open] > summary { outline:1px solid Highlight; }
 }
+
+/* A compact evidence icon never masks a failed or permission-blocked voice action. */
+#panel-conversacion #hex-avatar-voice:is([data-state="error"],[data-state="no_data"],[data-state="awaiting_authorization"]) #hex-avatar-details { flex:1 1 100%; }
+#panel-conversacion #hex-avatar-voice:is([data-state="error"],[data-state="no_data"],[data-state="awaiting_authorization"]) #hex-avatar-details > summary { font-size:.85rem; width:auto; display:flex; gap:8px; padding:4px 8px; color:var(--warn); }
