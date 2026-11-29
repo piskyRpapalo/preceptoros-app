@@ -379,6 +379,25 @@ class NotebookSuperbotProjection(unittest.TestCase):
         S._write_run(path, row)
         self.assertEqual(unknown, self.read(self.home)["shared_source_ref"])
 
+    def test_malformed_recent_run_cannot_disappear_from_projection(self):
+        self.record()
+        bad = S._runs(self.home) / "sb-zbroken.json"
+        bad.write_text("{")
+        bad.chmod(0o600)
+        out = self.read(self.home)["superbot"]
+        self.assertEqual((out["state"], out["cause"], out["runs"]),
+                         ("NO_DATA", "run_projection_incomplete", []))
+
+    def test_filename_and_record_id_must_match(self):
+        path = self.record()
+        row = json.loads(path.read_text())
+        row["run_id"] = "sb-other"
+        row["receipt"]["op_id"] = "sb-other"
+        S._write_run(path, row)
+        out = self.read(self.home)["superbot"]
+        self.assertEqual((out["state"], out["cause"], out["runs"]),
+                         ("NO_DATA", "run_projection_incomplete", []))
+
     def test_nonprivate_and_linked_ledger_entries_are_refused(self):
         path = self.record()
         path.chmod(0o644)
