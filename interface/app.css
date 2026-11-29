@@ -1534,3 +1534,72 @@ html[data-reduce-motion="true"] #talk-processing .talk-processing-crab {
 .talk-model-picker .model-available-catalog li summary span { margin-inline-start: auto; font-size: .75rem; }
 .talk-model-picker .model-available-catalog li p { margin: .2rem .5rem; font-size: .78rem; }
 .talk-model-picker #modelos-menu :is(button,summary):focus-visible { outline: 3px solid var(--acento); outline-offset: -3px; }
+
+/* ORC02 · approved compact design, existing controls and canonical evidence only. */
+#panel-conversacion #talk-actions {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:4px;
+  border:1px solid var(--line); border-radius:12px; background:transparent;
+  position:relative; margin:0;
+}
+#panel-conversacion #talk-actions > .superbot-heading { flex:1 1 100px; min-width:0; padding-inline:6px; }
+#panel-conversacion #talk-primary-agent { font-weight:700; font-size:.9rem; overflow-wrap:anywhere; }
+#panel-conversacion #talk-actions > .talk-model-picker { flex:0 0 44px; width:44px; }
+#panel-conversacion #talk-actions #modelos-toggle, #panel-conversacion #talk-actions > button { min-width:44px; min-height:44px; }
+#panel-conversacion #talk-actions > button, #panel-conversacion #talk-actions #modelos-toggle {
+  flex:0 0 44px; width:44px; height:44px; padding:0; display:grid; place-items:center;
+  border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--ink);
+}
+#panel-conversacion #talk-actions > button::before, #panel-conversacion #talk-actions #modelos-toggle::before { content:none; }
+#panel-conversacion #talk-actions .compact-icon { font-size:23px; line-height:1; }
+#panel-conversacion #talk-actions #modelos-toggle svg { transform:none; }
+#panel-conversacion #talk-actions > #hex-avatar-voice {
+  display:flex !important; flex:0 1 auto; flex-wrap:wrap; gap:4px; padding:0;
+  border:0; background:transparent; width:auto; min-width:0; position:relative;
+}
+#panel-conversacion #hex-avatar-voice > button { width:44px; height:44px; display:grid; place-items:center; background:transparent; }
+#panel-conversacion #hex-avatar-voice svg { width:22px; height:22px; }
+#panel-conversacion #hex-avatar-voice > button[aria-pressed="true"], #panel-conversacion #hex-avatar-voice[data-state="listening"] #hex-avatar-listen { border-color:var(--acento); background:var(--acento-tenue); }
+#panel-conversacion #hex-avatar-details { flex:0 0 44px; position:relative; }
+#panel-conversacion #hex-avatar-details > summary { font-size:0; width:44px; padding:0; display:grid; place-items:center; border:1px solid var(--line); border-radius:10px; list-style:none; }
+#panel-conversacion #hex-avatar-details > summary::after { content:"⋯"; font-size:23px; }
+#panel-conversacion #hex-avatar-details > summary::-webkit-details-marker { display:none; }
+#panel-conversacion #hex-avatar-details[open] { flex:1 1 100%; }
+#panel-conversacion #hex-avatar-state { padding:8px; color:var(--ink); }
+#panel-conversacion #talk-actions > .superbot-agents { flex:0 1 auto; max-width:100%; }
+#panel-conversacion #talk-actions > .superbot-agents[open] { flex:1 1 100%; }
+#panel-conversacion #talk-actions > .superbot-agents summary { padding-inline:6px; }
+#panel-conversacion #talk-actions #modelos-menu { inset-inline-start:0; max-width:calc(100vw - 24px); }
+#panel-conversacion .talk-empty.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+/* Existing accordion categories: compact flat rows; descriptions remain readable and in the AX tree. */
+:is(#panel-cuaderno,#panel-lab) > details.grupo {
+  margin:0; border:0; border-bottom:1px solid var(--line); border-radius:0;
+  box-shadow:none; background:transparent;
+}
+html[data-theme="dark"] :is(#panel-cuaderno,#panel-lab) > details.grupo,
+html[data-theme="dark"] :is(#panel-cuaderno,#panel-lab) > details.grupo[open] {
+  box-shadow:none; background:transparent;
+}
+:is(#panel-cuaderno,#panel-lab) > details.grupo > summary {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) 16px;
+  grid-template-rows:auto; align-items:center; gap:8px; min-height:44px;
+  padding:5px 6px; border-radius:6px;
+}
+:is(#panel-cuaderno,#panel-lab) > details.grupo > summary::before { content:none; }
+:is(#panel-cuaderno,#panel-lab) > details.grupo > summary > h3 { grid-column:1; grid-row:1; font-size:.94rem; }
+:is(#panel-cuaderno,#panel-lab) > details.grupo > summary > .fold-teaser { grid-column:2; grid-row:1; font-size:.81rem; text-align:end; }
+:is(#panel-cuaderno,#panel-lab) > details.grupo > summary::after { grid-column:3; grid-row:1; }
+:is(#panel-cuaderno,#panel-lab) > details.grupo[open] > summary { background:var(--acento-tenue); }
+:is(#notebook-actions,#lab-actions) { display:flex; flex-wrap:wrap; gap:6px; margin-block:4px; }
+:is(#notebook-actions,#lab-actions) > button { flex:0 1 auto; min-height:44px; min-width:44px; padding:6px 12px; border-radius:9px; background:transparent; }
+:is(#notebook-actions,#lab-actions) > button::before { content:none; }
+#lab-first-experiment { align-self:flex-start; width:auto; min-height:44px; margin-block:4px; }
+@media(max-width:420px) {
+  #panel-conversacion #talk-actions > .superbot-heading { flex-basis:100%; }
+  #panel-conversacion #talk-actions > #hex-avatar-voice { flex:0 1 auto; }
+  #panel-conversacion #talk-actions > .superbot-agents { flex-basis:100%; }
+  :is(#panel-cuaderno,#panel-lab) > details.grupo > summary { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 14px; gap:5px; }
+}
+@media(forced-colors:active) {
+  #panel-conversacion #talk-actions, :is(#panel-cuaderno,#panel-lab) > details.grupo { border-color:CanvasText; }
+  :is(#panel-cuaderno,#panel-lab) > details.grupo[open] > summary { outline:1px solid Highlight; }
+}
