@@ -364,6 +364,22 @@ class NotebookSuperbotProjection(unittest.TestCase):
         status.assert_not_called()
         self.assertEqual(row["recorded_state"], "OUTCOME_UNKNOWN")
 
+    def test_expired_relay_receipt_without_timestamp_preserves_unknown(self):
+        path = self.record(state="OUTCOME_UNKNOWN")
+        row = json.loads(path.read_text())
+        del row["receipt"]["ts"]
+        S._write_run(path, row)
+        out = self.read(self.home)["superbot"]
+        self.assertEqual(out["state"], "DECLARADO")
+        projected = out["runs"][0]
+        self.assertEqual(projected["recorded_state"], "OUTCOME_UNKNOWN")
+        self.assertIsNone(projected["receipt_ref"]["ts"])
+        self.assertEqual(projected["receipt_ref"]["seq"], 3)
+        row["state"] = "RESULT"
+        S._write_run(path, row)
+        self.assertEqual(self.read(self.home)["superbot"]["cause"],
+                         "run_receipt_reference_invalid")
+
     def test_shared_source_reference_tracks_recorded_run_revision(self):
         missing = self.read(self.home)["shared_source_ref"]
         path = self.record(state="RUNNING", receipt=False)
