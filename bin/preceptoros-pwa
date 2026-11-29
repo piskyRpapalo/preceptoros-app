@@ -1696,7 +1696,8 @@ class PWA(BaseHTTPRequestHandler):
         """
         home = _casa.raiz()
         question_n = None
-        name = key.split("/", 1)[1]
+        orchestrator = key == "colony/orchestrator"
+        name = _hexelion_proxy.MODEL if orchestrator else key.split("/", 1)[1]
 
         def error(cause, **extra):
             emit({"e": "error", "cause": cause, "request_id": request_id, **extra})
@@ -1727,7 +1728,9 @@ class PWA(BaseHTTPRequestHandler):
             evidence = machine.get("model_evidence")
             if (row.get("voz") != "hexelion" or machine.get("via") != "rack_model_stream"
                     or machine.get("request_id") != request_id or machine.get("model_key") != key
-                    or machine.get("modelo") != name or type(row.get("n")) is not int
+                    or not isinstance(machine.get("modelo"), str)
+                    or not _modelos_rack.MODEL_NAME.fullmatch(machine["modelo"])
+                    or (not orchestrator and machine["modelo"] != name) or type(row.get("n")) is not int
                     or not isinstance(answer, str) or not answer.strip()
                     or type(machine.get("ms")) is not int or machine["ms"] <= 0
                     or not isinstance(evidence, dict) or set(evidence) != {"state", "source", "sha256", "scope"}
@@ -1737,7 +1740,7 @@ class PWA(BaseHTTPRequestHandler):
                     or not re.fullmatch(r"[a-f0-9]{64}", evidence["sha256"])):
                 error("stream_cached_reply_unverified")
                 return False
-            receipt = {"e": "done", "state": "MEASURED", "model": name, "model_key": key,
+            receipt = {"e": "done", "state": "MEASURED", "model": machine["modelo"], "model_key": key,
                        "request_id": request_id, "question_n": question_n, "answer_n": row["n"],
                        "answer_sha256": hashlib.sha256(answer.encode("utf-8")).hexdigest(),
                        "model_evidence": evidence, "replayed": replayed, "committed": True,
@@ -1792,12 +1795,22 @@ class PWA(BaseHTTPRequestHandler):
                 return error(replies[0]["maquina"].get("causa") or "stream_no_answer", replayed=True)
             return deliver(replies[0], True)
 
-        base, resolved_name = _modelos_rack.resolve(key)
-        if base is None or resolved_name != name:
-            return fail("stream_model_host_unavailable")
+        if orchestrator:
+            base, _ = _hexelion_proxy._base(os.environ.get(_hexelion_proxy.ENDPOINT_ENV))
+            model_pin = _hexelion_proxy.MODEL_SHA256_PIN
+            if base is None or name not in _hexelion_proxy.ALLOWED_MODELS:
+                return fail("colony_orchestrator_unavailable")
+            if not re.fullmatch(r"[a-f0-9]{64}", model_pin):
+                return fail("colony_orchestrator_digest_unpinned")
+        else:
+            base, resolved_name = _modelos_rack.resolve(key)
+            if base is None or resolved_name != name:
+                return fail("stream_model_host_unavailable")
         digest = _modelos_rack.catalog_digest(base, name)
         if digest is None:
             return fail("stream_model_digest_unavailable")
+        if orchestrator and digest != model_pin:
+            return fail("colony_orchestrator_digest_mismatch")
 
         # Only completed, earlier owner turns; no addressed agent messages or client-supplied assistant text.
         questions, answers = {}, {}

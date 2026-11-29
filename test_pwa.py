@@ -155,6 +155,24 @@ class CanonicalModelStream(unittest.TestCase):
                           cause=events[-1].get("cause") if events else response.get("code")):
             self.assertEqual([e["e"] for e in events], ["stored", "loading", "token", "token", "committed", "done"])
 
+    def test_logical_orchestrator_replays_historical_model_after_relocation(self):
+        proxy = PWA._hexelion_proxy
+        with mock.patch.dict(os.environ, {proxy.ENDPOINT_ENV: "http://127.0.0.1:11434"}), \
+                mock.patch.object(proxy, "MODEL", self.model), \
+                mock.patch.object(proxy, "ALLOWED_MODELS", {self.model}), \
+                mock.patch.object(proxy, "MODEL_SHA256_PIN", self.digest):
+            events, response = self.call(model_key="colony/orchestrator")
+            self.assertFalse(response)
+            self.assertTrue(events[-1]["committed"])
+            self.assertEqual(events[-1]["model"], self.model)
+            self.assertEqual(events[-1]["model_key"], "colony/orchestrator")
+        with mock.patch.object(proxy, "MODEL", "replacement:latest"):
+            replay, _ = self.call(model_key="colony/orchestrator")
+        self.assertTrue(replay[-1]["replayed"])
+        self.assertEqual(replay[-1]["model"], self.model)
+        self.assertEqual(replay[-1]["answer_n"], events[-1]["answer_n"])
+        self.assertEqual(self.stream.call_count, 1)
+
     def test_commit_before_done_and_replay_after_host_change(self):
         events, response = self.call()
         self.assertFalse(response)

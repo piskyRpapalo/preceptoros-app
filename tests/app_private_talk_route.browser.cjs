@@ -81,7 +81,7 @@ test('without the OWNER bridge (signed v7 / public) nothing changes', { timeout:
   try {
     const { page, external } = await open(browser, false, { width: 412, height: 900 });
     assert.equal(await page.$('#private-talk-switch'), null);
-    assert.match(await page.$eval('#modelos-toggle span', (e) => e.textContent), /Choose model/);
+    assert.equal(await page.getAttribute('#modelos-toggle','aria-label'),'Choose model');
     await say(page, 'why is the sea salty');
     await page.waitForFunction(() => window.__local === 1);
     assert.equal((await lastRow(page)).source, 'smollm2_135m_on_device');

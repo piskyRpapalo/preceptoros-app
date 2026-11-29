@@ -17,6 +17,7 @@
  const HISTORY_KEY="preceptoros.android.device-talk/1";
  const PENDING_KEY="preceptoros.colony-pending/1";
  const inColony=()=>form.dataset.talkRoute==="private_orchestrator";
+ const orchestrator={key:"colony/orchestrator",name:"Hexelion",device:"colony"};
  const isLocalModel=m=>m?.key?.startsWith("this-phone/")===true;
  const read=key=>{try{return JSON.parse(root.localStorage.getItem(key)||"null");}catch{return null;}};
  const saveValue=(key,value)=>{try{root.localStorage.setItem(key,JSON.stringify(value));}catch{/* private storage unavailable */}};
@@ -81,9 +82,10 @@
  const pub={};
  function show(state,extra){
    Object.keys(pub).forEach(k=>delete pub[k]);
-   Object.assign(pub,{state,scope:inColony()?"COLONY":"DEVICE",model:chosen?chosen.key:null,device:chosen?chosen.device:null},extra||{});
+   const active=chosen||(inColony()?orchestrator:null);
+   Object.assign(pub,{state,scope:inColony()?"COLONY":"DEVICE",model:active?.key||null,device:active?.device||null},extra||{});
    const c=typeof pub.cause==="string"&&/^[a-z0-9_]{1,96}$/.test(pub.cause)?pub.cause:"unknown";
-   status.textContent=SAY[state].replace("{m}",chosen?chosen.name:"Mini").replace("{d}",chosen?chosen.device:"").replace("{c}",c.replace(/_/g," "));
+   status.textContent=SAY[state].replace("{m}",active?.name||"Mini").replace("{d}",active?.device||"").replace("{c}",c.replace(/_/g," "));
    status.dataset.state=state;status.dataset.acho=ACHO[state];status.dataset.scope=pub.scope;
    if(pub.cause)status.dataset.cause=c;else delete status.dataset.cause;
    json.textContent=JSON.stringify(pub,null,1);
@@ -153,7 +155,7 @@
    chosen=saved&&typeof saved.key==="string"&&typeof saved.name==="string"&&isLocalModel(saved)!==inColony()?saved:null;
    setPickerLabel();
  }
- root.PreceptorAndroidModelChoice=Object.freeze({isRack:()=>inColony()&&!!chosen&&!isLocalModel(chosen),busy:()=>!!run});
+ root.PreceptorAndroidModelChoice=Object.freeze({isRack:inColony,busy:()=>!!run});
  doc.addEventListener("preceptoros:talk-scope",()=>{
    restoreChoice();paintList();show(chosen?"READY":"NO_MODEL");
  });
@@ -192,11 +194,12 @@
  for(const m of conversation)bubble(m.role,m.content);
  // Document capture runs before ANY listener on the form (the Mini router listens there): a chosen model owns the turn.
  doc.addEventListener("submit",e=>{
-   if(e.target!==form||!chosen||!input)return;           // Mini keeps its own deterministic route
+   const selected=chosen||(inColony()?orchestrator:null);
+   if(e.target!==form||!selected||!input)return;
    e.preventDefault();e.stopImmediatePropagation();
    const text=input.value.trim();
    if(!text||run)return;
-   const isLocal=isLocalModel(chosen), model=chosen.key;
+   const isLocal=isLocalModel(selected), model=selected.key;
    if(isLocal===inColony())return;
    if(!isLocal&&pendingTurn&&(pendingTurn.model!==model||pendingTurn.text!==text)){
      show("ERROR",{cause:"colony_retry_original_request"});return;
@@ -235,7 +238,7 @@
        }
        if(isLocal){remember("user",text);remember("assistant",got);}
        else{pendingTurn=null;saveValue(PENDING_KEY,null);root.PreceptorPrivateTalkRoute?.syncHistory();}
-       show("DONE",{tokens:ev.tokens,first_token_ms:ev.first_token_ms,total_ms:ev.total_ms,where:ev.where||"RACK",tokens_per_s:ev.tokens_per_s});
+       show("DONE",{tokens:ev.tokens,first_token_ms:ev.first_token_ms,total_ms:ev.total_ms,where:ev.where||"RACK",observed_model:ev.model||null,tokens_per_s:ev.tokens_per_s});
        if(chosen&&catalog){const m=catalog.models.find(x=>x.key===chosen.key);if(m)m.e2e={at:ev.at};}
        if(speakToggle.getAttribute("aria-pressed")==="true")speak(got);}
      else if(ev.e==="error"||ev.e==="cancelled"){run=null;waiting.delete(d.id);

@@ -62,6 +62,66 @@
   });
 })(window);
 
+/* The same Colony conversation from the Beelink's own browser origin. */
+function loopbackColonyTransport(root) {
+  if (root.PreceptorAndroidMiniModel || !['127.0.0.1', 'localhost', '[::1]'].includes(root.location.hostname)) return null;
+  let pending = null;
+  const listeners = [];
+  const unavailable = (stage, causa) => ({ estado: 'NO_DATA', stage, causa });
+  const result = (id, payload) => {
+    const message = { data: JSON.stringify({ id, result: payload }) };
+    listeners.forEach(listener => listener(message));
+  };
+  async function request(m) {
+    if (m.op === 'status') return unavailable('connection', 'colony_history_not_checked');
+    if (m.op === 'history') {
+      const history = await root.fetch('/api/conversacion?desde=' + m.since, { cache: 'no-store' });
+      return history.ok ? history.json() : unavailable('connection', 'colony_history_unavailable');
+    }
+    if (m.op !== 'send') return unavailable('request', 'request_invalid');
+    if (pending && pending.text !== m.texto) return unavailable('request', 'colony_retry_original_request');
+    if (!pending) pending = { id: 'app-' + m.id, text: m.texto };
+    const response = await root.fetch('/api/modelos/charla', {
+      method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modelo: 'colony/orchestrator',
+        mensajes: [{ role: 'user', content: pending.text }], request_id: pending.id })
+    });
+    if (!response.ok) return unavailable('connection', 'colony_endpoint_unavailable');
+    let answer, receipt;
+    for (const line of (await response.text()).trim().split('\n')) {
+      const event = JSON.parse(line);
+      if (event.request_id !== pending.id) continue;
+      if (event.e === 'committed') answer = event;
+      if (event.e === 'done') receipt = event;
+      if (event.e === 'error') {
+        if (event.replayed && event.cause !== 'stream_outcome_unknown') pending = null;
+        return unavailable('model', event.cause || 'colony_reply_unavailable');
+      }
+    }
+    if (!answer || receipt?.committed !== true || receipt.state !== 'MEASURED'
+        || receipt.model_key !== 'colony/orchestrator' || receipt.answer_n !== answer.answer_n
+        || typeof answer.text !== 'string' || !answer.text.trim())
+      return unavailable('request', 'colony_commit_unverified');
+    const bytes = new TextEncoder().encode(answer.text);
+    const digest = await root.crypto.subtle.digest('SHA-256', bytes);
+    const hex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (hex !== receipt.answer_sha256) return unavailable('request', 'colony_commit_digest_mismatch');
+    pending = null;
+    return { estado: 'MEASURED', colony_committed: true, respuesta: {
+      estado: 'MEASURED', texto: answer.text, maquina: { modelo: receipt.model, ms: receipt.total_ms },
+      fuentes: []
+    }};
+  }
+  return {
+    addEventListener(type, handler) { if (type === 'message') listeners.push(handler); },
+    postMessage(raw) {
+      const m = JSON.parse(raw);
+      request(m).then(info => result(m.id, info),
+        () => result(m.id, unavailable('connection', 'colony_endpoint_unavailable')));
+    }
+  };
+}
+
 /* Online3 · private Talk route selector (consumes odd/tasks/online3-private-talk.md, Codex).
  * Shown only when the owner APK exposes PreceptorPrivateTalkNative; public/v7 builds keep today's UI.
  * Local Mini stays the default and keeps answering offline. Private is an explicit user choice,
@@ -72,7 +132,8 @@
 (function (root) {
   'use strict';
   const doc = root.document;
-  const native = root.PreceptorPrivateTalkNative;
+  const android = root.PreceptorPrivateTalkNative;
+  const native = android || loopbackColonyTransport(root);
   const localGroup = doc && doc.getElementById('mini-local-toggle') &&
     doc.getElementById('mini-local-toggle').closest('.mini-mode-switch');
   const form = doc && doc.getElementById('form-chat');
@@ -98,6 +159,7 @@
   const configure = doc.createElement('button');
   configure.type = 'button'; configure.id = 'private-talk-configure';
   configure.textContent = 'Private address…';
+  configure.hidden = !android;
   configure.title = 'Opens an Android system dialog. The address stays on this phone, outside the page.';
   [toggle, configure].forEach(function (b) { b.style.minHeight = '44px'; b.style.minWidth = '44px'; });
   const status = doc.createElement('p');
@@ -180,6 +242,11 @@
     const r = await ask({ op: 'status' }, 15000);
     if (privateOn) await syncHistory();
     const n = noData(r);
+    if (privateOn && historyState === 'MEASURED') {
+      say('Colony is connected. Model output is verified after a completed turn.',
+        'MEASURED', 'colony_history_received', 'connection');
+      return;
+    }
     if (!privateOn) {
       say('Private orchestrator is off. Local Mini answers on this phone, with or without network.',
         'NO_DATA', 'private_talk_off', null);
@@ -243,8 +310,10 @@
     busy = false; paint();
     const answer = r && r.respuesta, machine = answer && answer.maquina;
     if (r && r.estado === 'MEASURED' && answer && answer.estado === 'MEASURED' && machine &&
-        clean(answer.texto, 4000) && Number(machine.ms) > 0 && Array.isArray(answer.fuentes) && answer.fuentes.length) {
-      const meta = clean(machine.modelo, 48) + ' · ' + Math.round(Number(machine.ms)) + ' ms · ' + answer.fuentes.length + ' sources';
+        clean(answer.texto, 4000) && Number(machine.ms) > 0 &&
+        (r.colony_committed === true || Array.isArray(answer.fuentes) && answer.fuentes.length)) {
+      const meta = clean(machine.modelo, 48) + ' · ' + Math.round(Number(machine.ms)) + ' ms'
+        + (r.colony_committed ? ' · stored' : ' · ' + answer.fuentes.length + ' sources');
       row('Hexelion · private orchestrator', clean(answer.texto, 4000), 'MEASURED', 'private_talk_turn_measured', 'private_orchestrator');
       await syncHistory();
       say('Colony · Hexelion · ' + meta + '.', 'MEASURED', 'private_talk_turn_measured', null);
