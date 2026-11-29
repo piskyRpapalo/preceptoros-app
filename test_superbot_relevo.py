@@ -267,6 +267,16 @@ class ReceiptChain(unittest.TestCase):
                 if expected in {"NO_DATA", "DISPATCHED"}:
                     self.assertEqual(path.read_bytes(), before)
                     self.assertEqual(out["run"], original)
+                if expected == "OUTCOME_UNKNOWN":
+                    from notebook_read import read
+                    event = blocked if name == "blocked" else expired
+                    projected = read(root)["superbot"]
+                    self.assertEqual(projected["state"], "DECLARADO")
+                    row = projected["runs"][0]
+                    self.assertEqual(row["recorded_state"], "OUTCOME_UNKNOWN")
+                    self.assertEqual(row["receipt_ref"]["ts"], event["ts"])
+                    self.assertEqual(row["receipt_ref"]["sha256"], event["sha256"])
+                    self.assertEqual(row["receipt_ref"]["seq"], event["seq"])
                 relay.goal_send.assert_not_called()
 
 
@@ -312,6 +322,115 @@ class TaskBytes(unittest.TestCase):
             S.task_bytes("a" * 64, "Lantern!", "lab.read_document", "x")
         with self.assertRaises(ValueError):
             S.task_bytes("a" * 64, "lantern", "lab.read_document", "x" * 5000)
+
+
+class NotebookSuperbotProjection(unittest.TestCase):
+    def setUp(self):
+        from notebook_read import read
+        self.read = read
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.home = Path(self.tmp.name)
+
+    def record(self, state="RESULT", receipt=True):
+        row = {"run_id": "sb-fixture", "agent_id": "fixture", "state": state,
+               "instruction": "private-task-text", "cause": "private-cause-text"}
+        if receipt:
+            row["receipt"] = {"source": "cli_relevo", "op_id": "sb-fixture", "seq": 3,
+                              "ts": "2026-11-29T00:00:00Z", "sha256": "a" * 64,
+                              "text": "private-console-text"}
+        path = S._runs(self.home, create=True) / "sb-fixture.json"
+        S._write_run(path, row, exclusive=True)
+        return path
+
+    def test_missing_ledger_is_no_data_without_creation(self):
+        out = self.read(self.home)["superbot"]
+        self.assertEqual(out["cause"], "run_ledger_missing")
+        self.assertFalse((self.home / "superbot").exists())
+
+    def test_result_projects_reference_not_task_success_or_console_text(self):
+        path = self.record()
+        before = path.read_bytes()
+        out = self.read(self.home)["superbot"]
+        row = out["runs"][0]
+        self.assertEqual((out["state"], row["state"], row["recorded_state"]),
+                         ("DECLARADO", "DECLARADO", "RESULT"))
+        self.assertEqual(row["receipt_ref"]["sha256"], "a" * 64)
+        self.assertIn("task success not verified", row["sentence"])
+        self.assertNotIn("private-", json.dumps(out))
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_result_without_receipt_is_not_projected_as_success(self):
+        self.record(receipt=False)
+        out = self.read(self.home)["superbot"]
+        self.assertEqual((out["state"], out["cause"], out["runs"]),
+                         ("NO_DATA", "run_receipt_reference_missing", []))
+
+    def test_unknown_stays_unknown_without_dispatch_or_resolution(self):
+        self.record(state="OUTCOME_UNKNOWN", receipt=False)
+        with mock.patch.object(S, "dispatch") as dispatch, mock.patch.object(S, "status") as status:
+            row = self.read(self.home)["superbot"]["runs"][0]
+        dispatch.assert_not_called()
+        status.assert_not_called()
+        self.assertEqual(row["recorded_state"], "OUTCOME_UNKNOWN")
+
+    def test_expired_relay_receipt_without_timestamp_preserves_unknown(self):
+        path = self.record(state="OUTCOME_UNKNOWN")
+        row = json.loads(path.read_text())
+        del row["receipt"]["ts"]
+        S._write_run(path, row)
+        out = self.read(self.home)["superbot"]
+        self.assertEqual(out["state"], "DECLARADO")
+        projected = out["runs"][0]
+        self.assertEqual(projected["recorded_state"], "OUTCOME_UNKNOWN")
+        self.assertIsNone(projected["receipt_ref"]["ts"])
+        self.assertEqual(projected["receipt_ref"]["seq"], 3)
+        row["state"] = "RESULT"
+        S._write_run(path, row)
+        self.assertEqual(self.read(self.home)["superbot"]["cause"],
+                         "run_receipt_reference_invalid")
+
+    def test_shared_source_reference_tracks_recorded_run_revision(self):
+        missing = self.read(self.home)["shared_source_ref"]
+        path = self.record(state="RUNNING", receipt=False)
+        running = self.read(self.home)["shared_source_ref"]
+        self.assertNotEqual(missing, running)
+        self.assertEqual(running, self.read(self.home)["shared_source_ref"])
+        row = json.loads(path.read_text())
+        row["state"] = "OUTCOME_UNKNOWN"
+        S._write_run(path, row)
+        unknown = self.read(self.home)["shared_source_ref"]
+        self.assertNotEqual(running, unknown)
+        row["instruction"] = "different private task text"
+        S._write_run(path, row)
+        self.assertEqual(unknown, self.read(self.home)["shared_source_ref"])
+
+    def test_malformed_recent_run_cannot_disappear_from_projection(self):
+        self.record()
+        bad = S._runs(self.home) / "sb-zbroken.json"
+        bad.write_text("{")
+        bad.chmod(0o600)
+        out = self.read(self.home)["superbot"]
+        self.assertEqual((out["state"], out["cause"], out["runs"]),
+                         ("NO_DATA", "run_projection_incomplete", []))
+
+    def test_filename_and_record_id_must_match(self):
+        path = self.record()
+        row = json.loads(path.read_text())
+        row["run_id"] = "sb-other"
+        row["receipt"]["op_id"] = "sb-other"
+        S._write_run(path, row)
+        out = self.read(self.home)["superbot"]
+        self.assertEqual((out["state"], out["cause"], out["runs"]),
+                         ("NO_DATA", "run_projection_incomplete", []))
+
+    def test_nonprivate_and_linked_ledger_entries_are_refused(self):
+        path = self.record()
+        path.chmod(0o644)
+        self.assertEqual(self.read(self.home)["superbot"]["cause"], "run_ledger_entry_invalid")
+        path.unlink()
+        path.symlink_to(self.home / "missing")
+        self.assertEqual(self.read(self.home)["superbot"]["cause"], "run_ledger_entry_invalid")
 
 
 if __name__ == "__main__":

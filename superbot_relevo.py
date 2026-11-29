@@ -322,7 +322,8 @@ def status(home: Path, run_id: str, relay=None) -> dict:
     elif "blocked" in kinds or "expired" in kinds:
         e = kinds.get("blocked") or kinds["expired"]
         run.update(state="OUTCOME_UNKNOWN", cause="relay_" + e["kind"],
-                   receipt={"source": "cli_relevo", "op_id": run_id, "seq": e["seq"], "sha256": e["sha256"]})
+                   receipt={"source": "cli_relevo", "op_id": run_id, "seq": e["seq"],
+                            "ts": e["ts"], "sha256": e["sha256"]})
     elif "ack" in kinds:
         run["state"] = "RUNNING"
     _write_run(_runs(home) / (run_id + ".json"), run)

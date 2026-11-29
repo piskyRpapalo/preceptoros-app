@@ -172,7 +172,7 @@ def _bench(obj):
     return runs, None if runs else "no_valid_bench_receipt", obj.get("observed_at")
 
 
-def _shared_source_ref(agents, reports, receipts, bench, agent_cause, receipts_cause, bench_cause):
+def _shared_source_ref(agents, reports, receipts, bench, agent_cause, receipts_cause, bench_cause, superbot):
     """Stable identity of the projected source RECEIPTS, not an auth signature.
 
     Ignore read-time clocks and transient STALE labels. Two owner clients can
@@ -187,9 +187,94 @@ def _shared_source_ref(agents, reports, receipts, bench, agent_cause, receipts_c
         "commands": [r.get("receipt_sha256") for r in receipts],
         "benchmarks": [(r.get("fingerprint"), r.get("receipt")) for r in bench],
         "absence": [agent_cause, receipts_cause, bench_cause],
+        "superbot": {"state": superbot["state"], "cause": superbot["cause"],
+                     "runs": [(r["run_id"], r["recorded_state"], r["receipt_ref"])
+                              for r in superbot["runs"]]},
     }
     raw = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
+
+
+def _superbot_runs(root):
+    """Project the existing local run ledger, not relay liveness or task success."""
+    import os
+    import stat
+    import superbot_relevo as S
+
+    def unavailable(cause):
+        return {"state": "NO_DATA", "cause": cause, "runs": [],
+                "source": "superbot_run_ledger"}
+
+    directory = Path(root) / "superbot" / "runs"
+    try:
+        if _symlink_in_path(directory):
+            return unavailable("symlink_forbidden")
+        for folder in (directory.parent, directory):
+            mode = folder.lstat()
+            if (not stat.S_ISDIR(mode.st_mode) or mode.st_uid != os.geteuid()
+                    or mode.st_mode & 0o077):
+                return unavailable("run_ledger_not_private")
+        # Bound the existing reader before calling it; never read a linked,
+        # nonprivate or oversized run. This is not a concurrent openat fence.
+        expected = []
+        with os.scandir(directory) as entries:
+            for n, entry in enumerate(entries, 1):
+                if n > 128:
+                    return unavailable("run_ledger_budget_exceeded")
+                if not entry.name.startswith("sb-") or not entry.name.endswith(".json"):
+                    continue
+                run_id = entry.name[:-5]
+                if not S.RUN_ID.fullmatch(run_id):
+                    return unavailable("run_ledger_entry_invalid")
+                expected.append(run_id)
+                info = entry.stat(follow_symlinks=False)
+                if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                        or info.st_mode & 0o077 or info.st_nlink != 1
+                        or not 0 < info.st_size <= 65536):
+                    return unavailable("run_ledger_entry_invalid")
+        raw = S.notebook(Path(root))
+        if (raw.get("schema") != "preceptoros.superbot-runs/1"
+                or not isinstance(raw.get("runs"), list) or len(raw["runs"]) > 20):
+            return unavailable("run_projection_invalid")
+        # The existing reader may omit malformed JSON; a partial ledger must
+        # not be reported as a complete recent projection.
+        if [r.get("run_id") for r in raw["runs"]] != sorted(expected)[-20:]:
+            return unavailable("run_projection_incomplete")
+        rows = []
+        seen = set()
+        for row in raw["runs"]:
+            run_id, state = row.get("run_id"), row.get("state")
+            if (not isinstance(run_id, str) or not S.RUN_ID.fullmatch(run_id)
+                    or run_id in seen or state not in {"AUTHORIZED", "DISPATCHED", "RUNNING",
+                        "RESULT", "FAILED", "REJECTED", "OUTCOME_UNKNOWN"}):
+                return unavailable("run_projection_invalid")
+            seen.add(run_id)
+            receipt = row.get("receipt")
+            ref = None
+            if receipt is not None:
+                if (not isinstance(receipt, dict) or receipt.get("source") != "cli_relevo"
+                        or receipt.get("op_id") != run_id or type(receipt.get("seq")) is not int
+                        or receipt["seq"] <= 0
+                        or (_utc(receipt.get("ts")) is None and not
+                            (state == "OUTCOME_UNKNOWN" and "ts" not in receipt))
+                        or not isinstance(receipt.get("sha256"), str)
+                        or not _SHA.fullmatch(receipt["sha256"])):
+                    return unavailable("run_receipt_reference_invalid")
+                ref = {k: receipt[k] for k in ("source", "op_id", "seq", "sha256")}
+                ref["ts"] = receipt.get("ts")
+            if state == "RESULT" and ref is None:
+                return unavailable("run_receipt_reference_missing")
+            rows.append({"run_id": run_id, "recorded_state": state, "receipt_ref": ref,
+                         "state": "DECLARADO", "cause": "execution_not_independently_verified",
+                         "sentence": "Superbot run %s: recorded %s; task success not verified." % (run_id, state)})
+    except FileNotFoundError:
+        return unavailable("run_ledger_missing")
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
+        return unavailable("run_ledger_unreadable")
+    if not rows:
+        return unavailable("no_recorded_runs")
+    return {"state": "DECLARADO", "cause": "local_run_ledger_not_live",
+            "runs": rows, "source": "superbot_run_ledger"}
 
 
 def read(root, now=None):
@@ -209,11 +294,13 @@ def read(root, now=None):
     receipts, receipts_cause = _receipts(receipts_obj, now) if receipts_obj is not None else ([], receipts_error)
     bench_obj, bench_error = _load(directory, "bench")
     bench, bench_cause, bench_at = _bench(bench_obj) if bench_obj is not None else ([], bench_error, None)
+    superbot = _superbot_runs(root)
     return {"schema": "preceptoros.notebook-readonly/0",
             "observed_at": now.isoformat().replace("+00:00", "Z"),
             "agents": agents, "agents_status": "DECLARADO" if agents_obj is not None and agent_cause is None else "NO_DATA",
             "agents_cause": agent_cause, "reports": reports,
             "receipts": receipts, "receipts_cause": receipts_cause,
+            "superbot": superbot,
             "bench": bench, "bench_cause": bench_cause, "bench_observed_at": bench_at,
             "shared_source_ref": _shared_source_ref(agents, reports, receipts, bench,
-                                                    agent_cause, receipts_cause, bench_cause)}
+                                                    agent_cause, receipts_cause, bench_cause, superbot)}

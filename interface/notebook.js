@@ -37,6 +37,49 @@
     return /^es(?:-|$)/.test(typeof document !== "undefined" ? document.documentElement.lang : "es") ? translations.es : translations.en;
   }
   function clean(v, limit) { return typeof v === "string" && v.length <= limit ? v : ""; }
+  function projectSuperbot(raw) {
+    const unavailable = cause => ({ state: "NO_DATA", cause, runs: [],
+      sentence: "Superbot: NO_DATA (" + cause + ").", acho: "empty" });
+    const absent = ["run_ledger_missing", "run_ledger_not_private", "run_ledger_budget_exceeded",
+      "run_ledger_entry_invalid", "run_projection_invalid", "run_projection_incomplete",
+      "run_receipt_reference_invalid", "run_receipt_reference_missing",
+      "run_ledger_unreadable", "no_recorded_runs", "symlink_forbidden"];
+    if (!raw || raw.source !== "superbot_run_ledger" || !Array.isArray(raw.runs))
+      return unavailable("superbot_projection_missing");
+    if (raw.state === "NO_DATA" && raw.runs.length === 0)
+      return unavailable(absent.includes(raw.cause) ? raw.cause : "run_projection_invalid");
+    if (raw.state !== "DECLARADO" || raw.cause !== "local_run_ledger_not_live" ||
+        !raw.runs.length || raw.runs.length > 20) return unavailable("run_projection_invalid");
+    const seen = new Set(), runs = [];
+    for (const row of raw.runs) {
+      const id = row && row.run_id, recorded = row && row.recorded_state;
+      if (typeof id !== "string" || !/^sb-[a-z0-9][a-z0-9-]{2,60}$/.test(id) ||
+          seen.has(id) || !["AUTHORIZED", "DISPATCHED", "RUNNING", "RESULT", "FAILED",
+            "REJECTED", "OUTCOME_UNKNOWN"].includes(recorded) ||
+          row.state !== "DECLARADO" || row.cause !== "execution_not_independently_verified")
+        return unavailable("run_projection_invalid");
+      seen.add(id);
+      const sentence = "Superbot run " + id + ": recorded " + recorded + "; task success not verified.";
+      if (row.sentence !== sentence) return unavailable("run_projection_invalid");
+      const r = row.receipt_ref;
+      let receipt = null;
+      if (r !== null) {
+        if (!r || r.source !== "cli_relevo" || r.op_id !== id ||
+            !Number.isSafeInteger(r.seq) || r.seq <= 0 || typeof r.sha256 !== "string" ||
+            !/^[0-9a-f]{64}$/.test(r.sha256) ||
+            !(r.ts === null ? recorded === "OUTCOME_UNKNOWN" :
+              typeof r.ts === "string" && r.ts.length <= 40 &&
+              /(?:Z|[+-]\d{2}:\d{2})$/.test(r.ts) && Number.isFinite(Date.parse(r.ts))))
+          return unavailable("run_receipt_reference_invalid");
+        receipt = { source: r.source, op_id: id, seq: r.seq, sha256: r.sha256, ts: r.ts };
+      }
+      if (recorded === "RESULT" && !receipt) return unavailable("run_receipt_reference_missing");
+      runs.push({ id, recorded, state: "DECLARADO", cause: row.cause, sentence, receipt,
+        acho: recorded === "OUTCOME_UNKNOWN" ? "uncertain" : "proposed" });
+    }
+    return { state: "DECLARADO", cause: raw.cause, runs,
+      sentence: "Superbot: " + runs.length + " recorded runs; live execution not verified.", acho: "proposed" };
+  }
   function projectNotebook(raw) {
     if (!raw || raw.schema !== "preceptoros.notebook-readonly/0" ||
         !Array.isArray(raw.agents) || !Array.isArray(raw.reports)) return null;
@@ -55,6 +98,7 @@
         summary: clean(r.summary, 420), stamp: clean(r.measured_at, 40),
         receipt: clean(r.receipt_sha256, 64)
       })),
+      superbot: projectSuperbot(raw.superbot),
       receiptsCause: clean(raw.receipts_cause, 72),
       receipts: (Array.isArray(raw.receipts) ? raw.receipts : []).filter(r => r && typeof r === "object").slice(-20).map(r => ({
         tool: clean(r.tool, 24), result: ["ok", "refused"].includes(r.result) ? r.result : "failed",
@@ -199,6 +243,24 @@
             r.bytes === null ? "NO_DATA" : r.bytes + " B", r.status, r.receipt.slice(0, 12)].join(" · "))));
         xList.append(c);
       } else xList.append(card(t.receipts, "NO_DATA", notes ? notes.receiptsCause || "no_valid_receipt" : "notebook_endpoint_unavailable"));
+      const sb = notes ? notes.superbot : projectSuperbot(null);
+      const summary = card("Superbot", sb.state, sb.sentence);
+      summary.dataset.state = sb.state; summary.dataset.cause = sb.cause; summary.dataset.acho = sb.acho;
+      xList.append(summary);
+      sb.runs.forEach(row => {
+        const c = card(row.id, row.state, row.sentence);
+        c.dataset.state = row.state; c.dataset.recordedState = row.recorded;
+        c.dataset.cause = row.cause; c.dataset.acho = row.acho;
+        const more = elem("details", "notebook-more");
+        more.append(elem("summary", "", "Receipt and references"));
+        field(more, "Cause", row.cause);
+        if (row.receipt) {
+          field(more, "Receipt", row.receipt.sha256);
+          field(more, "Sequence", String(row.receipt.seq));
+          field(more, "Time", row.receipt.ts || "NO_DATA(receipt_timestamp_missing)");
+        } else field(more, "Receipt", "NO_DATA(receipt_missing)");
+        c.append(more); xList.append(c);
+      });
     }
     await loadSharedRack(rawNotes);
     await loadTurns("notebook-turns", "notebook-turns-status", 12);
