@@ -32,7 +32,7 @@ Propose-only; FIRMA over the exact head at merge. No build, no assets, no networ
 - [ ] A1-a: accent picker paints from `skins.json`-measured values only (checked above, with files).
 - [ ] A1-b: choice persists in `localStorage` and survives reload; no accounts, no server write.
 - [ ] A1-c: without JavaScript the sheet serves `cian` by default (`--acento` fallback chain).
-- [ ] A1-d: `python3 -m unittest test_pwa` green, naming audit green (`bin/auditar_nombres_publicos.py`).
+- [ ] A1-d: `python3 -m unittest test_pwa` green, naming audit green (`bin/audit_public_names.py`).
 - [ ] A1-e: FPS / first-paint / TalkBack on the reference device: NO_DATA with cause (jail cannot measure a device; Sovereign's round pending).
 
 ## Log
