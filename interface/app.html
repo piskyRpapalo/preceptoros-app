@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icono-512.png?v=2">
 <link rel="apple-touch-icon" sizes="192x192" href="/assets/icono-192.png?v=2">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/app.css?v=66">
+<link rel="stylesheet" href="/app.css?v=68">
 <link rel="stylesheet" href="/hitl.css?v=5">
 </head>
 <body>
@@ -197,8 +197,21 @@
       <details id="plan-leido" hidden><summary data-i18n="plan_read_back_title" data-acho-control="control-the-stored-text">The stored text</summary><pre id="plan-leido-texto" class="plan-leido"></pre></details>
     </details>
     </div>
-    <details class="grupo" id="notebook-rack-lab-group">
-      <summary data-acho-control="control-shared-rack-lab-results-read-only-benchmark-receipts-and-harness-"><h3 id="notebook-rack-lab-title">Shared Rack LAB · Results</h3><span class="fold-teaser">Read-only benchmark receipts and harness status</span></summary>
+    <fieldset class="data-filter" aria-label="Filter Operations Data"><legend class="sr">Filter Operations Data</legend>
+      <label class="data-filter-chip" data-ui-icon="all"><input type="radio" name="ops-view" value="all" checked><span>All</span></label>
+      <label class="data-filter-chip" data-ui-icon="github"><input type="radio" name="ops-view" value="github"><span>GitHub</span></label>
+      <label class="data-filter-chip" data-ui-icon="documents"><input type="radio" name="ops-view" value="documents"><span>Documents</span></label>
+      <label class="data-filter-chip" data-ui-icon="plans"><input type="radio" name="ops-view" value="plans"><span>Plans</span></label>
+      <label class="data-filter-chip" data-ui-icon="evidence"><input type="radio" name="ops-view" value="evidence"><span>Evidence</span></label>
+      <label class="data-filter-chip" data-ui-icon="memory"><input type="radio" name="ops-view" value="memory"><span>Memory</span></label>
+    </fieldset>
+    <div class="data-row-head" aria-hidden="true"><span>Item</span><span>Description</span></div>
+    <details class="grupo" data-ui-category="github documents" data-ui-icon="github">
+      <summary data-acho-control="control-studies-and-proposals-proposals-and-external-study-references"><h3 id="tx-06">GitHub · Repositories</h3><span class="fold-teaser">Repositories and source documents</span></summary>
+      <ul class="turnos"><li id="tx-28">NO_DATA: GitHub contents have not been read by this panel. Open the source repositories directly.</li><li><a href="https://github.com/piskyRpapalo/preceptoros-app" target="_blank" rel="noopener noreferrer">APP · documents and contracts</a></li><li><a href="https://github.com/piskyRpapalo/lab" target="_blank" rel="noopener noreferrer">LAB · benchmarks and evidence</a></li><li><a href="https://github.com/piskyRpapalo/preceptoros-swarm" target="_blank" rel="noopener noreferrer">SWARM · plans and methodology</a></li></ul>
+    </details>
+    <details class="grupo" data-ui-category="evidence" data-ui-icon="bench" id="notebook-rack-lab-group">
+      <summary data-acho-control="control-shared-rack-lab-results-read-only-benchmark-receipts-and-harness-"><h3 id="notebook-rack-lab-title">Benchmarks · Rack LAB</h3><span class="fold-teaser">Read-only benchmark receipts and harness status</span></summary>
       <p class="pie" role="note">These results come from the same rack LAB sources as the Lab panel. They are not copied into browser Documents or stored in localStorage. The offline Android APK cannot read this rack source until its owner-authorized bridge exists.</p>
       <p class="pie" id="notebook-rack-status" role="status" aria-live="polite" data-state="NO_DATA" data-cause="not_read" data-acho="silent">NO_DATA: rack LAB has not been read.</p>
       <p class="pie" id="notebook-rack-processes" role="status" aria-live="polite" data-state="NO_DATA" data-cause="live_process_binding_missing" data-acho="silent">NO_DATA: active process-to-task witness unavailable.</p>
@@ -206,7 +219,32 @@
       <p class="pie" id="notebook-rack-results-status" role="status" aria-live="polite">NO_DATA: rack benchmark receipts not read.</p>
       <div id="notebook-rack-results" class="notebook-grid"></div>
     </details>
-    <details class="grupo" id="notebook-memory-group">
+    <details class="grupo" data-ui-category="github documents" data-ui-icon="documents">
+      <summary><h3>Contracts</h3><span class="fold-teaser">Interface and operating contracts</span></summary>
+      <p class="pie" role="status" data-state="NO_DATA" data-cause="repository_content_not_read">NO_DATA: repository content is not read by this panel. Open the source directly.</p>
+      <ul class="turnos"><li><a href="https://github.com/piskyRpapalo/preceptoros-app" target="_blank" rel="noopener noreferrer">APP · repository</a></li><li><a href="https://github.com/piskyRpapalo/preceptoros-swarm" target="_blank" rel="noopener noreferrer">SWARM · methodology</a></li></ul>
+    </details>
+    <details class="grupo" data-ui-category="github documents" data-ui-icon="research">
+      <summary><h3>Research</h3><span class="fold-teaser">Studies and technical proposals</span></summary>
+      <p class="pie" role="status" data-state="NO_DATA" data-cause="repository_content_not_read">NO_DATA: repository content is not read by this panel. Open the source directly.</p>
+      <ul class="turnos"><li><a href="https://github.com/piskyRpapalo/study" target="_blank" rel="noopener noreferrer">Study · source</a></li></ul>
+    </details>
+    <details class="grupo" data-ui-category="github documents" data-ui-icon="atlas">
+      <summary><h3>Maps &amp; Atlas</h3><span class="fold-teaser">Architecture and roadmap references</span></summary>
+      <p class="pie" role="status" data-state="NO_DATA" data-cause="repository_content_not_read">NO_DATA: repository content is not read by this panel. Open the source directly.</p>
+      <ul class="turnos"><li><a href="https://github.com/piskyRpapalo/roadmap" target="_blank" rel="noopener noreferrer">Roadmap · source</a></li><li><a href="https://github.com/piskyRpapalo/preceptoros-web" target="_blank" rel="noopener noreferrer">WEB · source</a></li></ul>
+    </details>
+    <details class="grupo" data-ui-category="github documents" data-ui-icon="babel">
+      <summary><h3>Babel · Vocabulary</h3><span class="fold-teaser">Terms and vocabulary registry</span></summary>
+      <p class="pie" role="status" data-state="NO_DATA" data-cause="repository_content_not_read">NO_DATA: repository content is not read by this panel. Open the source directly.</p>
+      <ul class="turnos"><li><a href="https://github.com/piskyRpapalo/babel" target="_blank" rel="noopener noreferrer">Babel · source</a></li></ul>
+    </details>
+    <details class="grupo" data-ui-category="github evidence" data-ui-icon="governance">
+      <summary><h3>Governance</h3><span class="fold-teaser">Methodology and decisions</span></summary>
+      <p class="pie" role="status" data-state="NO_DATA" data-cause="repository_content_not_read">NO_DATA: repository content is not read by this panel. Open the source directly.</p>
+      <ul class="turnos"><li><a href="https://github.com/piskyRpapalo/preceptoros-swarm" target="_blank" rel="noopener noreferrer">SWARM · source</a></li><li><a href="https://github.com/piskyRpapalo/roadmap" target="_blank" rel="noopener noreferrer">Roadmap · source</a></li></ul>
+    </details>
+    <details class="grupo" data-ui-category="memory" data-ui-icon="memory" id="notebook-memory-group">
       <summary data-acho-control="control-memory-compass-consent-and-private-memories"><h3 id="notebook-memory-title">Memory</h3><span class="fold-teaser">Compass, consent and private memories</span></summary>
       <p class="pie">Your private memory, consent, redaction and compass. Nothing is saved without consent.</p>
     <section class="mando-decide" id="mando-decide" aria-labelledby="mando-decide-titulo">
@@ -323,43 +361,41 @@
       </div>
     </div>
     </details>
-    <details class="grupo">
-      <summary data-acho-control="control-requests-and-answers-requests-responses-and-source-evidence"><h3 id="notebook-turns-title">Requests and answers</h3><span class="fold-teaser">Requests, responses and source evidence</span></summary>
-      <p class="pie" id="notebook-turns-status" role="status" aria-live="polite">NO_DATA: the requests have not been read yet.</p>
-      <div id="notebook-turns" class="notebook-grid"></div>
-    </details>
-    <details class="grupo">
+
+    <details class="grupo" data-ui-category="plans evidence" data-ui-icon="plans">
       <summary data-acho-control="control-delegated-tasks-delegations-and-their-recorded-outcomes"><h3 id="notebook-tasks-title">Delegated tasks</h3><span class="fold-teaser">Delegations and their recorded outcomes</span></summary>
       <p class="pie" id="notebook-tasks-status" role="status" aria-live="polite">NO_DATA: the tasks have not been read yet.</p>
       <div id="notebook-tasks" class="notebook-grid"></div>
     </details>
-    <details class="grupo">
+    <details class="grupo" data-ui-category="plans" data-ui-icon="plans">
       <summary data-acho-control="control-plans-and-their-tasks-saved-plans-and-linked-tasks"><h3 id="notebook-plans-title" data-i18n="plan_notebook_title">Plans and their tasks</h3><span class="fold-teaser">Saved plans and linked tasks</span></summary>
       <p class="pie" id="notebook-plans-status" role="status" aria-live="polite">NO_DATA: not read yet.</p>
       <div id="notebook-plans" class="notebook-grid"></div>
     </details>
-    <details class="grupo">
+    <details class="grupo" data-ui-category="plans evidence" data-ui-icon="agents">
       <summary data-acho-control="control-agents-observed-agents-observed-not-assumed-active"><h3 id="notebook-agents-title">Agents observed</h3><span class="fold-teaser">Agents observed, not assumed active</span></summary>
       <div id="notebook-agents" class="notebook-grid"></div>
     </details>
-    <details class="grupo">
+
+    <details class="grupo" data-ui-category="evidence" data-ui-icon="receipts">
+      <summary data-acho-control="control-command-receipts-operational-receipts-from-command"><h3 id="tx-05">Receipts</h3><span class="fold-teaser">Operational evidence and history</span></summary>
+      <div id="notebook-receipts" class="notebook-grid"><p class="pie" id="tx-27">NO_DATA: the Notebook has not been read yet.</p></div>
+    <details class="grupo data-nested-disclosure">
       <summary data-acho-control="control-reviews-wbr-mbr-weekly-and-monthly-review-receipts"><h3 id="notebook-reports-title">Reviews · WBR / MBR</h3><span class="fold-teaser">Weekly and monthly review receipts</span></summary>
       <div id="notebook-reports" class="notebook-grid"></div>
     </details>
-    <details class="grupo">
-      <summary data-acho-control="control-command-receipts-operational-receipts-from-command"><h3 id="tx-05">Command receipts</h3><span class="fold-teaser">Operational receipts from Command</span></summary>
-      <div id="notebook-receipts" class="notebook-grid"><p class="pie" id="tx-27">NO_DATA: the Notebook has not been read yet.</p></div>
+    <details class="grupo data-nested-disclosure">
+      <summary data-acho-control="control-requests-and-answers-requests-responses-and-source-evidence"><h3 id="notebook-turns-title">Requests and answers</h3><span class="fold-teaser">Requests, responses and source evidence</span></summary>
+      <p class="pie" id="notebook-turns-status" role="status" aria-live="polite">NO_DATA: the requests have not been read yet.</p>
+      <div id="notebook-turns" class="notebook-grid"></div>
     </details>
-    <details class="grupo">
-      <summary data-acho-control="control-studies-and-proposals-proposals-and-external-study-references"><h3 id="tx-06">GitHub · Research</h3><span class="fold-teaser">Studies, proposals and source references</span></summary>
-      <ul class="turnos"><li id="tx-28">NO_DATA: GitHub contents have not been read by this panel. Open the source repositories directly.</li><li><a href="https://github.com/piskyRpapalo/preceptoros-app" target="_blank" rel="noopener noreferrer">APP · documents and contracts</a></li><li><a href="https://github.com/piskyRpapalo/lab" target="_blank" rel="noopener noreferrer">LAB · benchmarks and evidence</a></li><li><a href="https://github.com/piskyRpapalo/preceptoros-swarm" target="_blank" rel="noopener noreferrer">SWARM · plans and methodology</a></li></ul>
     </details>
   </section>
 
   <section class="panel" id="panel-lab" role="tabpanel" aria-labelledby="tab-lab" tabindex="0" aria-label="Lab" hidden>
     <header class="panel-cabecera sr"><h2 data-i18n="tab_lab" id="h-lab">Lab</h2></header>
     <div class="panel-actions" id="lab-actions" role="group" aria-label="Lab actions">
-      <button type="button" id="lab-bench-toggle" aria-expanded="false" aria-controls="lab-bench-group">Benchmarks</button>
+      <button type="button" id="lab-bench-toggle" hidden aria-expanded="false" aria-controls="lab-bench-group">Benchmarks</button>
       <button type="button" class="refrescar" data-refrescar="lab" aria-label="Refresh the Lab" title="Refresh the Lab" data-acho-control="control-refresh-the-lab">Refresh</button>
     </div>
     <p class="pie sr" id="lab-first-experiment-help">
@@ -368,41 +404,56 @@
     </p>
     <button id="lab-first-experiment" type="button" class="probar"
             aria-describedby="lab-first-experiment-help">Write experiment plan</button>
-    <details class="grupo">
-      <summary data-acho-control="control-runs-from-plans-results-of-work-started-from-plans"><h3 id="lab-runs-title" data-i18n="plan_lab_title">Runs from plans</h3><span class="fold-teaser">Results of work started from plans</span></summary>
+    <fieldset class="data-filter" aria-label="Filter Lab inventory"><legend class="sr">Filter Lab inventory</legend>
+      <label class="data-filter-chip" data-ui-icon="all"><input type="radio" name="lab-view" value="all" checked><span>All</span></label>
+      <label class="data-filter-chip" data-ui-icon="runs"><input type="radio" name="lab-view" value="runs"><span>Runs</span></label>
+      <label class="data-filter-chip" data-ui-icon="agents"><input type="radio" name="lab-view" value="agents"><span>Agents</span></label>
+      <label class="data-filter-chip" data-ui-icon="plans"><input type="radio" name="lab-view" value="plans"><span>Plans</span></label>
+      <label class="data-filter-chip" data-ui-icon="loops"><input type="radio" name="lab-view" value="loops"><span>Loops</span></label>
+      <label class="data-filter-chip" data-ui-icon="swarm"><input type="radio" name="lab-view" value="swarm"><span>Swarm</span></label>
+      <label class="data-filter-chip" data-ui-icon="models"><input type="radio" name="lab-view" value="models"><span>Models</span></label>
+    </fieldset>
+    <div class="data-row-head" aria-hidden="true"><span>Name</span><span>Status</span><span>Updated</span></div>
+    <details class="grupo" data-ui-category="swarm" data-ui-icon="swarm">
+      <summary><h3>SWARM</h3><span class="fold-teaser">Plans and execution evidence</span><span class="data-row-status" title="Open for source evidence">Unverified</span><span class="data-row-updated" aria-label="Aggregate update time not reported">—</span></summary>
+      <p class="pie" role="status" data-state="NO_DATA" data-cause="active_swarm_witness_unavailable">NO_DATA: Active SWARM execution is not verified by this panel. The repository is a reference, not a live inventory.</p>
+      <ul class="turnos"><li><a href="https://github.com/piskyRpapalo/preceptoros-swarm" target="_blank" rel="noopener noreferrer">SWARM · source</a></li></ul>
+    </details>
+    <details class="grupo" data-ui-category="runs plans" data-ui-icon="runs">
+      <summary data-acho-control="control-runs-from-plans-results-of-work-started-from-plans"><h3 id="lab-runs-title" data-i18n="plan_lab_title">Runs from plans</h3><span class="fold-teaser">Results of work started from plans</span><span class="data-row-status" title="Open for source evidence">See details</span><span class="data-row-updated" aria-label="Aggregate update time not reported">—</span></summary>
       <p class="pie" id="lab-runs-status" role="status" aria-live="polite">NO_DATA: not read yet.</p>
       <p class="sr" id="lab-turno-pointer">Requests and their answers are kept in the Notebook.</p>
       <div id="lab-runs" class="notebook-grid"></div>
     </details>
-    <details class="grupo" id="lab-bench-group">
-      <summary data-acho-control="control-benchmarks-reproducible-runs-reproducible-tests-and-their-evidenc"><h3 id="lab-bench-title">Benchmarks · reproducible runs</h3><span class="fold-teaser">Reproducible tests and their evidence</span></summary>
+    <details class="grupo" data-ui-category="runs" data-ui-icon="bench" id="lab-bench-group">
+      <summary data-acho-control="control-benchmarks-reproducible-runs-reproducible-tests-and-their-evidenc"><h3 id="lab-bench-title">Benchmarks · reproducible runs</h3><span class="fold-teaser">Reproducible tests and their evidence</span><span class="data-row-status" title="Open for source evidence">See details</span><span class="data-row-updated" aria-label="Aggregate update time not reported">—</span></summary>
       <p class="pie" id="lab-bench-status" role="status" aria-live="polite">NO_DATA: the benchmark runs have not been read yet.</p>
       <div id="lab-bench" class="notebook-grid"></div>
     </details>
-    <details class="grupo">
-      <summary data-acho-control="control-canales-recientes-channels-reported-by-this-device"><h3 data-i18n="lab_canales_titulo">Canales recientes</h3><span class="fold-teaser">Channels reported by this device</span></summary>
+    <details class="grupo" data-ui-category="agents" data-ui-icon="agents">
+      <summary data-acho-control="control-canales-recientes-channels-reported-by-this-device"><h3 data-i18n="lab_canales_titulo">Canales recientes</h3><span class="fold-teaser">Channels reported by this device</span><span class="data-row-status" title="Open for source evidence">See details</span><span class="data-row-updated" aria-label="Aggregate update time not reported">—</span></summary>
       <ul class="turnos" id="lab-canales"></ul>
     </details>
-    <details class="grupo">
-      <summary data-acho-control="control-modelos-locales-local-model-inventory-when-available"><h3 data-i18n="lab_modelos_titulo">Modelos locales</h3><span class="fold-teaser">Local model inventory, when available</span></summary>
+    <details class="grupo" data-ui-category="models" data-ui-icon="models">
+      <summary data-acho-control="control-modelos-locales-local-model-inventory-when-available"><h3 data-i18n="lab_modelos_titulo">Modelos locales</h3><span class="fold-teaser">Local model inventory, when available</span><span class="data-row-status" title="Open for source evidence">See details</span><span class="data-row-updated" aria-label="Aggregate update time not reported">—</span></summary>
       <ul class="turnos" id="lab-modelos"></ul>
     </details>
-    <details class="grupo" id="lab-loops-group">
-      <summary data-acho-control="control-lab-loops-loop-runs-timing-and-measured-outcomes"><h3 id="tx-10">Lab loops</h3><span class="fold-teaser">Loop runs, timing and measured outcomes</span></summary>
+    <details class="grupo" data-ui-category="loops" data-ui-icon="loops" id="lab-loops-group">
+      <summary data-acho-control="control-lab-loops-loop-runs-timing-and-measured-outcomes"><h3 id="tx-10">Lab loops</h3><span class="fold-teaser">Loop runs, timing and measured outcomes</span><span class="data-row-status" title="Open for source evidence">See details</span><span class="data-row-updated" aria-label="Aggregate update time not reported">—</span></summary>
       <p id="tx-11" class="pie">Measured loop runs and their outcomes are read here. Documents stay in Operations Data.</p>
       <p id="lab-loops-status" class="pie" role="status" aria-live="polite" data-state="NO_DATA" data-cause="loop_sensor_not_read">Loop sensor not read yet.</p>
       <div id="lab-loops" class="notebook-grid"></div>
     </details>
-    <details class="grupo" id="lab-connection-diagnostics">
-      <summary data-acho-control="control-connection-details-availability-and-connection-causes"><h3>Connection details</h3><span class="fold-teaser">Availability and connection causes</span></summary>
+    <details class="grupo" data-ui-category="agents models" data-ui-icon="evidence" id="lab-connection-diagnostics">
+      <summary data-acho-control="control-connection-details-availability-and-connection-causes"><h3>Connection details</h3><span class="fold-teaser">Availability and connection causes</span><span class="data-row-status" title="Open for source evidence">See details</span><span class="data-row-updated" aria-label="Aggregate update time not reported">—</span></summary>
       <p class="pie" id="lab-estado" role="status" aria-live="polite" data-i18n="lab_cargando">Checking the local Lab…</p>
       <p id="lab-mini-recovery-state" class="pie" role="status" aria-live="polite" aria-atomic="true"
        data-state="NO_DATA" data-acho="NO_DATA" data-cause="no_previous_recovery">NO_DATA(no_previous_recovery) · No previous MINI project restored.</p>
     <p class="pie" id="lab-rack-estado" role="status" aria-live="polite" hidden></p>
       <a id="lab-rack-enlace" href="#" target="_blank" rel="noopener noreferrer" hidden>Rack Lab</a>
     </details>
-    <details class="grupo" id="lab-boundary-group">
-      <summary data-acho-control="control-boundary-approvals-signatures-and-permissions"><h3>Boundary</h3><span class="fold-teaser">Approvals, signatures and permissions</span></summary>
+    <details class="grupo" data-ui-category="plans" data-ui-icon="governance" id="lab-boundary-group">
+      <summary data-acho-control="control-boundary-approvals-signatures-and-permissions"><h3>Boundary</h3><span class="fold-teaser">Approvals, signatures and permissions</span><span class="data-row-status" title="Open for source evidence">See details</span><span class="data-row-updated" aria-label="Aggregate update time not reported">—</span></summary>
     <header class="panel-cabecera"><h2 data-i18n="tab_frontera" id="h-gobierno">Boundary</h2>
       <button type="button" class="refrescar" data-refrescar="gobierno" aria-label="Refresh the signature list" title="Refresh the signature list" data-acho-control="control-refresh-the-signature-list">↻</button></header>
     <section class="hitl" id="hitl" aria-labelledby="hitl-titulo">
@@ -425,8 +476,8 @@
     </section>
     <p class="pie" id="a2a-politica" role="status" lang="en">NO_DATA: this node has no A2A policy written yet. Boundary is where you will write how other agents may reach it. The redaction filter now lives in Ajustes.</p>
     </details>
-    <details class="grupo" id="lab-harness-group">
-      <summary data-acho-control="control-harness-agents-tools-and-execution-evidence"><h3>Inventory · Harness</h3><span class="fold-teaser">Agents, plans, tools and execution evidence</span></summary>
+    <details class="grupo" data-ui-category="agents plans loops swarm" data-ui-icon="swarm" id="lab-harness-group">
+      <summary data-acho-control="control-harness-agents-tools-and-execution-evidence"><h3>Inventory · Harness</h3><span class="fold-teaser">Agents, plans, tools and execution evidence</span><span class="data-row-status" title="Open for source evidence">See details</span><span class="data-row-updated" aria-label="Aggregate update time not reported">—</span></summary>
     <header class="panel-cabecera"><h2 data-i18n="tab_harness" id="h-harness">Harness</h2>
       <p class="pie" id="harness-frescura" role="status" aria-live="polite" data-i18n="harness_cargando">Reading local cycles…</p>
       <button type="button" class="refrescar" data-refrescar="harness" aria-label="Refresh the loops and the team" title="Refresh the loops and the team" data-acho-control="control-refresh-the-loops-and-the-team">↻</button></header>
