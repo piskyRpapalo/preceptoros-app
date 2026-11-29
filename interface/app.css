@@ -2146,3 +2146,15 @@ html[data-theme="dark"] #panel-settings > details.settings-group[data-ui-categor
   #panel-settings .settings-fieldset label:has(input:checked), #panel-settings .settings-checkbox:has(input:checked),
   #panel-settings #settings-actions .data-filter-chip:has(input:checked) { background:Canvas; color:CanvasText; border-color:Highlight; outline:2px solid Highlight; }
 }
+
+/* ORC02 14 · closed-by-default My node inventory, native disclosures. */
+#panel-ajustes > details.grupo[data-node-filtered="true"] { display:none !important; }
+#panel-ajustes #mynode-actions { gap:var(--joy-gap); }
+#panel-ajustes #mynode-actions > button { white-space:normal; max-width:100%; min-height:var(--joy-target); }
+#panel-ajustes > details.grupo[data-ui-category] > summary { display:grid; grid-template-columns:16px minmax(0,1fr) minmax(0,1fr); }
+#panel-ajustes > details.grupo[data-ui-category] > summary > h3 { position:static; width:auto; height:auto; clip-path:none; overflow:visible; white-space:normal; }
+#panel-ajustes #node-admission-open { min-height:var(--joy-target); border:1px solid var(--ok); background:var(--ok-soft); color:var(--ink); border-radius:var(--joy-radius); }
+#panel-ajustes > details.grupo[data-ui-category] > section.tarjeta { box-shadow:none; border:0; border-radius:0; padding:6px 0; background:transparent; }
+#panel-ajustes > details.grupo[data-ui-category] :is(input:not([type=checkbox]):not([type=radio]),textarea,select) { max-width:100%; box-sizing:border-box; border-radius:var(--joy-radius); }
+#panel-ajustes > details.grupo[data-ui-category] button { min-height:var(--joy-target); border-radius:var(--joy-radius); }
+@media(forced-colors:active) { #panel-ajustes #node-admission-open { background:ButtonFace; color:ButtonText; border-color:Highlight; } }
