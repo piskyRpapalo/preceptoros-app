@@ -71,4 +71,28 @@ assert.equal(staleShared.timers, 0);
 assert.equal(staleShared.harnessCause, "sensor_stale_or_missing");
 assert.equal(staleShared.processState, "NO_DATA");
 
+const run = { run_id: "sb-fixture", recorded_state: "OUTCOME_UNKNOWN", state: "DECLARADO",
+  cause: "execution_not_independently_verified",
+  sentence: "Superbot run sb-fixture: recorded OUTCOME_UNKNOWN; task success not verified.",
+  receipt_ref: { source: "cli_relevo", op_id: "sb-fixture", seq: 18, sha256: receipt, ts: null, text: "private-console" },
+  instruction: "private-task" };
+const ledger = { source: "superbot_run_ledger", state: "DECLARADO", cause: "local_run_ledger_not_live", runs: [run] };
+const sb = value => N.projectNotebook({ ...fixture, superbot: value }).superbot;
+assert.equal(sb(undefined).state, "NO_DATA");
+assert.equal(sb({ ...ledger, state: "NO_DATA", cause: "run_ledger_missing", runs: [] }).cause, "run_ledger_missing");
+const actual = sb(ledger);
+assert.equal(actual.runs[0].recorded, "OUTCOME_UNKNOWN");
+assert.equal(actual.runs[0].sentence, run.sentence);
+assert.equal(actual.runs[0].acho, "uncertain");
+assert.equal(actual.runs[0].receipt.ts, null);
+assert.equal(actual.runs[0].receipt.seq, 18);
+assert(!JSON.stringify(actual).includes("private-"));
+assert.equal(sb({ ...ledger, runs: [run, run] }).state, "NO_DATA");
+assert.equal(sb({ ...ledger, runs: [{ ...run, sentence: "Success!" }] }).state, "NO_DATA");
+assert.equal(sb({ ...ledger, runs: [{ ...run, receipt_ref: { ...run.receipt_ref, op_id: "sb-other" } }] }).state, "NO_DATA");
+const result = { ...run, recorded_state: "RESULT", sentence: "Superbot run sb-fixture: recorded RESULT; task success not verified." };
+assert.equal(sb({ ...ledger, runs: [result] }).state, "NO_DATA");
+assert.equal(sb({ ...ledger, runs: [{ ...result, receipt_ref: null }] }).state, "NO_DATA");
+assert.equal(sb({ ...ledger, runs: [{ ...result, receipt_ref: { ...run.receipt_ref, ts: "2026-11-29T19:14:10Z" } }] }).runs[0].recorded, "RESULT");
+assert.equal(sb({ ...ledger, runs: [{ ...run, state: "LIVE" }] }).state, "NO_DATA");
 console.log("notebook_cases: OK (schema, status, loop freshness, fail-closed)");
