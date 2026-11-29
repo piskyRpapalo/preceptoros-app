@@ -1691,7 +1691,7 @@ class PWA(BaseHTTPRequestHandler):
     def _modelos_charla_persistente(self, key, text, request_id, emit):
         """Owner-gated durable stream: one canonical question, one committed answer.
 
-        Tokens are provisional. Only committed+done acknowledge a ledger event.
+        Tokens are provisional. Only committed+done report a ledger event.
         A lost connection never authorizes re-running an existing request.
         """
         home = _casa.raiz()
@@ -1721,16 +1721,6 @@ class PWA(BaseHTTPRequestHandler):
                     if isinstance(row.get("maquina"), dict)
                     and row["maquina"].get("pregunta_n") == question_n
                     and row.get("voz") in ("hexelion", "hexelion-door", "orquestador")]
-
-        def catalog_digest(base):
-            try:
-                tags = _modelos_rack._get(base + "/api/tags").get("models")
-                matches = [m for m in tags if isinstance(m, dict) and m.get("name") == name]
-                digest = matches[0].get("digest") if len(matches) == 1 else None
-                digest = digest.removeprefix("sha256:") if isinstance(digest, str) else ""
-                return digest if re.fullmatch(r"[a-f0-9]{64}", digest) else None
-            except Exception:
-                return None
 
         def deliver(row, replayed):
             machine, answer = row.get("maquina", {}), row.get("texto")
@@ -1803,7 +1793,7 @@ class PWA(BaseHTTPRequestHandler):
         base, resolved_name = _modelos_rack.resolve(key)
         if base is None or resolved_name != name:
             return fail("stream_model_host_unavailable")
-        digest = catalog_digest(base)
+        digest = _modelos_rack.catalog_digest(base, name)
         if digest is None:
             return fail("stream_model_digest_unavailable")
 
@@ -1847,7 +1837,7 @@ class PWA(BaseHTTPRequestHandler):
             nonlocal bytes_seen, overflow
             if event.get("e") == "done":
                 terminals.append(event)
-                return True  # buffer; it is not a delivery acknowledgement
+                return True  # buffer; terminal delivery has not occurred
             if event.get("e") == "error":
                 return True  # the canonical door records and emits the failure once
             if event.get("e") == "token":
@@ -1872,7 +1862,7 @@ class PWA(BaseHTTPRequestHandler):
         if (len(terminals) != 1 or result.get("model") != name or type(duration) is not int or duration <= 0
                 or not isinstance(answer, str) or not answer.strip() or len(answer) > _canales.TOPE_TEXTO):
             return fail("stream_terminal_unverified")
-        if catalog_digest(base) != digest:
+        if _modelos_rack.catalog_digest(base, name) != digest:
             return fail("stream_model_digest_changed")
         evidence = {"state": "REPORTED", "source": "rack_tags", "sha256": digest,
                     "scope": "catalog_not_loaded_bytes"}
