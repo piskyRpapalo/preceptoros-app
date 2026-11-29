@@ -1754,7 +1754,8 @@ class PWA(BaseHTTPRequestHandler):
                     isinstance(source.get("updated_at"), str) and
                     isinstance(source.get("sha256"), str) and re.fullmatch(r"[a-f0-9]{64}", source["sha256"])
                     for source in sources))
-                if (model != _hexelion_proxy.MODEL or type(duration) not in (int, float) or duration <= 0 or
+                if (not isinstance(model, str) or not _modelos_rack.MODEL_NAME.fullmatch(model)
+                        or type(duration) not in (int, float) or duration <= 0 or
                         not isinstance(answer, str) or not answer.strip() or not valid_sources):
                     turno["n"] = None
                     payload = {"estado": "NO_DATA", "causa": "cached_reply_unverified",
@@ -1773,6 +1774,26 @@ class PWA(BaseHTTPRequestHandler):
                     payload = {"estado": "NO_DATA", "causa": "cached_reply_exceeds_budget",
                                "respuesta": {"estado": "NO_DATA", "causa": "cached_reply_exceeds_budget"}}
                     return reply(503, payload)
+                # Replay recorded provenance, never the current station selection or a fresh probe.
+                historical = machine.get("model_evidence")
+                if not isinstance(historical, dict):
+                    historical = {"state": "NO_DATA", "cause": "cached_model_evidence_unavailable"}
+                elif (historical.get("state") == "REPORTED"
+                      and historical.get("source") == "station_tags"
+                      and isinstance(historical.get("sha256"), str)
+                      and re.fullmatch(r"[a-f0-9]{64}", historical["sha256"])):
+                    historical = dict(historical)
+                elif historical.get("state") == "NO_DATA" and isinstance(historical.get("cause"), str):
+                    historical = dict(historical)
+                else:
+                    historical = {"state": "NO_DATA", "cause": "cached_model_evidence_invalid"}
+                response["respuesta"]["maquina"]["model_evidence"] = historical
+                try:
+                    _estado_compacto.serializar_objeto(response)
+                except (TypeError, ValueError, UnicodeError, OverflowError):
+                    # Keep the original answer and citations; never truncate a digest.
+                    response["respuesta"]["maquina"].pop("model_evidence")
+                    response["causa"] = "cached_model_evidence_exceeds_budget"
                 return reply(200, response)
             if voice == "hexelion" and machine.get("via") in ("mcp_nativo", "lectura_local"):
                 ok, tool, answer = machine.get("ok"), machine.get("herramienta"), message.get("texto")
