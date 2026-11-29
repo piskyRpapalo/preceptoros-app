@@ -149,6 +149,7 @@ def _close(turn, reply):
     elif voice == "hexelion" and m.get("via") == "rack_model_stream":
         model, ms, evidence = m.get("modelo"), _ms(m), m.get("model_evidence")
         if (isinstance(model, str) and model and ms and isinstance(evidence, dict)
+                and set(evidence) == {"state", "source", "sha256", "scope"}
                 and evidence.get("state") == "REPORTED" and evidence.get("source") == "rack_tags"
                 and evidence.get("scope") == "catalog_not_loaded_bytes"
                 and isinstance(evidence.get("sha256"), str) and _SHA256.fullmatch(evidence["sha256"])):
@@ -266,9 +267,12 @@ def turns(messages, now_iso=""):
                 else:
                     turn["duplicate_reply_candidate"] = True
     for t in out:
-        t["next"] = ("Review the model reply before acting; it grants no permission."
-                     if t.get("evidence") == "model catalog digest reported; not loaded-byte attestation"
-                     else NEXT[t["state"]])
+        if t["state"] == "NO_ANSWER" and str(t.get("cause") or "").startswith(("stream_", "engine_")):
+            t["next"] = "No answer was committed. The engine process state is not observed."
+        else:
+            t["next"] = ("Review the model reply before acting; it grants no permission."
+                         if t.get("evidence") == "model catalog digest reported; not loaded-byte attestation"
+                         else NEXT[t["state"]])
         t["reader"] = "%s asked %s. %s %s" % (t["asked_by_name"], t["to_name"], t["sentence"], t["next"])
         clase = acho_class(t)
         t["acho"] = {"class": clase, "motif": AF.motif_for_class(clase), "sound": "off_until_turned_on",
