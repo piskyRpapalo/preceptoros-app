@@ -11,15 +11,15 @@
   const thread = doc && doc.getElementById('hilo');
   if (!controls || !input || !form || !thread || doc.getElementById('hex-avatar-voice')) return;
   const descriptions = Object.freeze({
-    idle: 'Disponible para interacción local',
-    listening: 'Escuchando con permiso explícito',
-    thinking: 'Petición enviada por el formulario Talk existente; respuesta no confirmada',
-    awaiting_authorization: 'Esperando autorización o perfil propietario; no se ha concedido ningún permiso',
-    speaking: 'Síntesis local solicitada; audición física sin testigo',
-    interrupted: 'Interrumpida la captura y la lectura locales; el servidor puede continuar',
-    error: 'La operación no se completó',
-    no_data: 'Capacidad no acreditada en este dispositivo',
-    muted: 'Micrófono y reproducción voluntaria bloqueados'
+    idle: 'Available for local interaction',
+    listening: 'Listening with explicit permission',
+    thinking: 'Request sent through Talk; reply unconfirmed',
+    awaiting_authorization: 'Waiting for authorization or owner profile; no permission granted',
+    speaking: 'Local synthesis requested; physical audio unverified',
+    interrupted: 'Local capture and reading interrupted; server may continue',
+    error: 'Operation did not complete',
+    no_data: 'Capability not verified on this device',
+    muted: 'Microphone and voluntary playback blocked'
   });
   const reasons = new Set([
     'not_started', 'local_stt_unavailable', 'local_stt_pack_missing',
@@ -40,7 +40,7 @@
   const panel = doc.createElement('div');
   panel.id = 'hex-avatar-voice';
   panel.setAttribute('role', 'group');
-  panel.setAttribute('aria-label', 'Hexelion · voz y avatar locales');
+  panel.setAttribute('aria-label', 'Local voice controls');
   panel.style.cssText = 'display:grid;grid-template-columns:44px repeat(4,minmax(44px,1fr));align-items:center;gap:.25rem;max-width:100%';
   // The illustration is an existing, served APP asset (no duplicate avatar artwork).
   const image = doc.createElement('img');
@@ -79,18 +79,33 @@
     el.style.minHeight = '44px'; el.style.minWidth = '44px';
     return el;
   };
-  const listen = button('hex-avatar-listen', 'Hablar y enviar · solo STT local');
-  const read = button('hex-avatar-read', 'Leer mensaje seleccionado o último visible · voz local');
-  const stop = button('hex-avatar-stop', 'Interrumpir voz');
-  const mute = button('hex-avatar-mute', 'Silenciar voz');
+  const listen = button('hex-avatar-listen', 'Speak and send · local speech recognition only');
+  const read = button('hex-avatar-read', 'Read selected or last visible message · local voice');
+  const stop = button('hex-avatar-stop', 'Interrupt local voice');
+  const mute = button('hex-avatar-mute', 'Mute local voice');
   mute.setAttribute('aria-pressed', 'false');
-  listen.textContent = 'Hablar'; read.textContent = 'Leer'; stop.textContent = 'Interrumpir'; mute.textContent = 'Silenciar';
+  const icon = (el, path) => {
+    if (typeof doc.createElementNS !== 'function') { el.textContent = el.getAttribute('aria-label'); return; }
+    const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    const p = doc.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', path); svg.append(p);
+    el.textContent = ''; el.append(svg); el.title = el.getAttribute('aria-label');
+  };
+  icon(listen, 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8');
+  icon(read, 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6');
+  icon(stop, 'M5 5h14v14H5z');
+  const muteIcon = 'M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6';
+  const soundIcon = 'M3 9h4l5-4v14l-5-4H3zM16 8q5 4 0 8M19 5q8 7 0 14';
+  icon(mute, soundIcon);
   const details = doc.createElement('details'); details.id = 'hex-avatar-details';
   const summary = doc.createElement('summary'); summary.id = 'hex-avatar-summary';
   summary.setAttribute('data-acho-control', 'control-voice-evidence');
   details.append(summary, status);
   panel.append(style, image, listen, read, stop, mute, details);
-  controls.appendChild(panel);
+  if (typeof controls.insertBefore === 'function' && typeof controls.querySelector === 'function') controls.insertBefore(panel, controls.querySelector('[data-refrescar="conversacion"]'));
+  else controls.appendChild(panel);
   let epoch = 0, mic = null, muted = false, voice = null, speechRun = 0;
   let lastLocalSTT = Object.freeze({state:'NO_DATA',cause:'not_measured'});
   const state = {
@@ -99,10 +114,10 @@
     authority: 'none', render_effects: 'none'
   };
   function sentence() {
-    return 'Hexelion: ' + descriptions[state.state] + '. Causa: ' + state.cause +
-      '. Fuente: ' + state.source_ref + '. STT: ' +
-      (lastLocalSTT.state === 'MEASURED' ? lastLocalSTT.inference_ms + ' milisegundos locales' : 'NO_DATA') +
-      '. La interfaz no concede permisos.';
+    return 'Hexelion: ' + descriptions[state.state] + '. Cause: ' + state.cause +
+      '. Source: ' + state.source_ref + '. STT: ' +
+      (lastLocalSTT.state === 'MEASURED' ? lastLocalSTT.inference_ms + ' local milliseconds' : 'NO_DATA') +
+      '. The interface grants no permissions.';
   }
   function project(next, cause, source) {
     if (!Object.prototype.hasOwnProperty.call(descriptions, next) || !reasons.has(cause)) {
@@ -115,7 +130,8 @@
     image.dataset.state = state.state; image.dataset.cause = state.cause;
     const line = sentence();
     status.textContent = line; image.setAttribute('aria-label', line);
-    summary.textContent = 'Voz · ' + descriptions[state.state];
+    summary.textContent = 'Voice evidence · ' + descriptions[state.state];
+    summary.setAttribute('aria-label', summary.textContent);
     return Object.freeze(Object.assign({}, state));
   }
   function interrupt(cause) {
@@ -129,8 +145,8 @@
     if (muted) { interrupt('operator_interrupted'); project('muted', 'operator_muted', 'operator_local_only'); }
     else project('idle', 'operator_unmuted', 'operator_local_only');
     mute.setAttribute('aria-pressed', String(muted));
-    mute.textContent = muted ? 'Activar' : 'Silenciar';
-    mute.setAttribute('aria-label', muted ? 'Activar voz' : 'Silenciar voz');
+    mute.setAttribute('aria-label', muted ? 'Unmute local voice' : 'Mute local voice');
+    icon(mute, muted ? muteIcon : soundIcon);
   }
 
   // Browser owns explicit capture. STT remains inside the same loopback APP,

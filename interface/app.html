@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icono-512.png?v=2">
 <link rel="apple-touch-icon" sizes="192x192" href="/assets/icono-192.png?v=2">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/app.css?v=63">
+<link rel="stylesheet" href="/app.css?v=64">
 <link rel="stylesheet" href="/hitl.css?v=5">
 </head>
 <body>
@@ -40,33 +40,17 @@
 
   <!-- hablar -->
   <section class="panel" id="panel-conversacion" role="tabpanel" aria-labelledby="tab-conversacion" tabindex="0" aria-label="Talk">
-        <header class="panel-cabecera superbot-panel-header">
-      <h2 id="h-conversacion" class="sr">Talk</h2>
-      <div class="superbot-heading" role="group" aria-label="Primary orchestrator">
-        <h3 id="superbot-title">Primary orchestrator</h3>
-        <span class="superbot-orchestrator" id="talk-primary-agent" role="status" aria-live="polite" data-state="NO_DATA" data-cause="principal_not_verified" data-acho="NO_DATA">Not verified</span>
-      </div>
-      <details class="superbot-agents" id="superbot-agent-disclosure" data-state="NO_DATA"
-        data-cause="plan_references_unavailable" data-acho="silent">
-        <summary aria-labelledby="superbot-agent-count" data-acho-control="control-agents">
-          <span class="talk-plan-label">Plan references</span>
-          <span id="superbot-agent-status-dot" class="superbot-agent-status-dot" aria-hidden="true"></span>
-          <span id="superbot-agent-names" class="superbot-agent-names" aria-hidden="true">No plan references</span>
-          <span id="superbot-agent-count" class="sr" role="status" aria-live="polite">Agents · plan unavailable</span>
-        </summary>
-        <p class="pie superbot-orchestrator" id="superbot-orchestrator">Primary orchestrator · NO_DATA(selection not verified)</p>
-        <p class="pie" id="superbot-agent-hint">This view shows plan references, not connected agents. Load a plan to inspect references; connectivity and authorization are not checked here.</p>
-        <nav class="superbot-agent-tabs" id="superbot-agent-tabs" role="tablist" aria-label="Agents in this plan"></nav>
-        <div id="superbot-agent-detail" class="superbot-agent-detail" role="region"
-          aria-label="Selected agent functions" hidden></div>
-      </details>
-    </header>
+    <h2 id="h-conversacion" class="sr">Talk</h2>
     <div class="panel-actions" id="talk-actions" role="group" aria-label="Talk actions">
+      <div class="superbot-heading" role="group" aria-label="Primary orchestrator">
+        <h3 id="superbot-title" class="sr">Orchestrator identity</h3>
+        <span class="superbot-orchestrator" id="talk-primary-agent" role="status" aria-live="polite" data-state="NO_DATA" data-cause="principal_not_verified" data-acho="NO_DATA">Orchestrator unverified</span>
+      </div>
       <div class="talk-model-picker" role="group" aria-label="Model selection">
       <button id="modelos-toggle" class="modelos-toggle" type="button"
-              aria-haspopup="dialog" aria-expanded="false" aria-controls="modelos-menu">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-        <span>Choose model</span>
+              aria-haspopup="dialog" aria-expanded="false" aria-controls="modelos-menu" aria-label="Choose model" title="Choose model">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg>
+        <span class="sr">Choose model</span>
       </button>
     <section id="modelos-menu" class="modelos-menu" role="dialog" aria-label="Model selection" tabindex="-1" hidden>
       <h3 class="sr">Choose a model</h3>
@@ -96,8 +80,22 @@
         <div id="owner-model-slots-mount"></div></details>
     </section>
       </div>
-      <button type="button" class="refrescar" data-refrescar="conversacion" aria-label="Refresh Talk" title="Refresh Talk" data-acho-control="control-refresh-talk">Refresh</button>
-      <button type="button" id="mvp-first-run-talk-help" aria-controls="mvp-first-run" aria-expanded="false" data-acho-control="control-talk-help">Help</button>
+      <button type="button" class="refrescar" data-refrescar="conversacion" aria-label="Refresh Talk" title="Refresh Talk" data-acho-control="control-refresh-talk"><span aria-hidden="true" class="compact-icon">↻</span><span class="sr">Refresh</span></button>
+      <button type="button" id="mvp-first-run-talk-help" aria-controls="mvp-first-run" aria-expanded="false" data-acho-control="control-talk-help" aria-label="Help" title="Help"><span aria-hidden="true" class="compact-icon">?</span><span class="sr">Help</span></button>
+      <details class="superbot-agents" id="superbot-agent-disclosure" data-state="NO_DATA"
+        data-cause="plan_references_unavailable" data-acho="silent">
+        <summary aria-labelledby="superbot-agent-count" data-acho-control="control-agents">
+          <span class="talk-plan-label">Plan references</span>
+          <span id="superbot-agent-status-dot" class="superbot-agent-status-dot" aria-hidden="true"></span>
+          <span id="superbot-agent-names" class="superbot-agent-names" aria-hidden="true">No plan references</span>
+          <span id="superbot-agent-count" class="sr" role="status" aria-live="polite">Agents · plan unavailable</span>
+        </summary>
+        <p class="pie superbot-orchestrator" id="superbot-orchestrator">Primary orchestrator · NO_DATA(selection not verified)</p>
+        <p class="pie" id="superbot-agent-hint">This view shows plan references, not connected agents. Load a plan to inspect references; connectivity and authorization are not checked here.</p>
+        <nav class="superbot-agent-tabs" id="superbot-agent-tabs" role="tablist" aria-label="Agents in this plan"></nav>
+        <div id="superbot-agent-detail" class="superbot-agent-detail" role="region"
+          aria-label="Selected agent functions" hidden></div>
+      </details>
     </div>
     <!-- First-use guide belongs to this APP, not the separate Mini Orchestrator. -->
     <section id="mvp-first-run" class="mvp-first-run" hidden role="region"
@@ -132,7 +130,7 @@
       No verified conversation turn yet.
     </p>
     <p class="pie" id="talk-tasks" role="status" aria-live="polite" hidden></p>
-    <p class="talk-empty">No messages in this view yet. Choose a model or use Mini Orchestrator offline.</p>
+    <p class="talk-empty sr">No messages in this view yet. Choose a model or use Mini Orchestrator offline.</p>
     <ol class="hilo" id="hilo" aria-live="polite" aria-label="Conversation history" tabindex="0" aria-description="Use Up, Down, Home and End to select a message. Use the existing voice read button to hear it."></ol>
   </section>
 
@@ -144,7 +142,7 @@
       <button type="button" id="notebook-plan-toggle" aria-expanded="false" aria-controls="plan-escribir">Write a plan</button>
       <button type="button" id="notebook-refresh" class="refrescar" data-refrescar="cuaderno" aria-label="Refresh Operations Data">Refresh</button>
     </div>
-    <p class="pie" id="notebook-subtitle">Documents, plans, requests and operation receipts. Loop measurements live in Lab.</p>
+    <p class="pie sr" id="notebook-subtitle">Documents, plans, requests and operation receipts. Loop measurements live in Lab.</p>
     <p class="sr" id="notebook-bench-pointer">Benchmarks are measured in one place: they live in Lab.</p>
     <p class="pie" id="notebook-status" role="status" aria-live="polite">NO_DATA: the Notebook has not been read yet.</p>
     <div class="panel-action-workspace" id="notebook-action-workspace">
@@ -353,8 +351,8 @@
       <div id="notebook-receipts" class="notebook-grid"><p class="pie" id="tx-27">NO_DATA: the Notebook has not been read yet.</p></div>
     </details>
     <details class="grupo">
-      <summary data-acho-control="control-studies-and-proposals-proposals-and-external-study-references"><h3 id="tx-06">Studies and proposals</h3><span class="fold-teaser">Proposals and external study references</span></summary>
-      <ul class="turnos"><li id="tx-28">NO_DATA: studies are published in their own repository; no local copy is read here</li></ul>
+      <summary data-acho-control="control-studies-and-proposals-proposals-and-external-study-references"><h3 id="tx-06">GitHub · Research</h3><span class="fold-teaser">Studies, proposals and source references</span></summary>
+      <ul class="turnos"><li id="tx-28">NO_DATA: GitHub contents have not been read by this panel. Open the source repositories directly.</li><li><a href="https://github.com/piskyRpapalo/preceptoros-app" target="_blank" rel="noopener noreferrer">APP · documents and contracts</a></li><li><a href="https://github.com/piskyRpapalo/lab" target="_blank" rel="noopener noreferrer">LAB · benchmarks and evidence</a></li><li><a href="https://github.com/piskyRpapalo/preceptoros-swarm" target="_blank" rel="noopener noreferrer">SWARM · plans and methodology</a></li></ul>
     </details>
   </section>
 
@@ -364,12 +362,12 @@
       <button type="button" id="lab-bench-toggle" aria-expanded="false" aria-controls="lab-bench-group">Benchmarks</button>
       <button type="button" class="refrescar" data-refrescar="lab" aria-label="Refresh the Lab" title="Refresh the Lab" data-acho-control="control-refresh-the-lab">Refresh</button>
     </div>
-    <p class="pie" id="lab-first-experiment-help">
+    <p class="pie sr" id="lab-first-experiment-help">
       This is your Lab workspace: it shows sources you have configured and verified. Opening the Lab does not run experiments.
       For your first test, write a plan in Operations Data. You choose when to save or run anything.
     </p>
     <button id="lab-first-experiment" type="button" class="probar"
-            aria-describedby="lab-first-experiment-help">Write my first experiment plan</button>
+            aria-describedby="lab-first-experiment-help">Write experiment plan</button>
     <details class="grupo">
       <summary data-acho-control="control-runs-from-plans-results-of-work-started-from-plans"><h3 id="lab-runs-title" data-i18n="plan_lab_title">Runs from plans</h3><span class="fold-teaser">Results of work started from plans</span></summary>
       <p class="pie" id="lab-runs-status" role="status" aria-live="polite">NO_DATA: not read yet.</p>
@@ -428,7 +426,7 @@
     <p class="pie" id="a2a-politica" role="status" lang="en">NO_DATA: this node has no A2A policy written yet. Boundary is where you will write how other agents may reach it. The redaction filter now lives in Ajustes.</p>
     </details>
     <details class="grupo" id="lab-harness-group">
-      <summary data-acho-control="control-harness-agents-tools-and-execution-evidence"><h3>Harness</h3><span class="fold-teaser">Agents, tools and execution evidence</span></summary>
+      <summary data-acho-control="control-harness-agents-tools-and-execution-evidence"><h3>Inventory · Harness</h3><span class="fold-teaser">Agents, plans, tools and execution evidence</span></summary>
     <header class="panel-cabecera"><h2 data-i18n="tab_harness" id="h-harness">Harness</h2>
       <p class="pie" id="harness-frescura" role="status" aria-live="polite" data-i18n="harness_cargando">Reading local cycles…</p>
       <button type="button" class="refrescar" data-refrescar="harness" aria-label="Refresh the loops and the team" title="Refresh the loops and the team" data-acho-control="control-refresh-the-loops-and-the-team">↻</button></header>
@@ -1006,7 +1004,7 @@
 <script src="/memory_onboarding.js?v=1"></script>
 <script src="/app.js?v=59"></script>
 <!-- Enhancement only: Talk owns routing, identity and authorization. -->
-<script src="/avatar_voice.js?v=7"></script>
+<script src="/avatar_voice.js?v=8"></script>
 <script src="/mvp_first_run.js?v=3"></script>
 <script src="/creation_voice.js?v=1"></script>
 <script src="/keep_device.js?v=1"></script>
