@@ -368,8 +368,9 @@
     // (the counters contract in tareas_hexelion). Otherwise the counts are "at least", and the cause is said with them.
     const c = raw.counters && typeof raw.counters === "object" ? raw.counters : null;
     const whole = raw.tasks.length <= 12 && tasks.length === raw.tasks.length && !tasks.some(x => x.state === "NO_DATA");
-    const counted = !!c && c.state === "MEASURED" && hex64(c.complete_ref) && whole;
-    const countersCause = counted ? null : (c && c.state !== "MEASURED" && clean(c.cause, 80)) ||
+    const counted = raw.state === "MEASURED" && !!c && c.state === "MEASURED" && hex64(c.complete_ref) && whole;
+    const countersCause = counted ? null : (c && c.state === "MEASURED" && raw.state !== "MEASURED" && (clean(raw.cause, 80) || "source_not_measured")) ||
+      (c && c.state !== "MEASURED" && clean(c.cause, 80)) ||
       (c ? "rows_unreadable" : "counters_not_stated");
     return { state: raw.state === "MEASURED" ? "MEASURED" : "NO_DATA", cause: clean(raw.cause, 80), tasks, needs, blocks,
       counted, countersCause };
