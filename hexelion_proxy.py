@@ -16,7 +16,7 @@ ENDPOINT_ENV = "PRECEPTOROS_HEXELION_ENDPOINT"
 DEFAULT_MODEL = "hexelion:latest"
 MODEL_ENV = "PRECEPTOROS_HEXELION_MODEL"
 MODEL_SHA256_ENV = "PRECEPTOROS_HEXELION_MODEL_SHA256"
-ALLOWED_MODELS = frozenset((DEFAULT_MODEL, "gpt-oss:120b", "qwen3-coder:30b"))
+ALLOWED_MODELS = frozenset((DEFAULT_MODEL, "gpt-oss:120b", "qwen3-coder:30b", "qwen38-27b-q4xl:latest"))
 # Host-owned process startup config; never accepted from a browser request.
 MODEL = os.environ.get(MODEL_ENV, DEFAULT_MODEL).strip()
 MODEL_SHA256_PIN = os.environ.get(MODEL_SHA256_ENV, "").strip()

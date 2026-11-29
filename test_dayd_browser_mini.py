@@ -23,7 +23,11 @@ class MiniBrowserDoor(unittest.TestCase):
         self.assertIn("root.PreceptorMiniBrowserEnabled = false", gate)
         self.assertIn("root.PreceptorAndroidMiniModel", gate)
         self.assertIn("deterministic routing only, not a model", gate)
-        self.assertNotIn("fetch(", gate)
+        mini, colony = gate.split("/* The same Colony conversation", 1)
+        self.assertNotIn("fetch(", mini)
+        self.assertIn("root.PreceptorAndroidMiniModel || !['127.0.0.1', 'localhost', '[::1]'].includes(root.location.hostname)", colony)
+        self.assertEqual(re.findall(r"root.fetch\('([^']+)'", colony),
+                         ["/api/conversacion?desde=", "/api/modelos/charla"])
         self.assertNotIn("XMLHttpRequest", gate)
         self.assertNotIn("localStorage", gate)
         self.assertNotIn("navigator.sendBeacon", gate)
