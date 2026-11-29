@@ -77,8 +77,11 @@
       runs.push({ id, recorded, state: "DECLARADO", cause: row.cause, sentence, receipt,
         acho: recorded === "OUTCOME_UNKNOWN" ? "uncertain" : "proposed" });
     }
+    const unknown = runs.filter(row => row.recorded === "OUTCOME_UNKNOWN").length;
     return { state: "DECLARADO", cause: raw.cause, runs,
-      sentence: "Superbot: " + runs.length + " recorded runs; live execution not verified.", acho: "proposed" };
+      sentence: "Superbot: " + runs.length + " recorded runs; " + unknown +
+        " with OUTCOME_UNKNOWN; live execution not verified.",
+      acho: unknown ? "uncertain" : "proposed" };
   }
   function projectNotebook(raw) {
     if (!raw || raw.schema !== "preceptoros.notebook-readonly/0" ||
@@ -229,6 +232,7 @@
       }
       rList.append(c);
     });
+    const sb = notes ? notes.superbot : projectSuperbot(null);
     const xList = document.getElementById("notebook-receipts");
     if (xList) {
       xList.replaceChildren();
@@ -243,7 +247,6 @@
             r.bytes === null ? "NO_DATA" : r.bytes + " B", r.status, r.receipt.slice(0, 12)].join(" · "))));
         xList.append(c);
       } else xList.append(card(t.receipts, "NO_DATA", notes ? notes.receiptsCause || "no_valid_receipt" : "notebook_endpoint_unavailable"));
-      const sb = notes ? notes.superbot : projectSuperbot(null);
       const summary = card("Superbot", sb.state, sb.sentence);
       summary.dataset.state = sb.state; summary.dataset.cause = sb.cause; summary.dataset.acho = sb.acho;
       xList.append(summary);
@@ -265,7 +268,11 @@
     await loadSharedRack(rawNotes);
     await loadTurns("notebook-turns", "notebook-turns-status", 12);
     await loadTasks("notebook-tasks", "notebook-tasks-status");
-    status.textContent = notes ? t.updated : t.error;
+    // Existing panel flow speaks this same summary once on opening or refresh.
+    status.textContent = (notes ? t.updated : t.error) + " " + sb.sentence;
+    status.dataset.state = sb.state;
+    status.dataset.cause = sb.cause;
+    status.dataset.acho = sb.acho;
     status.classList.toggle("sr", Boolean(notes));
     button.removeAttribute("aria-disabled");
   }
@@ -361,8 +368,9 @@
     // (the counters contract in tareas_hexelion). Otherwise the counts are "at least", and the cause is said with them.
     const c = raw.counters && typeof raw.counters === "object" ? raw.counters : null;
     const whole = raw.tasks.length <= 12 && tasks.length === raw.tasks.length && !tasks.some(x => x.state === "NO_DATA");
-    const counted = !!c && c.state === "MEASURED" && hex64(c.complete_ref) && whole;
-    const countersCause = counted ? null : (c && c.state !== "MEASURED" && clean(c.cause, 80)) ||
+    const counted = raw.state === "MEASURED" && !!c && c.state === "MEASURED" && hex64(c.complete_ref) && whole;
+    const countersCause = counted ? null : (c && c.state === "MEASURED" && raw.state !== "MEASURED" && (clean(raw.cause, 80) || "source_not_measured")) ||
+      (c && c.state !== "MEASURED" && clean(c.cause, 80)) ||
       (c ? "rows_unreadable" : "counters_not_stated");
     return { state: raw.state === "MEASURED" ? "MEASURED" : "NO_DATA", cause: clean(raw.cause, 80), tasks, needs, blocks,
       counted, countersCause };
