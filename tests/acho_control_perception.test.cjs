@@ -25,8 +25,8 @@ function runFixtures(source,html,owner,sw,Encoder,gate){
   const m={exports:{}};
   new Function("window","module",source)(root,m);
   const api=m.exports,reader=api.controls;
-  check(catalog.length===148,"catalog size");
-  check(new Set(reader.ids()).size===148,"unique stable ids");
+  check(catalog.length===149,"catalog size");
+  check(new Set(reader.ids()).size===149,"unique stable ids");
   check(catalog.every(row=>(row[0].startsWith("owner-")?owner:html).includes((row[4]?'id="':'data-acho-control="')+row[0]+'"')),"all mounts sourced");
   check(html.includes('/audio_accessibility.js?v=4')&&sw.includes('/audio_accessibility.js?v=4'),"asset alignment");
   for(const row of catalog){
@@ -71,6 +71,19 @@ function runFixtures(source,html,owner,sw,Encoder,gate){
   byId.delete("owner-public-runtime");
   check(reader.read("owner-public-runtime").cause==="control_mount_missing","unmounted dynamic selector");
   const desc=mk(["acho-control-description","","activate","",true]);byId.set(desc.id,desc);
+  doc.activeElement=get("tab-lab");
+  const help=get("control-talk-help");
+  help.id="mvp-first-run-talk-help";
+  help.attrs["aria-expanded"]="false";
+  doc.activeElement=help;
+  check(reader.focused().id==="control-talk-help","Help focus uses semantic anchor");
+  check(reader.focused().state.includes("expanded=false"),"Help closed");
+  help.attrs["aria-expanded"]="true";
+  check(reader.focused().state.includes("expanded=true"),"Help open");
+  const spoof=mk(["control-talk-help","PRIVATE_SENTINEL","activate","local UI",false]);
+  doc.activeElement=spoof;
+  check(reader.focused().cause==="focused_control_unverified","foreign anchor cannot alias actual control");
+  check(!JSON.stringify(reader.focused()).includes("PRIVATE_SENTINEL"),"unknown focus does not leak label");
   doc.activeElement=get("tab-lab");
   const p=reader.focused();
   check(p.id==="tab-lab","focus lookup");
