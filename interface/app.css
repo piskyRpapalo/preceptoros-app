@@ -1796,3 +1796,46 @@ html[data-theme="dark"] :is(#panel-cuaderno,#panel-lab) > .data-row-head { backg
   .data-filter-chip:has(input:checked) { border-color:Highlight; outline:2px solid Highlight; }
   .data-filter-chip::before, :is(#panel-cuaderno,#panel-lab) > details.grupo[data-ui-icon] > summary > h3::before { forced-color-adjust:none; background:CanvasText; }
 }
+
+/* ORC02 · 04b · approved common visual language; remove ornamental graphics only.
+   ACHO state/meaning, source evidence, native labels and canonical crab remain. */
+:is(#panel-conversacion,#panel-cuaderno,#panel-lab,#panel-ajustes) .acho-mark,
+:is(#panel-conversacion,#panel-cuaderno,#panel-lab,#panel-ajustes) .acho-crest[aria-hidden="true"],
+#hilo .acho-mark { display:none !important; }
+:is(#panel-conversacion,#panel-cuaderno,#panel-lab,#panel-ajustes) button.acho-option {
+  border-color:var(--line); box-shadow:none; background:var(--paper);
+}
+:is(#panel-conversacion,#panel-cuaderno,#panel-lab,#panel-ajustes) button.acho-option:focus-visible {
+  outline:3px solid var(--acento); outline-offset:2px;
+}
+:is(#panel-cuaderno,#panel-lab) .turnos > li.acho-option {
+  border:0; border-bottom:1px solid var(--line); border-radius:0; padding:6px 8px;
+  box-shadow:none; background:transparent;
+}
+:is(#panel-cuaderno,#panel-lab) .notebook-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
+:is(#panel-cuaderno,#panel-lab) .notebook-card {
+  border-radius:0; box-shadow:none; margin:0; padding:8px;
+  border-block-end:1px solid var(--line); background:transparent;
+}
+:is(#panel-cuaderno,#panel-lab) .notebook-top { align-items:center; }
+#panel-cuaderno .data-nested-disclosure {
+  margin:4px 8px; border:1px solid var(--line); border-radius:8px; box-shadow:none; background:var(--paper);
+}
+#panel-cuaderno .data-nested-disclosure > summary {
+  min-height:44px; padding:5px 8px; display:flex; align-items:center; gap:7px; cursor:pointer;
+}
+#panel-cuaderno .data-nested-disclosure > summary h3 { font:650 .86rem/1.3 system-ui,sans-serif; margin:0; }
+#panel-cuaderno .data-nested-disclosure > summary .fold-teaser { margin-inline-start:auto; font-size:.78rem; color:var(--ink-soft); }
+:is(#notebook-actions,#lab-actions,#mynode-actions) > button,
+#panel-lab #lab-first-experiment, .data-filter-chip {
+  border-radius:8px; gap:5px; min-height:44px; padding:5px 8px;
+  font:600 .82rem/1.25 system-ui,sans-serif; box-shadow:none;
+}
+#panel-lab #lab-bench-toggle[hidden] { display:none !important; }
+#panel-lab .data-row-status { background:var(--acento-tenue); border-color:var(--line); }
+@media(forced-colors:active) {
+  :is(#panel-conversacion,#panel-cuaderno,#panel-lab,#panel-ajustes) button.acho-option {
+    color:ButtonText; background:ButtonFace; border-color:ButtonText;
+  }
+  #panel-lab .data-row-status { color:CanvasText; background:Canvas; }
+}
