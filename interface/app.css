@@ -2049,10 +2049,10 @@ html[data-theme="dark"] #talk-processing .talk-processing-track {
 #panel-conversacion #talk-actions > #talk-all,
 #panel-ajustes #mynode-actions > button[data-node-view][aria-pressed="true"] { border-color:var(--ok); background:var(--ok-soft); color:var(--ink); }
 #panel-ajustes #mynode-actions { flex-wrap:wrap; }
-#panel-ajustes[data-node-view="guide"] > details.grupo[data-ui-category]:not([data-ui-category="guide"]) { display:none; }
-#panel-ajustes[data-node-view="identity"] > details.grupo[data-ui-category]:not([data-ui-category="identity"]) { display:none; }
-#panel-ajustes[data-node-view="building"] > details.grupo[data-ui-category]:not([data-ui-category="building"]) { display:none; }
-#panel-ajustes[data-node-view="device"] > details.grupo[data-ui-category]:not([data-ui-category="device"]) { display:none; }
+#panel-ajustes[data-node-view="guide"] > details.grupo[data-ui-category]:not([data-ui-category="guide"]) { display:none !important; }
+#panel-ajustes[data-node-view="identity"] > details.grupo[data-ui-category]:not([data-ui-category="identity"]) { display:none !important; }
+#panel-ajustes[data-node-view="building"] > details.grupo[data-ui-category]:not([data-ui-category="building"]) { display:none !important; }
+#panel-ajustes[data-node-view="device"] > details.grupo[data-ui-category]:not([data-ui-category="device"]) { display:none !important; }
 :is(#panel-ajustes,#panel-settings) > details.grupo[data-ui-category][hidden] { display:none !important; }
 :is(#panel-ajustes,#panel-settings) > details.grupo[data-ui-category] { border:1px solid var(--line); border-radius:8px; margin:0; }
 :is(#panel-ajustes,#panel-settings) > details.grupo[data-ui-category] > summary { display:flex; align-items:center; gap:8px; padding:6px 10px; min-height:44px; border-radius:8px; }
@@ -2062,3 +2062,7 @@ html[data-theme="dark"] #talk-processing .talk-processing-track {
 #panel-conversacion #superbot-agent-disclosure #talk-tasks:not([hidden]) { margin:8px 6px; }
 @media(max-width:420px) { #panel-conversacion #talk-actions > .superbot-heading { flex:1 1 100%; text-align:end; } }
 @media(forced-colors:active) { #panel-conversacion #talk-actions > #talk-all, #panel-ajustes #mynode-actions > button[data-node-view][aria-pressed="true"] { border-color:Highlight; outline:2px solid Highlight; } }
+
+/* Selection must win over the old per-form display/background rules. */
+#panel-ajustes #mynode-actions > button[data-node-view][aria-pressed="true"], #panel-conversacion #talk-actions > #talk-all { background:var(--ok-soft); border-color:var(--ok); }
+@media(forced-colors:active) { #panel-ajustes #mynode-actions > button[data-node-view][aria-pressed="true"], #panel-conversacion #talk-actions > #talk-all { background:Canvas; color:CanvasText; border-color:Highlight; } }
