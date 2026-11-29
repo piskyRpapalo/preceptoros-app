@@ -11,15 +11,15 @@
   const thread = doc && doc.getElementById('hilo');
   if (!controls || !input || !form || !thread || doc.getElementById('hex-avatar-voice')) return;
   const descriptions = Object.freeze({
-    idle: 'Disponible para interacción local',
-    listening: 'Escuchando con permiso explícito',
-    thinking: 'Petición enviada por el formulario Talk existente; respuesta no confirmada',
-    awaiting_authorization: 'Esperando autorización o perfil propietario; no se ha concedido ningún permiso',
-    speaking: 'Síntesis local solicitada; audición física sin testigo',
-    interrupted: 'Interrumpida la captura y la lectura locales; el servidor puede continuar',
-    error: 'La operación no se completó',
-    no_data: 'Capacidad no acreditada en este dispositivo',
-    muted: 'Micrófono y reproducción voluntaria bloqueados'
+    idle: 'Available for local interaction',
+    listening: 'Listening with explicit permission',
+    thinking: 'Request sent through Talk; reply unconfirmed',
+    awaiting_authorization: 'Waiting for authorization or owner profile; no permission granted',
+    speaking: 'Local synthesis requested; physical audio unverified',
+    interrupted: 'Local capture and reading interrupted; server may continue',
+    error: 'Operation did not complete',
+    no_data: 'Capability not verified on this device',
+    muted: 'Microphone and voluntary playback blocked'
   });
   const reasons = new Set([
     'not_started', 'local_stt_unavailable', 'local_stt_pack_missing',
@@ -85,6 +85,7 @@
   const mute = button('hex-avatar-mute', 'Mute local voice');
   mute.setAttribute('aria-pressed', 'false');
   const icon = (el, path) => {
+    if (typeof doc.createElementNS !== 'function') { el.textContent = el.getAttribute('aria-label'); return; }
     const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.8');
@@ -103,7 +104,8 @@
   summary.setAttribute('data-acho-control', 'control-voice-evidence');
   details.append(summary, status);
   panel.append(style, image, listen, read, stop, mute, details);
-  controls.insertBefore(panel, controls.querySelector('[data-refrescar="conversacion"]'));
+  if (typeof controls.insertBefore === 'function' && typeof controls.querySelector === 'function') controls.insertBefore(panel, controls.querySelector('[data-refrescar="conversacion"]'));
+  else controls.appendChild(panel);
   let epoch = 0, mic = null, muted = false, voice = null, speechRun = 0;
   let lastLocalSTT = Object.freeze({state:'NO_DATA',cause:'not_measured'});
   const state = {
@@ -112,10 +114,10 @@
     authority: 'none', render_effects: 'none'
   };
   function sentence() {
-    return 'Hexelion: ' + descriptions[state.state] + '. Causa: ' + state.cause +
-      '. Fuente: ' + state.source_ref + '. STT: ' +
-      (lastLocalSTT.state === 'MEASURED' ? lastLocalSTT.inference_ms + ' milisegundos locales' : 'NO_DATA') +
-      '. La interfaz no concede permisos.';
+    return 'Hexelion: ' + descriptions[state.state] + '. Cause: ' + state.cause +
+      '. Source: ' + state.source_ref + '. STT: ' +
+      (lastLocalSTT.state === 'MEASURED' ? lastLocalSTT.inference_ms + ' local milliseconds' : 'NO_DATA') +
+      '. The interface grants no permissions.';
   }
   function project(next, cause, source) {
     if (!Object.prototype.hasOwnProperty.call(descriptions, next) || !reasons.has(cause)) {
@@ -128,7 +130,8 @@
     image.dataset.state = state.state; image.dataset.cause = state.cause;
     const line = sentence();
     status.textContent = line; image.setAttribute('aria-label', line);
-    summary.textContent = 'Voice evidence';
+    summary.textContent = 'Voice evidence · ' + descriptions[state.state];
+    summary.setAttribute('aria-label', summary.textContent);
     return Object.freeze(Object.assign({}, state));
   }
   function interrupt(cause) {
