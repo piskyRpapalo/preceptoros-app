@@ -1,5 +1,7 @@
 # Instalar PreceptorOS en un ordenador
 
+**Historical Spanish translation (reading note 2026-11-29).** Use the [current public installation and update guide](https://preceptoros.org/get-the-app/) for platform-specific information. The original text below is retained as history, not a current package or installation claim. Current desktop availability and installation are NO_DATA (not independently retested here).
+
 Dos caminos. El primero es para usar PreceptorOS; el segundo, para trastearlo.
 
 ---
