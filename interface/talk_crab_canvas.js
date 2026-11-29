@@ -1,8 +1,8 @@
 /* Talk visual adapter. Body geometry + gait are exact, source-pinned Open World
  * public/game/crab_body.js. Only the rendering context (small canvas) differs.
  * Source SHA-256: e332c81bdee87a90a3aa76e7e34dea32c5f493879b64c1f97104510a6e3404b0
- * No network, no task inference, no model-success claim. At rest the crab stands still: it moves only while a
- * real engine event says a model is loading, generating or speaking (data-state), and stops on anything else.
+ * No network, no task inference, no model-success claim. Lateral walking belongs to engine activity.
+ * Brief local attention, greeting and settling gestures do not change that state or imply success.
  */
 (function (root) {
   'use strict';
@@ -43,7 +43,9 @@
   const check=root.document.getElementById('talk-crab-check');
   const label=root.document.getElementById('talk-processing-label');
   const details=root.document.getElementById('talk-crab-detail');
-  let raf=0, nextGreet=0, origin=0, scene='rest';
+  let raf=0, origin=0, scene='rest', wasActive=false;
+  const durations={greeting:B.GREET+1050, curious:850, settle:620};
+  let attention=0;
   const moving=new Set(['PROCESSING','SIMULATED','LOADING','GENERATING','SPEAKING']);
   const active=()=>!box.hidden && moving.has(box.dataset.state);
   const visible=()=>!box.hidden && !root.document.hidden;
@@ -53,60 +55,83 @@
     g.clearRect(0,0,W,HEIGHT);
     const elapsed=Math.max(0,t-origin);
     let pose=B.pose(0,1,1);
-    if (!reduced() && scene==='processing') {
+    const motion=!reduced();
+    if (motion && scene==='processing') {
       // Same tripod gait as Open World; the CSS moves its canvas side to side.
       const step=Math.floor(elapsed/B.GLIDE), progress=(elapsed%B.GLIDE)/B.GLIDE;
       pose=B.pose(step,progress,1);
-    } else if (!reduced() && scene==='greeting') {
-      // Open World's own claw greeting: B.pose(..., gp<1) raises and opens
-      // the claws twice in GREET milliseconds. Then its legs briefly step.
+    } else if (motion && scene==='greeting') {
+      // The original claw wave, followed by two little in-place dance steps.
       if (elapsed<B.GREET) pose=B.pose(0,1,elapsed/B.GREET);
-      else if (elapsed<B.GREET+480) pose=B.pose(0,(elapsed-B.GREET)/480,1);
+      else if (elapsed<B.GREET+480) {
+        const dance=elapsed-B.GREET;
+        pose=B.pose(Math.floor(dance/B.GLIDE),(dance%B.GLIDE)/B.GLIDE,1);
+      } else if (elapsed<B.GREET+1050) {
+        const p=(elapsed-B.GREET-480)/570;
+        pose.sp=p; pose.raise=0.28*Math.sin(Math.PI*p);
+      }
+    } else if (motion && scene==='curious') {
+      // A brief glance and claw stretch toward an explicit local interaction.
+      const p=Math.min(1,elapsed/durations.curious), wave=Math.sin(Math.PI*p);
+      pose.look={x:attention*wave,y:-0.25*wave};
+      pose.raise=0.30*wave; pose.open=0.35+0.25*wave;
+    } else if (motion && scene==='settle') {
+      // A gentle dip when a moving scene returns to IDLE, not a success signal.
+      pose.sp=Math.min(1,elapsed/durations.settle);
     }
+    if (pose.sp===undefined) pose.sp=1;
+    if (pose.look===undefined) pose.look=null;
     B.draw(g,W/2,HEIGHT-4,1.15,pose,H,0.5,oval);
     box.dataset.crabRender='atlas';
   }
   function stop() {
     if (raf) root.cancelAnimationFrame(raf);
-    if (nextGreet) root.clearTimeout(nextGreet);
-    raf=0; nextGreet=0;
+    raf=0;
   }
   function frame(t) {
     raf=0;
     if (!visible() || reduced()) return;
     paint(t);
     if (scene==='processing' && active()) raf=root.requestAnimationFrame(frame);
-    else if (scene==='greeting' && !active() && t-origin<B.GREET+480) raf=root.requestAnimationFrame(frame);
+    else if (!active() && durations[scene] && t-origin<durations[scene]) raf=root.requestAnimationFrame(frame);
     else if (!active()) { scene='rest'; paint(t); }
   }
-  function beginGreeting() {
-    stop();
-    if (!visible() || reduced() || active()) {
-      scene=active()?'processing':'rest';
-      paint(root.performance.now());
-      return;
-    }
-    scene='greeting'; origin=root.performance.now();
+  function gesture(name) {
+    if (!visible() || reduced() || active() || box.dataset.state!=='IDLE') return;
+    if (name==='curious' && scene!=='rest') return;
+    stop(); scene=name; origin=root.performance.now();
     paint(origin); raf=root.requestAnimationFrame(frame);
   }
   function sync() {
     stop();
     origin=root.performance.now();
-    scene=active()?'processing':'rest';
+    const busy=active(), idle=box.dataset.state==='IDLE';
+    const settling=wasActive && !busy && idle && visible() && !reduced();
+    wasActive=busy;
+    scene=busy?'processing':settling?'settle':'rest';
     paint(origin);
     if (!visible() || reduced()) return;
-    if (active()) raf=root.requestAnimationFrame(frame);
+    if (busy || settling) raf=root.requestAnimationFrame(frame);
   }
   if (check) check.addEventListener('click',()=>{
     const state=box.dataset.state;
-    details.textContent=state==='PROCESSING'
+    details.textContent=state!=='SIMULATED' && moving.has(state)
       ? 'Talk is processing a request. No reply has been verified yet.'
       : state==='SIMULATED'
         ? 'Animation preview only. No model request is running.'
         : 'Talk has no request in progress. The crab is resting.';
     details.hidden=false;
-    if (state==='IDLE') beginGreeting();
+    if (state==='IDLE') gesture('greeting');
   });
+  if (check) {
+    check.addEventListener('pointerenter',event=>{
+      if (event.pointerType==='touch') return;
+      const rect=check.getBoundingClientRect();
+      attention=event.clientX<rect.left+rect.width/2?-1:1;
+      gesture('curious');
+    });
+    check.addEventListener('focus',()=>{attention=0;gesture('curious');});
+  }
   new MutationObserver(sync).observe(box,{attributes:true,attributeFilter:['hidden','data-state']});
   new MutationObserver(sync).observe(root.document.documentElement,{attributes:true,attributeFilter:['data-reduce-motion']});
   root.document.addEventListener('visibilitychange',sync);
