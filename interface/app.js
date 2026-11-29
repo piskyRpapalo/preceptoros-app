@@ -737,6 +737,12 @@ function mostrar(i, opciones = {}) {
     transicionVista = { origen: paneles[panelActual].id, destino: paneles[panelActual].id, tau: 1000000 };
   }
   if (opciones.enfocar) document.querySelector(`[data-panel="${paneles[panelActual].id}"]`).focus();
+  closePanelDisclosures($("panel-" + paneles[panelActual].panel));
+  if ($("app-find")) $("app-find").open=false;
+  const modelMenu=$("modelos-menu");
+  if (modelMenu && !modelMenu.hidden) modelosWeb.toggleCatalog();
+  if (paneles[panelActual].id === "cuaderno") selectDataView("panel-cuaderno","ops-view","all");
+  if (paneles[panelActual].id === "lab") selectDataView("panel-lab","lab-view","all");
   if (paneles[panelActual].id === "modelos") modelosWeb.openWorld();
   if (paneles[panelActual].id === "ajustes") selectNodeView("all");
   if (paneles[panelActual].id === "settings") selectSettingsView("all");
@@ -828,18 +834,37 @@ function bindDisclosureButton(buttonId, groupId, openFocusId) {
 }
 bindDisclosureButton("notebook-plan-toggle", "plan-escribir", "plan-titulo");
 bindDisclosureButton("lab-bench-toggle", "lab-bench-group");
+/* Navigation always lists closed native disclosures. Explicit action links may open a target. */
+function closePanelDisclosures(panel) {
+  if (!panel) return;
+  for (const section of panel.querySelectorAll("details[open]")) section.open=false;
+}
+function selectDataView(panelId,name,view) {
+  const panel=$(panelId);
+  if (!panel) return;
+  closePanelDisclosures(panel);
+  for (const input of panel.querySelectorAll('input[name="'+name+'"]')) input.checked=input.value===view;
+}
+for (const [id,panel,name] of [["notebook-actions","panel-cuaderno","ops-view"],["lab-actions","panel-lab","lab-view"]]) {
+  const bar=$(id);
+  const select=event=>{
+    const input=event.target.closest?.('input[name="'+name+'"]');
+    if (input) selectDataView(panel,name,input.value);
+  };
+  bar?.addEventListener("click",select);
+  bar?.addEventListener("change",select);
+}
 /* Category bars are navigation, not execution. Never open hidden advanced gates. */
 function selectSettingsView(view) {
   const panel=$("panel-settings");
   if (!panel) return;
   for (const input of panel.querySelectorAll('input[name="settings-view"]')) input.checked=input.value===view;
-  for (const section of panel.querySelectorAll(':scope > details.settings-group')) {
-    if (!section.hidden) section.open=view==="all" || section.dataset.uiCategory===view;
-  }
+  closePanelDisclosures(panel);
 }
 function selectNodeView(view) {
   const panel=$("panel-ajustes");
   if (!panel) return;
+  closePanelDisclosures(panel);
   panel.dataset.nodeView=view;
   for (const section of panel.querySelectorAll(':scope > details.grupo[data-ui-category]')) {
     if (section.hidden) continue;
@@ -893,12 +918,46 @@ $("panel-ajustes")?.addEventListener("click",event=>{
   }
 });
 $("talk-all")?.addEventListener("click",()=>{
-  const more=$("superbot-agent-disclosure");
-  if (more) more.open=false;
+  closePanelDisclosures($("panel-conversacion"));
   const model=$("modelos-menu"), toggle=$("modelos-toggle");
   if (model && !model.hidden && toggle) toggle.click();
   $("hilo")?.focus();
 });
+$("talk-history-open")?.addEventListener("click",()=>{
+  closePanelDisclosures($("panel-conversacion"));
+  $("hilo")?.focus();
+});
+/* Find is a local projection of the existing audited ACHO catalogue, never a data index. */
+(() => {
+  const find=$("app-find"), query=$("app-find-query"), results=$("app-find-results"), status=$("app-find-status");
+  if (!find || !query || !results || !status) return;
+  function search() {
+    results.replaceChildren();
+    const value=query.value.trim();
+    if (!value) { status.textContent="Searches local control names, not private documents or remote data."; return; }
+    const catalog=window.PreceptorAudioAccessibility?.controls;
+    if (!catalog || typeof catalog.find!=="function") { status.textContent="Search unavailable: local control catalogue not mounted."; return; }
+    const matches=catalog.find(value);
+    status.textContent=matches.length ? matches.length+" matching controls (up to 16). Choose a result to open its panel." : "No matching local controls.";
+    for (const item of matches) {
+      const tab=$("tab-"+item.panel);
+      if (!tab) continue;
+      const li=document.createElement("li"), button=document.createElement("button");
+      button.type="button";
+      button.textContent=item.name+" · "+tab.getAttribute("aria-label");
+      button.addEventListener("click",()=>{ find.open=false; tab.click(); tab.focus(); });
+      li.append(button); results.append(li);
+    }
+  }
+  query.addEventListener("input",search);
+  find.addEventListener("toggle",()=>{if(find.open){search();query.focus();}});
+  find.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();find.open=false;find.querySelector("summary")?.focus();}});
+  $("app-context-help")?.addEventListener("click",()=>{find.open=false;abrirAyuda(paneles[panelActual].id);$("ayuda-efimera-cerrar")?.focus();});
+  $("app-version-open")?.addEventListener("click",()=>{
+    find.open=false; $("tab-settings")?.click(); selectSettingsView("about");
+    const section=$("settings-about"); if(section && !section.hidden){section.open=true;section.querySelector("summary")?.focus();}
+  });
+})();
 /* Admission is review-only: this button opens the existing signed-credential
  * workflow. It performs no request, credential grant or remote publication. */
 (() => {
