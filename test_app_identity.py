@@ -1,4 +1,4 @@
-"""Install identity (commission 2026-11-13, Entrega B): the installed app is PreceptorOS; Hexelion is the brain inside.
+"""Install identity (commission 2026-11-13, Delivery B): the installed app is PreceptorOS; Hexelion is the brain inside.
 
 Android keeps an installed web app (WebAPK) by its manifest id and start URL. Changing those would make a SECOND
 installation instead of renaming the first one, so they are pinned here. The name and icons change only through

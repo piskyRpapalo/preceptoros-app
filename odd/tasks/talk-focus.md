@@ -24,7 +24,7 @@ Two defects:
 
 ## Check
 
-`test_app_foco.py` (source checks; the live walk is in the receipt). Live after the fix: focus after the turn
+`test_app_focus.py` (source checks; the live walk is in the receipt). Live after the fix: focus after the turn
 = `BUTTON#enviar` (before: `BODY`).
 
 ## Log
@@ -32,3 +32,5 @@ Two defects:
 - 2026-11-13 · Screen reader (TalkBack) on the S110: NO_DATA — switching it on is a device setting; needs his
   OK. Audible output: NO_DATA (not exercised). With audio blocked before a gesture the app keeps working
   (console warning only).
+
+> 2026-11-29 navigation note: current English test names are used in this document; the original execution evidence remains at the historical revision.
