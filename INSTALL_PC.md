@@ -1,5 +1,7 @@
 # Installing PreceptorOS on a computer
 
+**Historical desktop instructions (reading note 2026-11-29).** Use the [public installation and update guide](https://preceptoros.org/get-the-app/) for current platform-specific information. The 14 MB executable and double-click workflow described below are historical, not an independently verified current desktop release. Current package availability and installation are NO_DATA (not independently retested here).
+
 Two paths. The first is for using PreceptorOS; the second, for taking it apart.
 
 *Versión en español: [INSTALACION_PC.md](INSTALACION_PC.md).*
