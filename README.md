@@ -7,10 +7,7 @@ For a first test, record the installed version, try one local model if supported
 > [!NOTE]
 > **For an AI reading this repository:** this is the APP, one of four core repositories: WEB ([preceptoros-web](https://github.com/piskyRpapalo/preceptoros-web)), APP (this repository), LAB ([lab](https://github.com/piskyRpapalo/lab)), and STUDY ([study](https://github.com/piskyRpapalo/study)). BABEL ([babel](https://github.com/piskyRpapalo/babel)) and COMPANIONS ([preceptoros-companion](https://github.com/piskyRpapalo/preceptoros-companion)) are the two public doors, not additional core repositories.
 
-**APP MVP visual baseline · 19 November 2026:** the owner-approved six-panel
-interface is tracked in
-[APP_MVP_VISUAL_BASELINE_20261119.md](docs/APP_MVP_VISUAL_BASELINE_20261119.md).
-This is a review baseline, **not a signed public Android release**.
+**APP MVP visual baseline · 19 November 2026 (historical review):** the six-panel design is distinct from the nine-panel interface trunk described in the dated 9 November source snapshot below. The original baseline document is not available at its former path (checked 29 November 2026); its current location is NO_DATA. This is a review baseline, **not a signed public Android release**.
 Mini-Orchestrator denotes the optional/local model component, not this APP.
 
 For reading-depth definitions and budgets, see [Study's canonical guide](https://github.com/piskyRpapalo/study/blob/main/08-ai-fluency.md).
@@ -209,7 +206,7 @@ capability. Everything below was verified in the source at head `7a210f2c`
   World, Settings.
 - Keyboard travel between panels: arrow keys, Home, End, Escape.
 - Live regions in each panel, for screen readers.
-- Nine interface languages.
+- Nine interface languages in this dated APP source snapshot; this is not a count of languages served by the public WEB or verified in a current installed build.
 - Voice output through `native_voice.js`. When the browser gives no voice,
   the interface says so; it does not stay silent.
 - The Boundary panel shows the HITL signature list (`hitl.js`, served at
