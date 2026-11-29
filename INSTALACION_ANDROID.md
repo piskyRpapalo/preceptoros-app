@@ -1,5 +1,7 @@
 # Instalar PreceptorOS en un teléfono Android
 
+**Historical Spanish translation (2026-08-22; reading note 2026-11-29).** Use the [current public installation and update guide](https://preceptoros.org/get-the-app/) for Android APK 0.3.1 (v22, 25 November 2026). The original text below is retained as history, not current installation guidance. Current device installation and inference remain NO_DATA (not independently retested here).
+
 **Estado, a 2026-08-22: hay dos caminos, y solo uno existe hoy.** Lo digo
 primero para que nadie descargue lo que no está.
 
