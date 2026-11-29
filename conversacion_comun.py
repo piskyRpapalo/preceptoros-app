@@ -136,6 +136,21 @@ def project(lectura, now, since=0, limit=MAX_MESSAGES):
             row["request_id"] = request_id
         if isinstance(machine.get("modelo"), str):
             row["model"] = machine["modelo"][:60]
+        if m.get("voz") == "hexelion" and machine.get("via") == "rack_model_stream":
+            evidence = machine.get("model_evidence")
+            if (isinstance(evidence, dict) and set(evidence) == {"state", "source", "sha256", "scope"}
+                    and evidence.get("state") == "REPORTED" and evidence.get("source") == "rack_tags"
+                    and evidence.get("scope") == "catalog_not_loaded_bytes"
+                    and isinstance(evidence.get("sha256"), str)
+                    and re.fullmatch(r"[a-f0-9]{64}", evidence["sha256"])):
+                row["model_evidence"] = dict(evidence)
+            else:
+                row["model_evidence"] = {"state": "NO_DATA", "cause": "stream_model_evidence_unverified"}
+            key, question = machine.get("model_key"), machine.get("pregunta_n")
+            if isinstance(key, str) and len(key) <= 129:
+                row["model_key"] = key
+            if type(question) is int and 0 < question < n:
+                row["reply_to"] = question
         if isinstance(machine.get("fuentes"), list):
             row["sources"] = [_source(f) for f in machine["fuentes"][:5]]
         verified = canales.proyecta_talk_agente(n, row["t"], row["from"], row["text"], machine)
