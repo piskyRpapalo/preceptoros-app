@@ -191,6 +191,12 @@ final class PrivateTalkBridge {
         }
     }
 
+    private static boolean pendingMatches(String prior, String priorOrigin, String priorHash,
+                                          String origin, String fingerprint, String requested) {
+        return prior.isEmpty() || (validRequestId(prior) && origin.equals(priorOrigin)
+                && fingerprint.equals(priorHash) && (requested == null || prior.equals(requested)));
+    }
+
     private boolean clearPending() {
         return settings.edit().remove(PREF_PENDING_ID).remove(PREF_PENDING_HASH)
                 .remove(PREF_PENDING_ORIGIN).remove(PREF_PENDING_TERMINAL).remove(PREF_PENDING_ACK).commit();
@@ -208,10 +214,8 @@ final class PrivateTalkBridge {
         }
         String fingerprint = requestHash(origin, text);
         String prior = settings.getString(PREF_PENDING_ID, "");
-        if (!prior.isEmpty() && (!validRequestId(prior)
-                || !origin.equals(settings.getString(PREF_PENDING_ORIGIN, ""))
-                || !fingerprint.equals(settings.getString(PREF_PENDING_HASH, ""))
-                || (requested != null && !prior.equals(requested)))) {
+        if (!pendingMatches(prior, settings.getString(PREF_PENDING_ORIGIN, ""),
+                settings.getString(PREF_PENDING_HASH, ""), origin, fingerprint, requested)) {
             sending.set(false);
             emit(reply, id, unavailable("request", "private_talk_previous_request_unresolved"));
             return;
