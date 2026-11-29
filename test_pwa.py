@@ -134,6 +134,25 @@ class CanonicalModelStream(unittest.TestCase):
         PWA.PWA._modelos_charla(handler)
         return events, response
 
+    def test_stream_fixture_preconditions_and_diagnostic(self):
+        # Stage labels are fixture-only; the runner emits subtest labels, not tracebacks.
+        try:
+            asked = PWA._canales.di_soberano("orquesta", "preflight",
+                                             base=self.home, request_id="app-" + "f" * 32,
+                                             request_context="rack-stream:preflight", deduplicar=True)
+        except Exception as exc:
+            # Exception type and bounded synthetic stage, never host/private content.
+            detail = str(exc) if isinstance(exc, PWA._canales.CanalRechazado) else type(exc).__name__
+            with self.subTest(stage="ledger_append", detail=detail):
+                self.fail("fixture ledger append must succeed")
+            return
+        self.assertIsInstance(asked["n"], int)
+        events, response = self.call()
+        with self.subTest(stage="stream",
+                          frames=tuple(e.get("e") for e in events),
+                          cause=events[-1].get("cause") if events else response.get("code")):
+            self.assertEqual([e["e"] for e in events], ["loading", "token", "token", "committed", "done"])
+
     def test_commit_before_done_and_replay_after_host_change(self):
         events, response = self.call()
         self.assertFalse(response)
