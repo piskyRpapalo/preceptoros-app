@@ -89,6 +89,7 @@
     ["tab-modelos","Open World","navigate","local UI",true],
     ["tab-settings","Settings","navigate","local UI",true],
     ["control-agents","Agents","disclosure","local UI",false],
+    ["control-talk-help","Help","activate","local UI",false],
     ["mvp-first-run-mini","Find local Mini Orchestrator","activate","NO_DATA(action policy)",true],
     ["mvp-first-run-node","Open Node identity","activate","NO_DATA(action policy)",true],
     ["mvp-first-run-finish","Finish introduction","activate","NO_DATA(action policy)",true],
@@ -319,7 +320,11 @@
   function focused(){
     if(!doc)return fail("document_unavailable");
     const el=doc.activeElement?.closest?.("button,summary,select");
-    return el?read(el.id||el.getAttribute("data-acho-control")):fail("no_focused_control");
+    if(!el)return fail("no_focused_control");
+    const id=el.getAttribute("data-acho-control")||el.id;
+    const row=table.get(id);
+    if(!row||locate(row)!==el)return fail("focused_control_unverified");
+    return read(id);
   }
   return Object.freeze({read,focused,ids:()=>Array.from(table.keys())});
 }
