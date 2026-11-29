@@ -868,6 +868,12 @@ for (const id of ["mynode-identity-toggle","mynode-building-toggle"]) {
   const button=$(id), section=button && $(button.getAttribute("aria-controls"));
   section?.addEventListener("toggle",()=>button.setAttribute("aria-expanded",String(section.open)));
 }
+$("node-default-id")?.addEventListener("click",event=>{
+  const button=event.currentTarget;
+  if (button.disabled || button.closest('[inert]') || $("panel-ajustes")?.dataset.connectionPaused==="true") return;
+  selectNodeView("identity");
+  $("ajustes-nodo").open=true;
+},true);
 $("panel-ajustes")?.addEventListener("click",event=>{
   const jump=event.target.closest?.('button[data-node-jump]');
   const doc=event.target.closest?.('button[data-node-doc]');
