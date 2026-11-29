@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icono-512.png?v=2">
 <link rel="apple-touch-icon" sizes="192x192" href="/assets/icono-192.png?v=2">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/app.css?v=76">
+<link rel="stylesheet" href="/app.css?v=77">
 <link rel="stylesheet" href="/hitl.css?v=5">
 </head>
 <body>
@@ -548,7 +548,17 @@
       <button type="button" id="mynode-guide" data-node-view="guide" data-ui-icon="babel" aria-pressed="false" aria-controls="mvp-journey-guide">Getting started</button>
       <button type="button" id="mynode-identity-toggle" data-node-view="identity" aria-pressed="false" aria-expanded="false" aria-controls="ajustes-nodo">Node identity</button>
       <button type="button" id="mynode-building-toggle" data-node-view="building" aria-pressed="false" aria-expanded="false" aria-controls="room-building">Create building</button>
+      <button type="button" id="mynode-view-access" data-node-view="access" data-ui-icon="evidence" aria-pressed="false" aria-controls="mynode-section-access">Open World access</button>
+      <button type="button" id="mynode-view-profile" data-node-view="profile" data-ui-icon="identity" aria-pressed="false" aria-controls="mynode-section-profile">Public profile</button>
+      <button type="button" id="mynode-view-companion" data-node-view="companion" data-ui-icon="agents" aria-pressed="false" aria-controls="mynode-section-companion">Companion</button>
+      <button type="button" id="mynode-view-services" data-node-view="services" data-ui-icon="models" aria-pressed="false" aria-controls="mynode-section-services">Node services</button>
+      <button type="button" id="mynode-view-territory" data-node-view="territory" data-ui-icon="atlas" aria-pressed="false" aria-controls="mynode-section-territory">Territory</button>
+      <button type="button" id="mynode-view-policies" data-node-view="policies" data-ui-icon="governance" aria-pressed="false" aria-controls="mynode-section-policies">Node policies</button>
+      <button type="button" id="mynode-view-preview" data-node-view="preview" data-ui-icon="documents" aria-pressed="false" aria-controls="mynode-section-preview">Public preview</button>
+      <button type="button" id="mynode-view-connection" data-node-view="connection" data-ui-icon="loops" aria-pressed="false" aria-controls="mynode-section-connection">Node connection</button>
       <button type="button" id="mynode-device" data-node-view="device" data-ui-icon="models" aria-pressed="false" aria-controls="ajustes-dispositivo">Device and privacy</button>
+      <button id="node-admission-open" data-ui-icon="evidence" type="button" class="probar"
+                aria-controls="node-identity-advanced" aria-expanded="false">Request Open World access</button>
       <button type="button" class="refrescar" data-refrescar="ajustes" aria-label="Refresh My node" title="Refresh My node" data-acho-control="control-refresh-my-node">Refresh</button>
     </div>
     <p id="mynode-paused" class="node-paused" role="status" hidden>
@@ -605,40 +615,6 @@
         <p id="mini-recovery-state" role="status" aria-live="polite" aria-atomic="true"
            data-state="NO_DATA" data-acho="NO_DATA" data-cause="no_previous_recovery">NO_DATA(no_previous_recovery). No MINI project imported on this device.</p>
       </section>
-      <section id="node-public-template" class="tarjeta"
-               aria-labelledby="node-public-template-title" data-state="DRAFT_ONLY"
-               data-acho="DRAFT_ONLY" data-cause="not_authorized_for_publication">
-        <h3 id="node-public-template-title">Your chatbot · local draft</h3>
-        <p class="pie">These editable defaults are a template for a future public chatbot, not a running model or an Open World identity. Nothing here is published or sent to another server.</p>
-        <p class="pie">Local drafts use unencrypted browser storage. Do not enter passwords, keys, secret data or other people's private information.</p>
-        <label for="node-default-name">Companion display name</label>
-        <input id="node-default-name" maxlength="64" autocomplete="off" value="My companion">
-        <label for="node-default-description">What should your Companion help with?</label>
-        <textarea id="node-default-description" rows="2" maxlength="240" autocomplete="off">A personal experimental assistant for research, writing and learning. Its owner controls its data and permissions.</textarea>
-        <label for="node-default-prompt">Example public chatbot instructions</label>
-        <textarea id="node-default-prompt" rows="5" maxlength="1024" autocomplete="off">You are an experimental PreceptorOS companion. Answer clearly and briefly using only the capabilities available to you. Do not invent facts, tools, connections or actions. Explain uncertainty. Never disclose private information. Your owner must authorize any external action.</textarea>
-        <div class="node-template-actions">
-          <button id="node-default-save" type="button" class="probar">Keep these defaults on this device</button>
-          <button id="node-default-reset" type="button" class="probar">Restore example</button>
-          <button id="node-default-id" type="button" class="probar"
-                  aria-controls="node-identity-id" aria-describedby="node-default-status">Suggest my node ID</button>
-        </div>
-        <p id="node-default-status" role="status" aria-live="polite"
-           data-state="DRAFT_ONLY" data-acho="DRAFT_ONLY" data-cause="not_saved">Editable example only. Nothing saved or sent.</p>
-      </section>
-      <section id="node-admission-path" class="tarjeta" aria-labelledby="node-admission-path-title"
-               data-state="DRAFT_ONLY" data-acho="DRAFT_ONLY" data-cause="admission_requires_owner_review">
-        <h3 id="node-admission-path-title">Bring your node to Open World</h3>
-        <ol aria-label="Node admission steps">
-          <li>Configure an identity on this device. A saved ID is not a deployed node.</li>
-          <li>Prepare an admission request and review it before sending anything. The owner must explicitly consent.</li>
-          <li>Wait for human approval, your signed credential and a verified heartbeat. Only then can Open World show your node as LIVE.</li>
-        </ol>
-        <button id="node-admission-open" type="button" class="probar"
-                aria-controls="node-identity-advanced" aria-expanded="false">Prepare admission request</button>
-        <p id="node-admission-state" class="pie" role="status" aria-live="polite"
-           data-state="DRAFT_ONLY" data-acho="DRAFT_ONLY" data-cause="request_not_sent">No request sent. Review is required.</p>
-      </section>
     <section class="tarjeta" aria-labelledby="node-building-title">
       <h3 id="node-building-title" data-i18n="node_building_title">Identidad local y edificio del nodo</h3>
       <p id="node-building-help" data-i18n="node_building_help">La identidad pública se guarda solo en esta puerta. La llave del latido nunca llega al navegador. La declaración se envía a Aduana únicamente al confirmar.</p>
@@ -665,57 +641,6 @@
       <p id="node-building-status" role="status" aria-live="polite" data-i18n="node_building_none">No se ha declarado ningún edificio desde esta pantalla.</p>
       </details>
     </section>
-    <details class="grupo" id="node-identity-advanced">
-      <summary data-acho-control="control-advanced-admission-tools-review-required">Advanced admission tools (review required)</summary>
-      <p class="pie">These tools do not create a LIVE node and require separate human authorization.</p>
-    <section class="tarjeta" aria-labelledby="nodo-export-title">
-      <h3 id="nodo-export-title" data-i18n="nodo_export_titulo">Identidad del nodo</h3>
-      <p class="pie" data-i18n="nodo_export_ayuda">Elige una cédula ya firmada por ti. Esta app no firma.</p>
-      <form id="nodo-export-form">
-        <label for="nodo-export-file" data-i18n="nodo_export_archivo">Cédula firmada (.json)</label>
-        <input id="nodo-export-file" type="file" accept="application/json,.json" required>
-        <button id="nodo-export-send" type="submit" data-i18n="nodo_export_boton" disabled>Enviar a la aduana</button>
-      </form>
-      <p class="pie" id="nodo-export-estado" role="status" aria-live="polite" data-i18n="nodo_export_espera">Sin cédula seleccionada. No se ha enviado nada.</p>
-    </section>
-    <section class="tarjeta" aria-labelledby="node-registration-title">
-      <h3 id="node-registration-title" data-i18n="node_registration_title">Create a node (proposal)</h3>
-      <p data-i18n="node_registration_help">Sign deployment submits a preliminary review request only after your consent. It never signs a Sovereign credential, grants rack access, or creates a LIVE node.</p>
-      <form id="node-registration-form">
-        <label for="node-registration-name" data-i18n="node_registration_name">Proposed node name</label>
-        <input id="node-registration-name" name="node" required maxlength="48" pattern="nodo\.[0-9]{1,6}\.[a-z0-9][a-z0-9-]{0,30}" autocomplete="off">
-        <label for="node-registration-purpose">Purpose of your node</label>
-        <textarea id="node-registration-purpose" name="purpose" required maxlength="512" rows="3" autocomplete="off"></textarea>
-        <label id="node-registration-alias-label" for="node-registration-alias">Public map name (optional)</label>
-        <input id="node-registration-alias" name="alias" maxlength="64" pattern="[a-z0-9][a-z0-9._\-]{0,63}" autocomplete="off" aria-describedby="node-registration-alias-help">
-        <p class="pie" id="node-registration-alias-help">Lowercase letters, digits, dot, dash. The Sovereign chooses whether and where it appears on the map.</p>
-        <fieldset id="node-registration-roles">
-          <legend id="node-registration-roles-legend">What your node offers</legend>
-          <label class="fila-switch"><input type="checkbox" name="role" value="APP_CLIENT" checked> App client</label>
-          <label class="fila-switch"><input type="checkbox" name="role" value="SENSOR"> Sensor</label>
-          <label class="fila-switch"><input type="checkbox" name="role" value="LOCAL_AI"> Local AI (on this device only)</label>
-          <label class="fila-switch"><input type="checkbox" name="role" value="MODEL_SERVER"> Model server for others</label>
-          <label class="fila-switch"><input type="checkbox" name="role" value="BENCH_WORKER"> Benchmark worker</label>
-        </fieldset>
-        <button type="submit" class="probar" data-i18n="node_registration_preview" data-acho-control="control-preview-deployment-request">Preview deployment request</button>
-        <label class="fila-switch" for="node-registration-consent">
-          <input type="checkbox" id="node-registration-consent" disabled>
-          <span data-i18n="node_registration_consent">I consent to send this preliminary request for human review. An approved and signed node is a separate step.</span>
-        </label>
-        <button type="button" class="probar" id="node-registration-submit" disabled data-i18n="node_registration_submit">Sign deployment · request review</button>
-      </form>
-      <p id="node-registration-signer" role="status" aria-live="polite" data-i18n="node_registration_signer_pending">The phone creates a review request; only the Sovereign may sign the final admission.</p>
-      <p id="node-registration-status" role="status" aria-live="polite" data-i18n="node_registration_draft">Draft only. Nothing has been sent.</p>
-      <pre id="node-registration-preview" data-i18n-aria="node_registration_preview_aria" aria-label="Canonical pending credential preview"></pre>
-      <h4 id="node-admission-title">After the Sovereign approves</h4>
-      <p class="pie" id="node-admission-help">Your device creates and keeps its own keys. Only public, signed material is sent. Approval never gives rack or admin access.</p>
-      <button type="button" class="probar" id="node-admission-finish">Finish admission on this device</button>
-      <button type="button" class="probar" id="node-heartbeat-start">Create my heartbeat key</button>
-      <button type="button" class="probar" id="node-heartbeat-send">Send one heartbeat now</button>
-      <p id="node-admission-status" role="status" aria-live="polite"><span id="node-admission-acho" class="acho-estado" aria-hidden="true"></span><span id="node-admission-sentence">Nothing sent yet.</span></p>
-      <pre id="node-admission-json" aria-label="Aduana answer as JSON"></pre>
-    </section>
-    </details>
     <section class="tarjeta" lang="en" aria-labelledby="companion-onboard-title" hidden>
       <h3 id="companion-onboard-title">Join OpenWorld · propose your one building</h3>
       <p class="pie" id="companion-onboard-help">Fill in your project details to generate a portable handoff draft. The draft stays in your browser until you copy or download it. Nothing is sent, published, or registered here.</p>
@@ -755,6 +680,128 @@
     </details>
     <!-- Day D: creating a building means making a private local draft, not
          requesting Companion admission, sending feedback or publishing. -->
+    <details class="grupo ajustes-grupo" id="mynode-section-access" data-ui-category="access" data-ui-icon="evidence">
+      <summary><h3>Open World access</h3><span class="fold-teaser">Request and track human admission</span></summary>
+      <section id="node-admission-path" class="tarjeta" aria-labelledby="node-admission-path-title"
+               data-state="DRAFT_ONLY" data-acho="DRAFT_ONLY" data-cause="admission_requires_owner_review">
+        <h3 id="node-admission-path-title">Bring your node to Open World</h3>
+        <ol aria-label="Node admission steps">
+          <li>Configure an identity on this device. A saved ID is not a deployed node.</li>
+          <li>Prepare an admission request and review it before sending anything. The owner must explicitly consent.</li>
+          <li>Wait for human approval, your signed credential and a verified heartbeat. Only then can Open World show your node as LIVE.</li>
+        </ol>
+        <p id="node-admission-state" class="pie" role="status" aria-live="polite"
+           data-state="DRAFT_ONLY" data-acho="DRAFT_ONLY" data-cause="request_not_sent">No request sent. Review is required.</p>
+      </section>
+    <details class="grupo" id="node-identity-advanced">
+      <summary data-acho-control="control-advanced-admission-tools-review-required">Advanced admission tools (review required)</summary>
+      <p class="pie">These tools do not create a LIVE node and require separate human authorization.</p>
+    <section class="tarjeta" aria-labelledby="nodo-export-title">
+      <h3 id="nodo-export-title" data-i18n="nodo_export_titulo">Identidad del nodo</h3>
+      <p class="pie" data-i18n="nodo_export_ayuda">Elige una cédula ya firmada por ti. Esta app no firma.</p>
+      <form id="nodo-export-form">
+        <label for="nodo-export-file" data-i18n="nodo_export_archivo">Cédula firmada (.json)</label>
+        <input id="nodo-export-file" type="file" accept="application/json,.json" required>
+        <button id="nodo-export-send" type="submit" data-i18n="nodo_export_boton" disabled>Enviar a la aduana</button>
+      </form>
+      <p class="pie" id="nodo-export-estado" role="status" aria-live="polite" data-i18n="nodo_export_espera">Sin cédula seleccionada. No se ha enviado nada.</p>
+    </section>
+    <section class="tarjeta" aria-labelledby="node-registration-title">
+      <h3 id="node-registration-title" data-i18n="node_registration_title">Create a node (proposal)</h3>
+      <p data-i18n="node_registration_help">Sign deployment submits a preliminary review request only after your consent. It never signs a Sovereign credential, grants rack access, or creates a LIVE node.</p>
+      <form id="node-registration-form">
+        <label for="node-registration-name" data-i18n="node_registration_name">Proposed node name</label>
+        <input id="node-registration-name" name="node" required maxlength="48" pattern="nodo\.[0-9]{1,6}\.[a-z0-9][a-z0-9-]{0,30}" autocomplete="off">
+        <label for="node-registration-purpose">Purpose of your node</label>
+        <textarea id="node-registration-purpose" name="purpose" required maxlength="512" rows="3" autocomplete="off" aria-describedby="node-purpose-boundary"></textarea>
+        <p id="node-purpose-boundary" class="pie">Purpose is part of the local preview. The current browser v2 transport does not include it. Do not assume the reviewer receives this text.</p>
+        <label id="node-registration-alias-label" for="node-registration-alias">Public map name (optional)</label>
+        <input id="node-registration-alias" name="alias" maxlength="64" pattern="[a-z0-9][a-z0-9._\-]{0,63}" autocomplete="off" aria-describedby="node-registration-alias-help">
+        <p class="pie" id="node-registration-alias-help">Lowercase letters, digits, dot, dash. The Sovereign chooses whether and where it appears on the map.</p>
+        <fieldset id="node-registration-roles">
+          <legend id="node-registration-roles-legend">What your node offers</legend>
+          <label class="fila-switch"><input type="checkbox" name="role" value="APP_CLIENT" checked> App client</label>
+          <label class="fila-switch"><input type="checkbox" name="role" value="SENSOR"> Sensor</label>
+          <label class="fila-switch"><input type="checkbox" name="role" value="LOCAL_AI"> Local AI (on this device only)</label>
+          <label class="fila-switch"><input type="checkbox" name="role" value="MODEL_SERVER"> Model server for others</label>
+          <label class="fila-switch"><input type="checkbox" name="role" value="BENCH_WORKER"> Benchmark worker</label>
+        </fieldset>
+        <button type="submit" class="probar" data-i18n="node_registration_preview" data-acho-control="control-preview-deployment-request">Preview deployment request</button>
+        <label class="fila-switch" for="node-registration-consent">
+          <input type="checkbox" id="node-registration-consent" disabled>
+          <span data-i18n="node_registration_consent">I consent to send this preliminary request for human review. An approved and signed node is a separate step.</span>
+        </label>
+        <button type="button" class="probar" id="node-registration-submit" disabled data-i18n="node_registration_submit">Sign deployment · request review</button>
+      </form>
+      <p id="node-registration-signer" role="status" aria-live="polite" data-i18n="node_registration_signer_pending">The phone creates a review request; only the Sovereign may sign the final admission.</p>
+      <p id="node-registration-status" role="status" aria-live="polite" data-i18n="node_registration_draft">Draft only. Nothing has been sent.</p>
+      <pre id="node-registration-preview" data-i18n-aria="node_registration_preview_aria" aria-label="Canonical pending credential preview"></pre>
+    </section>
+    </details>
+
+    </details>
+    <details class="grupo ajustes-grupo" id="mynode-section-profile" data-ui-category="profile" data-ui-icon="identity">
+      <summary><h3>Public profile</h3><span class="fold-teaser">Prepare your public map identity</span></summary>
+      <p class="pie">The admission form owns your optional public alias. Emblem, flag, colors and public link are not connected to a publication contract.</p>
+      <button id="mynode-profile-edit" type="button" class="probar" data-node-jump="node-registration-alias">Edit public map name</button>
+      <button id="mynode-profile-draft" type="button" class="probar" data-node-doc="true">Prepare profile draft in Document Editor</button>
+    </details>
+    <details class="grupo ajustes-grupo" id="mynode-section-companion" data-ui-category="companion" data-ui-icon="agents">
+      <summary><h3>Companion</h3><span class="fold-teaser">Configure your public intelligence locally</span></summary>
+      <section id="node-public-template" class="tarjeta"
+               aria-labelledby="node-public-template-title" data-state="DRAFT_ONLY"
+               data-acho="DRAFT_ONLY" data-cause="not_authorized_for_publication">
+        <h3 id="node-public-template-title">Your chatbot · local draft</h3>
+        <p class="pie">These editable defaults are a template for a future public chatbot, not a running model or an Open World identity. Nothing here is published or sent to another server.</p>
+        <p class="pie">Local drafts use unencrypted browser storage. Do not enter passwords, keys, secret data or other people's private information.</p>
+        <label for="node-default-name">Companion display name</label>
+        <input id="node-default-name" maxlength="64" autocomplete="off" value="My companion">
+        <label for="node-default-description">What should your Companion help with?</label>
+        <textarea id="node-default-description" rows="2" maxlength="240" autocomplete="off">A personal experimental assistant for research, writing and learning. Its owner controls its data and permissions.</textarea>
+        <label for="node-default-prompt">Example public chatbot instructions</label>
+        <textarea id="node-default-prompt" rows="5" maxlength="1024" autocomplete="off">You are an experimental PreceptorOS companion. Answer clearly and briefly using only the capabilities available to you. Do not invent facts, tools, connections or actions. Explain uncertainty. Never disclose private information. Your owner must authorize any external action.</textarea>
+        <div class="node-template-actions">
+          <button id="node-default-save" type="button" class="probar">Keep these defaults on this device</button>
+          <button id="node-default-reset" type="button" class="probar">Restore example</button>
+          <button id="node-default-id" type="button" class="probar"
+                  aria-controls="node-identity-id" aria-describedby="node-default-status">Suggest my node ID</button>
+        </div>
+        <p id="node-default-status" role="status" aria-live="polite"
+           data-state="DRAFT_ONLY" data-acho="DRAFT_ONLY" data-cause="not_saved">Editable example only. Nothing saved or sent.</p>
+      </section>
+
+    </details>
+    <details class="grupo ajustes-grupo" id="mynode-section-services" data-ui-category="services" data-ui-icon="models">
+      <summary><h3>Node services</h3><span class="fold-teaser">Declare the capabilities your node offers</span></summary>
+      <p class="pie">App client, Sensor, Local AI, Model server and Benchmark worker are declarations, not proof of running services.</p>
+      <button id="mynode-services-edit" type="button" class="probar" data-node-jump="node-registration-roles">Edit declared services</button>
+    </details>
+    <details class="grupo ajustes-grupo" id="mynode-section-territory" data-ui-category="territory" data-ui-icon="atlas">
+      <summary><h3>Territory</h3><span class="fold-teaser">Prepare a territory proposal</span></summary>
+      <p class="pie">DRAFT ONLY · prepare land, buildings and resources in a local document. Persistent plot assignment is not verified here.</p>
+      <button id="mynode-territory-draft" type="button" class="probar" data-node-doc="true">Prepare territory draft in Document Editor</button>
+    </details>
+    <details class="grupo ajustes-grupo" id="mynode-section-policies" data-ui-category="policies" data-ui-icon="governance">
+      <summary><h3>Node policies</h3><span class="fold-teaser">Prepare your own rules and access policy</span></summary>
+      <p class="pie">DRAFT ONLY · describe game posture, access, trade and governance. No policy is signed, enforced or published by this screen.</p>
+      <button id="mynode-policy-draft" type="button" class="probar" data-node-doc="true">Prepare policy draft in Document Editor</button>
+    </details>
+    <details class="grupo ajustes-grupo" id="mynode-section-preview" data-ui-category="preview" data-ui-icon="documents">
+      <summary><h3>Public preview</h3><span class="fold-teaser">Review your existing request preview</span></summary>
+      <p class="pie">A local admission preview is available. A rendered public profile or map preview is not connected.</p>
+      <button id="mynode-preview-open" type="button" class="probar" data-node-jump="node-registration-preview">Open admission preview</button>
+    </details>
+    <details class="grupo ajustes-grupo" id="mynode-section-connection" data-ui-category="connection" data-ui-icon="loops">
+      <summary><h3>Node connection</h3><span class="fold-teaser">Manage admission completion and heartbeat</span></summary>
+      <h4 id="node-admission-title">After the Sovereign approves</h4>
+      <p class="pie" id="node-admission-help">Your device creates and keeps its own keys. Only public, signed material is sent. Approval never gives rack or admin access.</p>
+      <button type="button" class="probar" id="node-admission-finish">Finish admission on this device</button>
+      <button type="button" class="probar" id="node-heartbeat-start">Create my heartbeat key</button>
+      <button type="button" class="probar" id="node-heartbeat-send">Send one heartbeat now</button>
+      <p id="node-admission-status" role="status" aria-live="polite"><span id="node-admission-acho" class="acho-estado" aria-hidden="true"></span><span id="node-admission-sentence">Nothing sent yet.</span></p>
+      <pre id="node-admission-json" aria-label="Aduana answer as JSON"></pre>
+
+    </details>
     <details class="grupo room-building" id="room-building" data-ui-category="building" data-ui-icon="building" aria-labelledby="room-building-title">
       <summary data-acho-control="control-create-your-building-create-a-building-draft-on-this-device"><h3 id="room-building-title">Create your building</h3><span class="fold-teaser">Create a building draft on this device</span></summary>
       <p class="pie" id="room-building-help">Prepare one building draft; no identity or ownership is verified here. Make a draft, download it to your device, and decide what to do with it at home. No GitHub account, model, node, or permission is required today.</p>
@@ -1070,7 +1117,7 @@
 <script src="/acho_sonido.js?v=3"></script>
 <script src="/audio_accessibility.js?v=4"></script>
 <script src="/memory_onboarding.js?v=1"></script>
-<script src="/app.js?v=61"></script>
+<script src="/app.js?v=62"></script>
 <!-- Enhancement only: Talk owns routing, identity and authorization. -->
 <script src="/avatar_voice.js?v=9"></script>
 <script src="/mvp_first_run.js?v=3"></script>
