@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icono-512.png?v=2">
 <link rel="apple-touch-icon" sizes="192x192" href="/assets/icono-192.png?v=2">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/app.css?v=78">
+<link rel="stylesheet" href="/app.css?v=79">
 <link rel="stylesheet" href="/hitl.css?v=5">
 </head>
 <body>
@@ -412,9 +412,9 @@
       <label class="data-filter-chip" data-ui-icon="loops"><input type="radio" name="lab-view" value="loops"><span>Loops</span></label>
       <label class="data-filter-chip" data-ui-icon="swarm"><input type="radio" name="lab-view" value="swarm"><span>Swarm</span></label>
       <label class="data-filter-chip" data-ui-icon="models"><input type="radio" name="lab-view" value="models"><span>Models</span></label>
+      <button type="button" class="refrescar" data-refrescar="lab" aria-label="Refresh the Lab" title="Refresh the Lab" data-acho-control="control-refresh-the-lab">Refresh</button>
     </fieldset>
       <button type="button" id="lab-bench-toggle" hidden aria-expanded="false" aria-controls="lab-bench-group">Benchmarks</button>
-      <button type="button" class="refrescar" data-refrescar="lab" aria-label="Refresh the Lab" title="Refresh the Lab" data-acho-control="control-refresh-the-lab">Refresh</button>
     <button id="lab-first-experiment" type="button" class="probar"
             aria-describedby="lab-first-experiment-help">Write experiment plan</button>
     </div>
@@ -564,9 +564,9 @@
       <button type="button" id="mynode-view-preview" data-node-view="preview" data-ui-icon="documents" aria-pressed="false" aria-controls="mynode-section-preview">Public preview</button>
       <button type="button" id="mynode-view-connection" data-node-view="connection" data-ui-icon="loops" aria-pressed="false" aria-controls="mynode-section-connection">Node connection</button>
       <button type="button" id="mynode-device" data-node-view="device" data-ui-icon="models" aria-pressed="false" aria-controls="ajustes-dispositivo">Device and privacy</button>
+      <button type="button" class="refrescar" data-refrescar="ajustes" aria-label="Refresh My node" title="Refresh My node" data-acho-control="control-refresh-my-node">Refresh</button>
       <button id="node-admission-open" data-ui-icon="evidence" type="button" class="probar"
                 aria-controls="node-identity-advanced" aria-expanded="false">Request Open World access</button>
-      <button type="button" class="refrescar" data-refrescar="ajustes" aria-label="Refresh My node" title="Refresh My node" data-acho-control="control-refresh-my-node">Refresh</button>
     </div>
     <p id="mynode-paused" class="node-paused" role="status" hidden>
       My node connections are paused. Talk and documents remain available.

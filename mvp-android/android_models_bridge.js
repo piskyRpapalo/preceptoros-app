@@ -16,7 +16,7 @@
  const box=el("section",{id:"rack-models"});
  box.setAttribute("aria-labelledby","rack-models-title");
  const title=el("h4",{id:"rack-models-title",textContent:"Rack models"});
- const help=el("p",{className:"pie",textContent:"Choose the AI that answers in Talk. «this phone» models run here, offline; rack models run on the device shown. READY means loaded now. Only a completed answer from this APP marks it verified."});
+ const help=el("p",{id:"rack-models-help",className:"pie",textContent:"Choose the AI that answers in Talk. «this phone» models run here, offline; rack models run on the device shown. READY means loaded now. Only a completed answer from this APP marks it verified."});
  const setup=el("button",{type:"button",id:"rack-models-setup",textContent:"Connect to my rack"});
  const refresh=el("button",{type:"button",id:"rack-models-refresh",textContent:"Refresh models"});
  const list=el("div",{id:"rack-models-list",role:"radiogroup"});
@@ -32,8 +32,11 @@
  const unload=el("button",{type:"button",id:"rack-model-unload",textContent:"Unload phone model"});
  const stop=el("button",{type:"button",id:"rack-model-stop",textContent:"Stop",hidden:true});
  for(const b of [setup,refresh,speakToggle,ragToggle,unload,stop])b.style.minHeight="44px";
- box.append(title,help,setup,refresh,list,speakToggle,ragToggle,ragStatus,unload,status,json);
- menu.append(box);
+ box.append(title,list,setup,refresh,status,speakToggle,ragToggle,unload,ragStatus,help);
+ const diagnostics=el("details",{className:"model-available-catalog"});
+ diagnostics.append(el("summary",{textContent:"Model connection details"}),json);
+ box.append(diagnostics);
+ menu.prepend(box);
  form.append(stop);
 
  // ---- one state, every reading ----
@@ -100,9 +103,6 @@
    const r0=el("input",{type:"radio",name:"rack-model",value:"",checked:!chosen});
    mini.append(r0," Mini Orchestrator · local, deterministic");list.append(mini);
    r0.addEventListener("change",()=>{chosen=null;save();toggle.textContent="Mini Orchestrator · local";show("NO_MODEL");});
-   for(const d of (catalog&&catalog.devices)||[])if(d.state!=="ONLINE"){
-     list.append(el("p",{className:"pie",textContent:d.id+" · OFFLINE · "+(d.cause||"").replace(/_/g," ")}));
-   }
    for(const m of (catalog&&catalog.models)||[]){
      const row=el("label",{className:"fila-switch"});
      const r=el("input",{type:"radio",name:"rack-model",value:m.key,checked:!!chosen&&chosen.key===m.key,disabled:!m.chat});
@@ -110,6 +110,9 @@
      r.addEventListener("change",()=>{chosen={key:m.key,name:m.name,device:m.device};save();
        toggle.textContent=m.name+" · "+m.device;show("READY");});
      list.append(row);
+   }
+   for(const d of (catalog&&catalog.devices)||[])if(d.state!=="ONLINE"){
+     list.append(el("p",{className:"pie",textContent:d.id+" · OFFLINE · "+(d.cause||"").replace(/_/g," ")}));
    }
  }
  function save(){try{root.localStorage.setItem(KEY,JSON.stringify(chosen));}catch(e){}}

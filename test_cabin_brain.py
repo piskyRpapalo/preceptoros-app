@@ -58,7 +58,7 @@ class Cabina(unittest.TestCase):
         self.assertLess(len(leer("interface/cabin_brain.js").encode()), 8192)
         sw = leer("interface/sw.js")
         self.assertIn('"/conversacion.js?v=11"', sw)
-        self.assertIn("preceptoros-armazon-v277", sw)
+        self.assertIn("preceptoros-armazon-v278", sw)
 
     @unittest.skipUnless(shutil.which("node"), "node no esta")
     def test_casos_puros(self):

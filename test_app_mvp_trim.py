@@ -95,8 +95,8 @@ class Mvp(unittest.TestCase):
                         talk.index('</details>', talk.index('id="superbot-agent-disclosure"')))
 
     def test_worker_is_not_stale(self):
-        self.assertIn('preceptoros-armazon-v277', SW)
-        for path in ('/app.js?v=63', '/app.css?v=78', '/zonas.js?v=7'):
+        self.assertIn('preceptoros-armazon-v278', SW)
+        for path in ('/app.js?v=63', '/app.css?v=79', '/zonas.js?v=7'):
             self.assertIn(path, HTML)
             self.assertIn(path, SW)
 
