@@ -216,12 +216,17 @@ def _superbot_runs(root):
                 return unavailable("run_ledger_not_private")
         # Bound the existing reader before calling it; never read a linked,
         # nonprivate or oversized run. This is not a concurrent openat fence.
+        expected = []
         with os.scandir(directory) as entries:
             for n, entry in enumerate(entries, 1):
                 if n > 128:
                     return unavailable("run_ledger_budget_exceeded")
                 if not entry.name.startswith("sb-") or not entry.name.endswith(".json"):
                     continue
+                run_id = entry.name[:-5]
+                if not S.RUN_ID.fullmatch(run_id):
+                    return unavailable("run_ledger_entry_invalid")
+                expected.append(run_id)
                 info = entry.stat(follow_symlinks=False)
                 if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
                         or info.st_mode & 0o077 or info.st_nlink != 1
@@ -231,6 +236,10 @@ def _superbot_runs(root):
         if (raw.get("schema") != "preceptoros.superbot-runs/1"
                 or not isinstance(raw.get("runs"), list) or len(raw["runs"]) > 20):
             return unavailable("run_projection_invalid")
+        # The existing reader may omit malformed JSON; a partial ledger must
+        # not be reported as a complete recent projection.
+        if [r.get("run_id") for r in raw["runs"]] != sorted(expected)[-20:]:
+            return unavailable("run_projection_incomplete")
         rows = []
         seen = set()
         for row in raw["runs"]:
