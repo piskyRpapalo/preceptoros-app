@@ -843,7 +843,9 @@ function selectNodeView(view) {
   panel.dataset.nodeView=view;
   for (const section of panel.querySelectorAll(':scope > details.grupo[data-ui-category]')) {
     if (section.hidden) continue;
-    section.open=view==="all" || section.dataset.uiCategory===view;
+    const selected=view==="all" || section.dataset.uiCategory===view;
+    section.dataset.nodeFiltered=String(!selected);
+    section.open=false;
   }
   for (const button of panel.querySelectorAll('button[data-node-view]')) {
     button.setAttribute("aria-pressed",String(button.dataset.nodeView===view));
@@ -866,6 +868,24 @@ for (const id of ["mynode-identity-toggle","mynode-building-toggle"]) {
   const button=$(id), section=button && $(button.getAttribute("aria-controls"));
   section?.addEventListener("toggle",()=>button.setAttribute("aria-expanded",String(section.open)));
 }
+$("panel-ajustes")?.addEventListener("click",event=>{
+  const jump=event.target.closest?.('button[data-node-jump]');
+  const doc=event.target.closest?.('button[data-node-doc]');
+  if (jump && !jump.disabled && jump.getAttribute("aria-disabled")!=="true") {
+    selectNodeView("access");
+    $("mynode-section-access").open=true;
+    const advanced=$("node-identity-advanced"), target=$(jump.dataset.nodeJump);
+    if (advanced) advanced.open=true;
+    if (target) {
+      if (!target.matches("input,textarea,button,select")) target.tabIndex=-1;
+      target.focus();
+    }
+  }
+  if (doc && !doc.disabled && doc.getAttribute("aria-disabled")!=="true") {
+    $("tab-cuaderno")?.click();
+    if ($("notebook-document-editor")?.hidden) $("notebook-document-editor-toggle")?.click();
+  }
+});
 $("talk-all")?.addEventListener("click",()=>{
   const more=$("superbot-agent-disclosure");
   if (more) more.open=false;
@@ -881,12 +901,11 @@ $("talk-all")?.addEventListener("click",()=>{
   if (!open || !advanced || !state || !proposal) return;
   const reflect = () => open.setAttribute("aria-expanded", String(advanced.open));
   open.addEventListener("click", () => {
+    selectNodeView("access");
+    $("mynode-section-access").open=true;
     advanced.open = true;
     reflect();
-    state.textContent = "Review and preview the node request below. Nothing has been sent.";
-    state.dataset.state = "DRAFT_ONLY";
-    state.dataset.acho = "DRAFT_ONLY";
-    state.dataset.cause = "owner_consent_required";
+    state.textContent = "Review the existing request and its status below. Opening this form does not send anything.";
     proposal.focus({ preventScroll: true });
   });
   advanced.addEventListener("toggle", reflect);
@@ -962,6 +981,7 @@ $("mvp-open-node")?.addEventListener("click", () => {
     status.textContent = "NO_DATA(node_identity_controls_unavailable)";
     return;
   }
+  selectNodeView("identity");
   group.open = true;
   status.textContent = "Node identity controls opened. Remote deployment is still NO_DATA(node_deployment_E2E_not_verified).";
   button.focus();
