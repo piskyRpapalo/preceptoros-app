@@ -84,21 +84,22 @@
   const stop = button('hex-avatar-stop', 'Interrupt local voice');
   const mute = button('hex-avatar-mute', 'Mute local voice');
   mute.setAttribute('aria-pressed', 'false');
-  const icon = (el, path) => {
-    if (typeof doc.createElementNS !== 'function') { el.textContent = el.getAttribute('aria-label'); return; }
+  const icon = (el, path, label) => {
+    if (typeof doc.createElementNS !== 'function') { el.textContent = label; return; }
     const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.8');
     svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
     const p = doc.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', path); svg.append(p);
-    el.textContent = ''; el.append(svg); el.title = el.getAttribute('aria-label');
+    const name = doc.createElement('span'); name.className = 'talk-action-label'; name.textContent = label;
+    el.textContent = ''; el.append(svg, name); el.title = el.getAttribute('aria-label');
   };
-  icon(listen, 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8');
-  icon(read, 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6');
-  icon(stop, 'M5 5h14v14H5z');
+  icon(listen, 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8', 'Speak');
+  icon(read, 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6', 'Read');
+  icon(stop, 'M5 5h14v14H5z', 'Interrupt');
   const muteIcon = 'M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6';
   const soundIcon = 'M3 9h4l5-4v14l-5-4H3zM16 8q5 4 0 8M19 5q8 7 0 14';
-  icon(mute, soundIcon);
+  icon(mute, soundIcon, 'Mute');
   const details = doc.createElement('details'); details.id = 'hex-avatar-details';
   const summary = doc.createElement('summary'); summary.id = 'hex-avatar-summary';
   summary.setAttribute('data-acho-control', 'control-voice-evidence');
@@ -106,6 +107,9 @@
   panel.append(style, image, listen, read, stop, mute, details);
   if (typeof controls.insertBefore === 'function' && typeof controls.querySelector === 'function') controls.insertBefore(panel, controls.querySelector('[data-refrescar="conversacion"]'));
   else controls.appendChild(panel);
+  const more = doc.getElementById('superbot-agent-disclosure');
+  const warning = doc.getElementById('talk-voice-warning');
+  if (more && typeof more.appendChild === 'function') more.appendChild(details);
   let epoch = 0, mic = null, muted = false, voice = null, speechRun = 0;
   let lastLocalSTT = Object.freeze({state:'NO_DATA',cause:'not_measured'});
   const state = {
@@ -132,6 +136,12 @@
     status.textContent = line; image.setAttribute('aria-label', line);
     summary.textContent = 'Voice evidence · ' + descriptions[state.state];
     summary.setAttribute('aria-label', summary.textContent);
+    if (warning) {
+      const problem = ['error', 'no_data', 'awaiting_authorization'].includes(state.state);
+      warning.hidden = !problem;
+      warning.textContent = problem ? 'Voice issue' : '';
+      if (more) more.dataset.voiceIssue = String(problem);
+    }
     return Object.freeze(Object.assign({}, state));
   }
   function interrupt(cause) {
@@ -146,7 +156,7 @@
     else project('idle', 'operator_unmuted', 'operator_local_only');
     mute.setAttribute('aria-pressed', String(muted));
     mute.setAttribute('aria-label', muted ? 'Unmute local voice' : 'Mute local voice');
-    icon(mute, muted ? muteIcon : soundIcon);
+    icon(mute, muted ? muteIcon : soundIcon, muted ? 'Unmute' : 'Mute');
   }
 
   // Browser owns explicit capture. STT remains inside the same loopback APP,

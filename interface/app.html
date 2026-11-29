@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icono-512.png?v=2">
 <link rel="apple-touch-icon" sizes="192x192" href="/assets/icono-192.png?v=2">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/app.css?v=69">
+<link rel="stylesheet" href="/app.css?v=70">
 <link rel="stylesheet" href="/hitl.css?v=5">
 </head>
 <body>
@@ -50,7 +50,7 @@
       <button id="modelos-toggle" class="modelos-toggle" type="button"
               aria-haspopup="dialog" aria-expanded="false" aria-controls="modelos-menu" aria-label="Choose model" title="Choose model">
         <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg>
-        <span class="sr">Choose model</span>
+        <span class="talk-action-label">Model</span>
       </button>
     <section id="modelos-menu" class="modelos-menu" role="dialog" aria-label="Model selection" tabindex="-1" hidden>
       <h3 class="sr">Choose a model</h3>
@@ -80,12 +80,13 @@
         <div id="owner-model-slots-mount"></div></details>
     </section>
       </div>
-      <button type="button" class="refrescar" data-refrescar="conversacion" aria-label="Refresh Talk" title="Refresh Talk" data-acho-control="control-refresh-talk"><span aria-hidden="true" class="compact-icon">↻</span><span class="sr">Refresh</span></button>
-      <button type="button" id="mvp-first-run-talk-help" aria-controls="mvp-first-run" aria-expanded="false" data-acho-control="control-talk-help" aria-label="Help" title="Help"><span aria-hidden="true" class="compact-icon">?</span><span class="sr">Help</span></button>
+      <button type="button" class="refrescar" data-refrescar="conversacion" aria-label="Refresh Talk" title="Refresh Talk" data-acho-control="control-refresh-talk"><span aria-hidden="true" class="compact-icon">↻</span><span class="talk-action-label">Refresh</span></button>
+      <button type="button" id="mvp-first-run-talk-help" aria-controls="mvp-first-run" aria-expanded="false" data-acho-control="control-talk-help" aria-label="Help" title="Help"><span aria-hidden="true" class="compact-icon">?</span><span class="talk-action-label">Help</span></button>
       <details class="superbot-agents" id="superbot-agent-disclosure" data-state="NO_DATA"
         data-cause="plan_references_unavailable" data-acho="silent">
-        <summary aria-labelledby="superbot-agent-count" data-acho-control="control-agents">
-          <span class="talk-plan-label">Plan references</span>
+        <summary aria-labelledby="talk-more-label superbot-agent-count" data-acho-control="control-agents">
+          <span id="talk-more-label" class="sr">Talk details, voice evidence and plan references</span><span class="talk-more-icon" aria-hidden="true">⋯</span><span id="talk-voice-warning" hidden>Voice</span>
+          <span class="talk-plan-label sr">Plan references</span>
           <span id="superbot-agent-status-dot" class="superbot-agent-status-dot" aria-hidden="true"></span>
           <span id="superbot-agent-names" class="superbot-agent-names" aria-hidden="true">No plan references</span>
           <span id="superbot-agent-count" class="sr" role="status" aria-live="polite">Agents · plan unavailable</span>
@@ -550,7 +551,8 @@
       My node connections are paused. Talk and documents remain available.
     </p>
     <p class="pie" id="ajustes-estado" role="status" aria-live="polite">NO_DATA: Settings are read when this tab opens.</p>
-    <details class="grupo" id="mvp-journey-guide">
+    <div class="data-row-head" aria-hidden="true"><span>Item</span><span>Description</span></div>
+    <details class="grupo" id="mvp-journey-guide" data-ui-category="configuration" data-ui-icon="babel">
       <summary data-acho-control="control-getting-started-installation-guide-first-steps-instructions-and-i"><h3>Getting started · installation guide</h3><span class="fold-teaser">First steps, instructions and installation</span></summary>
       <p class="pie">These steps are guidance, not verified accomplishments or admission decisions.</p>
       <ol id="mvp-three-steps" aria-label="PreceptorOS in three steps">
@@ -580,7 +582,7 @@
       <p class="pie" id="mvp-tools-status" role="status" aria-live="polite" data-state="HIDDEN" data-acho="HIDDEN">Advanced tools are hidden. Open them in My node.</p>
     </section>
     </details>
-    <details class="grupo ajustes-grupo" id="ajustes-nodo">
+    <details class="grupo ajustes-grupo" id="ajustes-nodo" data-ui-category="configuration" data-ui-icon="identity">
       <summary data-acho-control="control-node-identity-local-node-id-and-identity-controls"><h3 id="ajustes-nodo-titulo">Node identity</h3><span class="fold-teaser">Local node ID and identity controls</span></summary>
       <p class="pie">Read and configure your local node identity. This does not register, deploy or approve a remote node.</p>
       <section id="mini-recovery" class="tarjeta" aria-labelledby="mini-recovery-title">
@@ -750,7 +752,7 @@
     </details>
     <!-- Day D: creating a building means making a private local draft, not
          requesting Companion admission, sending feedback or publishing. -->
-    <details class="grupo tarjeta room-building" id="room-building" aria-labelledby="room-building-title">
+    <details class="grupo tarjeta room-building" id="room-building" data-ui-category="configuration" data-ui-icon="building" aria-labelledby="room-building-title">
       <summary data-acho-control="control-create-your-building-create-a-building-draft-on-this-device"><h3 id="room-building-title">Create your building</h3><span class="fold-teaser">Create a building draft on this device</span></summary>
       <p class="pie" id="room-building-help">Prepare one building draft; no identity or ownership is verified here. Make a draft, download it to your device, and decide what to do with it at home. No GitHub account, model, node, or permission is required today.</p>
       <form id="room-building-form" autocomplete="off">
@@ -767,7 +769,7 @@
       <button type="button" id="room-building-clear" class="probar">Clear draft</button>
       <p class="pie">Created means <strong>local draft only</strong>. OpenWorld publication: NO_DATA(world_publication_not_verified). Your models stay on your device. At the Lisbon table, prepare a docs-only Companion HITL PR if you have GitHub; otherwise keep this draft. Connect your own model at home later. Feedback stays on the node owner's hardware.</p>
     </details>
-    <details class="grupo ajustes-grupo" id="ajustes-dispositivo">
+    <details class="grupo ajustes-grupo" id="ajustes-dispositivo" data-ui-category="configuration" data-ui-icon="models">
       <summary data-acho-control="control-this-device-and-privacy-updates-storage-and-privacy-choices"><h3 id="ajustes-dispositivo-titulo">This device and privacy</h3><span class="fold-teaser">Updates, storage and privacy choices</span></summary>
     <section class="tarjeta" id="app-update" aria-labelledby="app-update-title">
       <h3 id="app-update-title" data-i18n="update_title">This app · install and update</h3>
@@ -797,7 +799,7 @@
       <p class="pie" id="keep-device-status" role="status" aria-live="polite">Not asked yet.</p>
     </section>
     </details>
-    <details class="grupo ajustes-grupo" id="ajustes-voz" hidden>
+    <details class="grupo ajustes-grupo" id="ajustes-voz" data-ui-category="configuration" data-ui-icon="audio" hidden>
       <summary data-acho-control="control-voice-and-creations-optional-voice-and-creation-tools"><h3 id="ajustes-voz-titulo">Voice and creations</h3><span class="fold-teaser">Optional voice and creation tools</span></summary>
     <section class="tarjeta" lang="en" aria-labelledby="creation-voice-title">
       <h3 id="creation-voice-title">Creation voice</h3>
@@ -821,7 +823,7 @@
       <p class="pie" id="creation-publish-status" role="status" aria-live="polite">No creation chosen or sent.</p>
     </section>
     </details>
-    <details class="grupo ajustes-grupo" id="ajustes-puerta" hidden>
+    <details class="grupo ajustes-grupo" id="ajustes-puerta" data-ui-category="configuration" data-ui-icon="evidence" hidden>
       <summary data-acho-control="control-public-gate-and-local-tray-admission-status-and-local-tray"><h3 id="ajustes-puerta-titulo">Public gate and local tray</h3><span class="fold-teaser">Admission status and local tray</span></summary>
     <details class="tarjeta grupo" id="puerta-ajustes">
       <summary id="tx-24">Public gate</summary>
@@ -849,7 +851,8 @@
        data-cause="release_manifest_unverified">PreceptorOS APP · NO_DATA(release_manifest_unverified)</p>
     <p class="pie">Appearance and accessibility apply to this browser only. Your node identity and documents are unchanged.</p>
 
-    <details class="grupo settings-group" id="settings-appearance">
+    <div class="data-row-head" aria-hidden="true"><span>Item</span><span>Description</span></div>
+    <details class="grupo settings-group" id="settings-appearance" data-ui-category="configuration" data-ui-icon="appearance">
       <summary data-acho-control="control-appearance-day-night-or-device-preference"><h3>Appearance</h3><span class="fold-teaser">Day, night or device preference</span></summary>
       <fieldset class="settings-fieldset" id="settings-theme-group">
         <legend>Color theme</legend>
@@ -859,7 +862,7 @@
       </fieldset>
     </details>
 
-    <details class="grupo settings-group" id="settings-accessibility">
+    <details class="grupo settings-group" id="settings-accessibility" data-ui-category="configuration" data-ui-icon="accessibility">
       <summary data-acho-control="control-accessibility-text-size-and-optional-animation"><h3>Accessibility</h3><span class="fold-teaser">Text size and optional animation</span></summary>
       <fieldset class="settings-fieldset" id="settings-text-group">
         <legend>Text size</legend>
@@ -894,7 +897,7 @@
       </section>
     </details>
 
-    <details class="grupo settings-group" id="settings-connection">
+    <details class="grupo settings-group" id="settings-connection" data-ui-category="configuration" data-ui-icon="evidence">
       <summary data-acho-control="control-connection-and-privacy-pause-my-node-and-open-world-without-delet"><h3>Connection and privacy</h3><span class="fold-teaser">Pause My node and Open World without deleting data</span></summary>
       <p class="pie">The Kill switch pauses My node and Open World in this browser. It does not power off hardware, disconnect Talk or revoke remote credentials.</p>
       <button type="button" id="connection-kill" class="connection-kill"
@@ -903,7 +906,7 @@
       <p class="pie" id="settings-connection-note" role="status" aria-live="polite">No changes to stored documents or node identity.</p>
     </details>
 
-    <details class="grupo settings-group" id="settings-about">
+    <details class="grupo settings-group" id="settings-about" data-ui-category="configuration" data-ui-icon="info">
       <summary data-acho-control="control-about-this-app-what-s-local-what-needs-a-service"><h3>About this APP</h3><span class="fold-teaser">What's local, what needs a service</span></summary>
       <p class="pie">PreceptorOS includes Mini Orchestrator. This preview's offline fallback uses deterministic routing; a language-model reply requires a verified model runtime. A successful health check does not prove model inference or node admission.</p>
       <p class="pie">Settings are saved in this browser only. The current installation may be a static preview.</p>
@@ -1055,7 +1058,7 @@
 <script src="/memory_onboarding.js?v=1"></script>
 <script src="/app.js?v=59"></script>
 <!-- Enhancement only: Talk owns routing, identity and authorization. -->
-<script src="/avatar_voice.js?v=8"></script>
+<script src="/avatar_voice.js?v=9"></script>
 <script src="/mvp_first_run.js?v=3"></script>
 <script src="/creation_voice.js?v=1"></script>
 <script src="/keep_device.js?v=1"></script>
