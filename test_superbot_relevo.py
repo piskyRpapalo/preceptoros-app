@@ -364,6 +364,21 @@ class NotebookSuperbotProjection(unittest.TestCase):
         status.assert_not_called()
         self.assertEqual(row["recorded_state"], "OUTCOME_UNKNOWN")
 
+    def test_shared_source_reference_tracks_recorded_run_revision(self):
+        missing = self.read(self.home)["shared_source_ref"]
+        path = self.record(state="RUNNING", receipt=False)
+        running = self.read(self.home)["shared_source_ref"]
+        self.assertNotEqual(missing, running)
+        self.assertEqual(running, self.read(self.home)["shared_source_ref"])
+        row = json.loads(path.read_text())
+        row["state"] = "OUTCOME_UNKNOWN"
+        S._write_run(path, row)
+        unknown = self.read(self.home)["shared_source_ref"]
+        self.assertNotEqual(running, unknown)
+        row["instruction"] = "different private task text"
+        S._write_run(path, row)
+        self.assertEqual(unknown, self.read(self.home)["shared_source_ref"])
+
     def test_nonprivate_and_linked_ledger_entries_are_refused(self):
         path = self.record()
         path.chmod(0o644)
