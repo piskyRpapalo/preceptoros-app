@@ -67,7 +67,7 @@ class CanonicalModelStream(unittest.TestCase):
         from test_modelos_rack import FakeEngine
         self.tmp = tempfile.TemporaryDirectory(prefix="canonical-model-stream-")
         self.addCleanup(self.tmp.cleanup)
-        self.home = self.tmp.name
+        self.home = pathlib.Path(self.tmp.name)
         self.key = "rack-a/qwen3:4b"
         self.model = "qwen3:4b"
         self.digest = hashlib.sha256(b"synthetic model catalog").hexdigest()
@@ -83,6 +83,10 @@ class CanonicalModelStream(unittest.TestCase):
             return patch.start()
 
         fixture(PWA._casa, "raiz", return_value=self.home)
+        # Real guardrails with the product policy, not the owner's effective policy.
+        policy = mock.patch.object(G, "POLICIES_PATH", G.DEFECTO_PATH)
+        policy.start()
+        self.addCleanup(policy.stop)
         fixture(PWA._canales, "_registro", return_value=None)
         self.resolve = fixture(PWA._modelos_rack, "resolve", return_value=("http://100.64.1.2:11434", self.model))
         self.probe = fixture(PWA._modelos_rack, "_get", return_value=self.tags)
@@ -131,6 +135,25 @@ class CanonicalModelStream(unittest.TestCase):
         handler._nodo_local_autorizado = lambda: True
         PWA.PWA._modelos_charla(handler)
         return events, response
+
+    def test_stream_fixture_preconditions_and_diagnostic(self):
+        # Stage labels are fixture-only; the runner emits subtest labels, not tracebacks.
+        try:
+            asked = PWA._canales.di_soberano("orquesta", "preflight",
+                                             base=self.home, request_id="app-" + "f" * 32,
+                                             request_context="rack-stream:preflight", deduplicar=True)
+        except Exception as exc:
+            # Exception type and bounded synthetic stage, never host/private content.
+            detail = str(exc) if isinstance(exc, PWA._canales.CanalRechazado) else type(exc).__name__
+            with self.subTest(stage="ledger_append", detail=detail):
+                self.fail("fixture ledger append must succeed")
+            return
+        self.assertIsInstance(asked["n"], int)
+        events, response = self.call()
+        with self.subTest(stage="stream",
+                          frames=tuple(e.get("e") for e in events),
+                          cause=events[-1].get("cause") if events else response.get("code")):
+            self.assertEqual([e["e"] for e in events], ["loading", "token", "token", "committed", "done"])
 
     def test_commit_before_done_and_replay_after_host_change(self):
         events, response = self.call()

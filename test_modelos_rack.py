@@ -140,6 +140,27 @@ class ModelosRack(unittest.TestCase):
                 self.assertEqual(result, {"state": "NO_DATA", "cause": cause})
                 self.assertNotIn("done", [event["e"] for event in events])
 
+    def test_catalog_digest_requires_unique_exact_model_and_valid_report(self):
+        from unittest import mock
+        base, model = "http://100.64.1.2:11434", "qwen3:4b"
+        digest = "a" * 64
+        with mock.patch.object(m, "_get") as tags:
+            for value in (digest, "sha256:" + digest):
+                tags.return_value = {"models": [{"name": model, "digest": value}]}
+                self.assertEqual(m.catalog_digest(base, model), digest)
+            for rows in ([], [{"name": "other:1b", "digest": digest}],
+                         [{"name": model, "digest": "bad"}],
+                         [{"name": model, "digest": digest}] * 2,
+                         None):
+                tags.return_value = {"models": rows}
+                self.assertIsNone(m.catalog_digest(base, model))
+            tags.side_effect = OSError("fixture unavailable")
+            self.assertIsNone(m.catalog_digest(base, model))
+            calls = tags.call_count
+            self.assertIsNone(m.catalog_digest("https://example.com", model))
+            self.assertIsNone(m.catalog_digest(base, ""))
+            self.assertEqual(tags.call_count, calls)
+
     def test_only_a_completed_turn_marks_e2e(self):
         m.record_e2e("rack-a/qwen3:4b", {"at": "2026-11-23T01:00:00Z"}, self.e2e)
         c = m.catalog(self.hosts, self.e2e, opener=FakeEngine())
