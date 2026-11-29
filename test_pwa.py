@@ -67,7 +67,7 @@ class CanonicalModelStream(unittest.TestCase):
         from test_modelos_rack import FakeEngine
         self.tmp = tempfile.TemporaryDirectory(prefix="canonical-model-stream-")
         self.addCleanup(self.tmp.cleanup)
-        self.home = self.tmp.name
+        self.home = pathlib.Path(self.tmp.name)
         self.key = "rack-a/qwen3:4b"
         self.model = "qwen3:4b"
         self.digest = hashlib.sha256(b"synthetic model catalog").hexdigest()
@@ -83,6 +83,8 @@ class CanonicalModelStream(unittest.TestCase):
             return patch.start()
 
         fixture(PWA._casa, "raiz", return_value=self.home)
+        # Real guardrails with the product policy, not the owner's effective policy.
+        fixture(G, "POLICIES_PATH", return_value=G.DEFECTO_PATH)
         fixture(PWA._canales, "_registro", return_value=None)
         self.resolve = fixture(PWA._modelos_rack, "resolve", return_value=("http://100.64.1.2:11434", self.model))
         self.probe = fixture(PWA._modelos_rack, "_get", return_value=self.tags)
