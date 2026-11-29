@@ -76,6 +76,20 @@ def _get(url, timeout=PROBE_S, body=None, opener=None):
     return json.loads(raw.decode("utf-8"))
 
 
+def catalog_digest(base, name, opener=None):
+    """Report the unique catalog digest, not the bytes of the loaded model."""
+    if not valid_base(base) or not isinstance(name, str) or not MODEL_NAME.fullmatch(name):
+        return None
+    try:
+        tags = _get(base.rstrip("/") + "/api/tags", opener=opener).get("models")
+        matches = [m for m in tags if isinstance(m, dict) and m.get("name") == name]
+        digest = matches[0].get("digest") if len(matches) == 1 else None
+        digest = digest.removeprefix("sha256:") if isinstance(digest, str) else ""
+        return digest if re.fullmatch(r"[a-f0-9]{64}", digest) else None
+    except (AttributeError, TypeError, ValueError, OSError):
+        return None
+
+
 def _e2e(path=None):
     try:
         with open(path or os.environ.get(E2E_FILE_ENV) or DEFAULT_E2E_FILE, encoding="utf-8") as fh:
