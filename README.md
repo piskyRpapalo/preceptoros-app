@@ -174,33 +174,29 @@ the vocabulary.
 The following describes the earlier desktop/source onboarding path, not a verified walkthrough of every Android release. Consult the current installation guide above for package-specific instructions.
 
 - Creates your memory and asks the questions it needs to start.
-- Shows you **the border**: the filter that removes keys, paths and addresses
-  from any text before it leaves your machine. You can read what it removed.
+- Shows you **the border**: a redaction filter for keys, paths and addresses.
+  You can review removals; complete coverage of outgoing data is NO_DATA (not independently verified here).
 - Measures models and keeps the measurements with their date.
 - Installs itself with `install.sh` (Linux: tested on the development
   node; macOS: not tested) or `install.ps1` (Windows: not tested) — it
-  clones the repository for you, checks for `python3` and `git`, and never
-  asks for an administrator password.
+  is described as cloning the repository and checking `python3` and `git`.
+  Current installer behavior on your device is NO_DATA (not retested here).
 
-## What it does not do yet
+## Platform-specific engine and installer limits
 
-- **The engine is not included.** It is executable code written by others, and
-  this project signs data, not programs. You choose it and you fetch it. The
-  binary this code actually calls is `llama-completion`; it is named here on
-  purpose, because a page that promises one engine and runs another sends
-  you to install the wrong thing.
+- **Historical desktop/source installation:** the engine is separate; the documented binary is `llama-completion`.
+- **Android:** the [public installation guide](https://preceptoros.org/get-the-app/) describes APK 0.3.1 (v22, 25 November 2026) with a bundled small model and experimental native inference. Current APK contents, installation and inference are NO_DATA (not independently retested in this revision).
 - **The installers are young.** v1.3 ships `install.sh` (tested on the
   development node) and `install.ps1` (untested: no Windows machine here).
   Their messages are in Spanish, and nobody has timed an install from
   scratch: five minutes is NO_DATA.
 
-## What works, what waits · measured 2026-11-09
+## Historical interface source review · 2026-11-09
 
-This section separates what is verified from what only exists. A file is not a
-capability. Everything below was verified in the source at head `7a210f2c`
-(2026-11-09).
+This section records the source review at head `7a210f2c` (2026-11-09).
+It does not establish current integration, service availability or physical accessibility.
 
-**Working in the interface trunk (`/app`, `interface/app.html`):**
+**Present in the historical interface trunk (`/app`, `interface/app.html`):**
 
 - Nine panels: Command, Talk, Boundary, Notebook, Lab, Harness, Public gate,
   World, Settings.
@@ -218,9 +214,7 @@ capability. Everything below was verified in the source at head `7a210f2c`
 - `oido.py` is a local speech-to-text library. No interface route and no
   microphone control call it. Voice input is NO_DATA, cause: not connected,
   not tested.
-- `dashboard.html`, `consola.js`, `hexelion.html` and `privacy_toggle.html`
-  are superseded surfaces. The server still serves some of their assets.
-  Use `/app`.
+- Earlier dashboard, console, assistant and privacy surfaces were superseded in the historical review. Current legacy asset availability is NO_DATA (not retested). Use `/app`.
 
 **Mission status, design only:** the APP can show mission status as a
 read-only view of the mission catalogs (public and private Mesa). The catalog
@@ -242,9 +236,9 @@ never writes mission state. FIRMO stays with the human.
   not exercised on a device in this audit.
 - Screen-reader states: live regions verified in the source. Test with a
   screen reader on hardware: NO_DATA, cause: not exercised in this audit.
-- Voice output: code path verified. It works only where the browser supplies
-  a voice.
-- Voice input: NO_DATA, cause: `oido.py` is not connected to the interface.
+- Voice output: historical code path observed; current audible output is NO_DATA (not physically tested).
+- Voice input: historical review found `oido.py` disconnected. Current microphone-to-action behavior is NO_DATA (not retested).
+- Machine-readable states: documented state words above; current visual, spoken and machine parity is NO_DATA (no independent end-to-end test in this revision).
 
 ## Requirements
 
