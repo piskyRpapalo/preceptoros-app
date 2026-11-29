@@ -1,5 +1,7 @@
 # Installing PreceptorOS on an Android phone
 
+**Historical installation record (2026-08-22; reading note 2026-11-29).** The current entry point is the [public installation and update guide](https://preceptoros.org/get-the-app/), which describes Android APK 0.3.1 (v22, 25 November 2026). The statements below about APK absence and Termux describe the earlier release, not current availability. Current device installation and inference remain NO_DATA (not independently retested here).
+
 **State, as of 2026-08-22: there are two paths, and only one of them exists.**
 Said first, so nobody downloads what is not there.
 
