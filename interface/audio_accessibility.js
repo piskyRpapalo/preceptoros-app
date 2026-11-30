@@ -351,7 +351,7 @@
       let restricted=false;
       for(let p=el;p&&p!==owner;p=p.parentElement) if(p.hidden||p.inert){restricted=true;break;}
       if(restricted)continue;
-      matches.push({id:row[0],name:row[1],panel});
+      matches.push({id:row[0],name:row[1],panel,kind:row[2],policy:row[3]});
       if(matches.length===16)break;
     }
     return matches;

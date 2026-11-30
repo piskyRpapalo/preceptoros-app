@@ -65,6 +65,7 @@ interface/connection_guard.js
 interface/browser_mini_gate.js
 interface/energia_ui.js
 interface/talk_all.js
+interface/acho_voice_nav.js
 
 # === Plans and HITL ===
 interface/plan_panels.js

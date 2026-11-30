@@ -1,0 +1,18 @@
+'use strict';
+const assert = require('node:assert/strict');
+const V = require('../interface/acho_voice_nav.js');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+ok(V.parse('abre Settings').target === 'settings' && V.parse('abre Settings').verb === 'open', 'Spanish open');
+ok(V.parse('Open All.').target === 'all', 'English open, punctuation trimmed');
+ok(V.parse('Acho, ve a mi nodo').target === 'nodo', 'Acho prefix and «mi» article');
+ok(V.parse('cierra todo').verb === 'close', 'close verb');
+ok(V.parse('hola, ¿qué tal?') === null, 'a message goes to Talk');
+ok(V.parse('abre') === null && V.parse('') === null, 'no target → Talk');
+ok(V.parse('abre ' + 'x'.repeat(80)) === null, 'long text is a message, not a command');
+ok(V.parse('openness is good') === null, 'a word starting with open is not a command');
+ok(V.canon('ajustes') === 'settings' && V.canon('todo') === 'all' && V.canon('mi nodo') === 'my node', 'Spanish aliases map to the APP words');
+ok(V.allowed({ policy: 'local UI', kind: 'navigate' }) && V.allowed({ policy: 'local UI', kind: 'disclosure' }), 'local navigation allowed');
+ok(!V.allowed({ policy: 'owner approval and effect gate', kind: 'activate' }), 'never a signature or effect gate');
+ok(!V.allowed({ policy: 'NO_DATA(action policy)', kind: 'activate' }), 'never an action without a policy');
+ok(!V.allowed({ policy: 'local UI', kind: 'activate' }) && !V.allowed(null), 'never activate, never empty');
+console.log('acho_voice_nav ' + n + '/' + n + ' PASS');
