@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import math
+import os
 
+import helios_energy
 import metricas as _metricas
 
 SCHEMA = "preceptoros.energy-read/1"
@@ -80,9 +82,12 @@ def decir(ficha):
         base = f"Energy: plug reports {watts['valor']} W."
     else:
         base = f"Energy: NO_DATA ({_cause_public(watts.get('causa'))})."
-    return (base + " Battery: NO_DATA (battery_soc_not_instrumented)."
-            " Solar: NO_DATA (solar_generation_not_instrumented)."
-            " Allocation: NO_DATA (solar_cadence_not_operational)."
+    if "anker" in ficha:
+        base += " " + helios_energy.sentence(ficha["anker"])
+    else:
+        base += (" Battery: NO_DATA (battery_soc_not_instrumented)."
+                 " Solar: NO_DATA (solar_generation_not_instrumented).")
+    return (base + " Allocation: NO_DATA (solar_cadence_not_operational)."
             " Read only; no load switching.")
 
 
@@ -97,5 +102,18 @@ def _cause_public(value):
 def respuesta(*, reader=None, clock=None):
     """Identical source for local agents, the app, and voice renderers."""
     d = snapshot(reader=reader, clock=clock)
+    database = os.environ.get("PRECEPTOROS_HELIOS_DB")
+    if database:
+        d = helios_energy.from_store(d, database)
+        d["acho"] = helios_energy.acho_frame(d["anker"], helios_energy.sentence(d["anker"]))
     d["texto"] = decir(d)
     return d
+
+
+def para_conversacion(ficha):
+    """Keep the existing Talk receipt within the 1,024-byte wire limit."""
+    if "anker" not in ficha:
+        return ficha
+    fields = ("esquema", "medido_utc", "estado", "consumo", "bateria",
+              "solar", "reparto", "solo_lectura", "texto")
+    return {name: ficha[name] for name in fields}

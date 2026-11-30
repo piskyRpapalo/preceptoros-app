@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Add the bounded local ENERGY view to the existing native stdio dispatcher."""
+
+import argparse
+import importlib.util
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import energia_estado
+
+
+ENERGY = {
+    "name": "energy_read",
+    "description": "Read the local ENERGY snapshot and its Acho frame.",
+    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+}
+
+
+def handle(native, message):
+    method = message.get("method")
+    params = message.get("params") or {}
+    if method == "tools/list":
+        reply = native.handle(message)
+        reply["result"]["tools"] = [*reply["result"]["tools"], ENERGY]
+        return reply
+    if method == "tools/call" and params.get("name") == ENERGY["name"]:
+        request_id = message.get("id")
+        if params.get("arguments", {}) != {}:
+            return native.err(request_id, -32602, "energy_read takes no arguments")
+        data = json.dumps(energia_estado.respuesta(), ensure_ascii=False, allow_nan=False)
+        return native.resp(request_id, {"content": [{"type": "text", "text": data}]})
+    return native.handle(message)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("native", type=Path, help="Existing local native MCP Python entry point")
+    args = parser.parse_args()
+    path = args.native.resolve(strict=True)
+    sys.path.append(str(path.parent))
+    spec = importlib.util.spec_from_file_location("preceptoros_native", path)
+    native = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(native)
+    for line in sys.stdin:
+        try:
+            message = json.loads(line)
+        except ValueError:
+            reply = native.err(None, -32700, "invalid JSON")
+        else:
+            reply = (handle(native, message) if isinstance(message, dict)
+                     else native.err(None, -32600, "invalid request"))
+        if reply is not None:
+            print(json.dumps(reply, ensure_ascii=False), flush=True)
+
+
+if __name__ == "__main__":
+    main()
