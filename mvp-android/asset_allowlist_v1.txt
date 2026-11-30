@@ -64,6 +64,7 @@ interface/sting.js
 interface/connection_guard.js
 interface/browser_mini_gate.js
 interface/energia_ui.js
+interface/talk_all.js
 
 # === Plans and HITL ===
 interface/plan_panels.js

@@ -192,7 +192,7 @@
     ["mynode-view-preview","Public preview","navigate","local UI",true],
     ["mynode-view-connection","Node connection","navigate","local UI",true],
     ["mynode-device","Device and privacy","navigate","local UI",true],
-    ["talk-all","All conversation","navigate","local UI",true],
+    ["talk-all","All tools","navigate","local UI",true],
     ["node-identity-read","Leer identidad local","activate","NO_DATA(action policy)",true],
     ["node-identity-save","Provisionar identidad local","activate","NO_DATA(action policy)",true],
     ["control-declare-an-assigned-building-requires-verified-local-service","Declare an assigned building (requires verified local service)","disclosure","local UI",false],
