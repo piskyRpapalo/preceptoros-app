@@ -30,6 +30,8 @@
     if (root.MutationObserver) { new root.MutationObserver(gather).observe(row, { childList: true }); } // voice panel and late tools
     all.addEventListener('click', function (e) { e.stopImmediatePropagation(); set(drawer.hidden, false); }, true);
     drawer.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); set(false, true); } });
+    // A tool activated while All is closed (by Acho, voice or script) reveals its place, so focus can return to it.
+    drawer.addEventListener('click', function () { if (drawer.hidden) { set(true, false); } });
     var field = doc.getElementById('dicho');
     if (field) { field.addEventListener('focus', function () { if (!drawer.hidden) { set(false, false); } }); }
     return { row: row, drawer: drawer, set: set };

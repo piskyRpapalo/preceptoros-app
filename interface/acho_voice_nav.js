@@ -27,11 +27,18 @@
   function mount(doc) {
     var form = doc.getElementById('form-chat'), field = doc.getElementById('dicho'), estado = doc.getElementById('estado');
     if (!form || !field || form.dataset.achoVoiceNav) { return null; }
+    if (!estado) { // the public projection has no #estado: one polite live region of our own, screen-reader only
+      estado = doc.createElement('p'); estado.id = 'acho-voice-nav-status'; estado.className = 'sr';
+      estado.setAttribute('role', 'status'); estado.setAttribute('aria-live', 'polite'); form.appendChild(estado);
+    }
     form.dataset.achoVoiceNav = 'on';
     function say(words) { if (estado) { estado.textContent = words; } }
     function tab(target) {
       var tabs = doc.querySelectorAll('[role="tab"]');
-      for (var i = 0; i < tabs.length; i++) { if ((tabs[i].getAttribute('aria-label') || '').toLowerCase() === target) { return tabs[i]; } }
+      for (var i = 0; i < tabs.length; i++) {
+        var name = (tabs[i].getAttribute('aria-label') || tabs[i].textContent || '').trim().toLowerCase();
+        if (name === target) { return tabs[i]; }
+      }
       return null;
     }
     function run(cmd) {
@@ -47,7 +54,7 @@
       var rows = catalog && typeof catalog.find === 'function' ? catalog.find(target) : [];
       var row = null;
       for (var i = 0; i < rows.length; i++) { if (allowed(rows[i])) { row = rows[i]; break; } }
-      if (!row) { say('Acho: no local control named ' + cmd.target + '. Nothing was opened.'); return true; }
+      if (!row) { return false; } // not a local control: the text stays a message for Talk (or the offline MINI)
       var el = doc.getElementById(row.id) || doc.querySelector('[data-acho-control="' + row.id + '"]');
       var owner = doc.getElementById('tab-' + row.panel);
       if (owner) { owner.click(); }
@@ -60,9 +67,9 @@
     }
     form.addEventListener('submit', function (e) {
       var cmd = parse(field.value);
-      if (!cmd) { return; }
+      if (!cmd || !run(cmd)) { return; }
       e.preventDefault(); e.stopImmediatePropagation();
-      if (run(cmd)) { field.value = ''; field.dispatchEvent(new root.Event('input', { bubbles: true })); }
+      field.value = ''; field.dispatchEvent(new root.Event('input', { bubbles: true }));
     }, true);
     return { run: run };
   }

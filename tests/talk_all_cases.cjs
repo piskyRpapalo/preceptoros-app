@@ -34,4 +34,6 @@ ok(m.drawer.children.includes(model), 'selections survive closing: the nodes sta
 all.listeners.click[0]({ stopImmediatePropagation() {} });
 m.drawer.listeners.keydown[0]({ key: 'Escape', preventDefault() {} });
 ok(m.drawer.hidden === true && doc.focused === all, 'Escape closes and returns focus to All');
+m.drawer.listeners.click[0]();
+ok(m.drawer.hidden === false && all.attrs['aria-expanded'] === 'true', 'a tool activated while closed opens All, so focus can return');
 console.log('talk_all ' + n + '/' + n + ' PASS');
