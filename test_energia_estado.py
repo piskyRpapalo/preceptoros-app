@@ -202,6 +202,12 @@ class HeliosContract(unittest.TestCase):
             self.assertEqual(result["anker"]["intervalo_Wh_estimados"]["ac_power_in"], 1.35)
             self.assertIn(result["acho"]["frame"]["atoms"][0]["r"], result["texto"])
             self.assertLess(result["acho"]["frame_bytes"], 1024)
+            self.assertEqual(" ".join(line["tx"] for line in result["acho"]["frame"]["atoms"][0]["i"]),
+                             result["acho"]["frame"]["atoms"][0]["r"])
+            history = E.helios_energy.history(path, 1)
+            self.assertEqual(history["muestras"][0]["intervalo_Wh_estimados"]["ac_power_in"], 1.35)
+            with self.assertRaises(ValueError):
+                E.helios_energy.history(path, 61)
             talk = {"estado": "LECTURA_LOCAL",
                     "respuesta": {"tipo": "energia_local",
                                   "lectura": E.para_conversacion(result)},

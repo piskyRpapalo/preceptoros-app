@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 import sqlite3
+from textwrap import wrap
 
 
 METRICS = {
@@ -143,7 +144,9 @@ def acho_frame(anker, text):
         "v": "preceptoros.acho/1", "id": "helios-energy", "t": 0,
         "cv": [320, 96], "seal": "LIVE" if measured else "NO_DATA",
         "atoms": [{"k": "helios-energy", "r": text, "i": [
-            {"o": "text", "x": 12, "y": 35, "tx": text, "sz": 12, "f": "paper", "s": "ink"}
+            {"o": "text", "x": 12, "y": 24 + index * 18, "tx": line,
+             "sz": 12, "f": "paper", "s": "ink"}
+            for index, line in enumerate(wrap(text, width=40))
         ]}],
         "bands": ["paper", "ink"], "change": [],
         "motion": "NO_DATA", "sound": "NO_DATA",
@@ -156,3 +159,28 @@ def acho_frame(anker, text):
     return {"estado": anker["estado"], "observed_at": anker["observado_utc"],
             "frame": frame, "frame_bytes": len(wire),
             "frame_sha256": sha256(canonical).hexdigest()}
+
+
+def history(database, limit):
+    """Return a bounded local window of station measurements."""
+    if type(limit) is not int or not 1 <= limit <= 60:
+        raise ValueError("history limit must be an integer from 1 to 60")
+    if not database:
+        return {"estado": "NO_DATA", "causa": "helios_store_not_configured", "muestras": []}
+    try:
+        uri = Path(database).resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True, timeout=0.5)) as db:
+            rows = db.execute(
+                "SELECT observed_utc, readings_json, interval_s, interval_wh_json, "
+                "provenance_json FROM samples ORDER BY observed_utc DESC LIMIT ?", (limit,)
+            ).fetchall()
+        samples = [
+            {"observado_utc": row[0], "lecturas": json.loads(row[1]), "intervalo_s": row[2],
+             "intervalo_Wh_estimados": json.loads(row[3]), "procedencia": json.loads(row[4])}
+            for row in rows
+        ]
+    except (OSError, ValueError, sqlite3.Error):
+        return {"estado": "NO_DATA", "causa": "helios_store_unavailable", "muestras": []}
+    if not samples:
+        return {"estado": "NO_DATA", "causa": "ble_sample_missing", "muestras": []}
+    return {"estado": "MEDIDO", "muestras": samples}

@@ -4,11 +4,13 @@
 import argparse
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import energia_estado
+import helios_energy
 
 
 ENERGY = {
@@ -18,20 +20,41 @@ ENERGY = {
 }
 
 
+HISTORY = {
+    "name": "energy_history",
+    "description": "Read up to 60 recent local energy measurements with estimated interval Wh.",
+    "inputSchema": {"type": "object", "properties": {
+        "limit": {"type": "integer", "minimum": 1, "maximum": 60}
+    }, "additionalProperties": False},
+}
+
+
 def handle(native, message):
     method = message.get("method")
     params = message.get("params") or {}
     if method == "tools/list":
         reply = native.handle(message)
-        reply["result"]["tools"] = [*reply["result"]["tools"], ENERGY]
+        reply["result"]["tools"] = [*reply["result"]["tools"], ENERGY, HISTORY]
         return reply
-    if method == "tools/call" and params.get("name") == ENERGY["name"]:
-        request_id = message.get("id")
-        if params.get("arguments", {}) != {}:
+    name = params.get("name")
+    if method != "tools/call" or name not in (ENERGY["name"], HISTORY["name"]):
+        return native.handle(message)
+    request_id = message.get("id")
+    arguments = params.get("arguments", {})
+    if name == ENERGY["name"]:
+        if arguments != {}:
             return native.err(request_id, -32602, "energy_read takes no arguments")
-        data = json.dumps(energia_estado.respuesta(), ensure_ascii=False, allow_nan=False)
-        return native.resp(request_id, {"content": [{"type": "text", "text": data}]})
-    return native.handle(message)
+        result = energia_estado.respuesta()
+    else:
+        if not isinstance(arguments, dict) or arguments.keys() - {"limit"}:
+            return native.err(request_id, -32602, "energy_history takes only limit")
+        try:
+            result = helios_energy.history(os.environ.get("PRECEPTOROS_HELIOS_DB"),
+                                           arguments.get("limit", 15))
+        except ValueError:
+            return native.err(request_id, -32602, "limit must be an integer from 1 to 60")
+    data = json.dumps(result, ensure_ascii=False, allow_nan=False)
+    return native.resp(request_id, {"content": [{"type": "text", "text": data}]})
 
 
 def main():
