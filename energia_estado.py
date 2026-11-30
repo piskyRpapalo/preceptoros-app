@@ -95,7 +95,8 @@ def _cause_public(value):
     allowed = {"meter_endpoint_not_configured", "meter_electrical_incoherent",
                "meter_schema_incomplete", "meter_reference_incomplete",
                "meter_electrical_invalid", "meter_reader_failed",
-               "meter_unreachable", "meter_read_invalid"}
+               "meter_unreachable", "meter_read_invalid",
+               "meter_calibration_unverified", "meter_sample_stale"}
     return value if value in allowed else "meter_read_invalid"
 
 

@@ -199,6 +199,18 @@ class HeliosContract(unittest.TestCase):
             with mock.patch.dict(os.environ, {"PRECEPTOROS_HELIOS_DB": str(path)}):
                 result = E.respuesta(reader=lambda: {"estado": "NO_DATA"})
             self.assertEqual(result["solar"]["valor"], 0)
+            self.assertEqual(result["estructura_energetica"]["nous"]["causa"], "wall_sample_missing")
+            wall = {"estado": "NO_DATA", "causa": "meter_electrical_incoherent",
+                    "declarado": {"Power": {"valor": 130, "unidad": "W"}}}
+            with sqlite3.connect(path) as db:
+                db.execute("CREATE TABLE wall_samples (observed_utc, report_json)")
+                db.execute("INSERT INTO wall_samples VALUES (?, ?)",
+                           (stamp.isoformat(), json.dumps(wall)))
+            with mock.patch.dict(os.environ, {"PRECEPTOROS_HELIOS_DB": str(path)}):
+                result = E.respuesta(reader=lambda: {"estado": "NO_DATA"})
+            self.assertIsNone(result["consumo"]["valor"])
+            self.assertEqual(result["estructura_energetica"]["nous"]["declarado"]["Power"]["valor"], 130)
+            self.assertEqual(result["estructura_energetica"]["bateria"]["carga"]["valor"], 100)
             self.assertEqual(result["anker"]["intervalo_Wh_estimados"]["ac_power_in"], 1.35)
             self.assertIn(result["acho"]["frame"]["atoms"][0]["r"], result["texto"])
             self.assertLess(result["acho"]["frame_bytes"], 1024)

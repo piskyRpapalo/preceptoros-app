@@ -84,6 +84,33 @@ def project(snapshot, sample, *, now, max_age, missing_cause="ble_sample_missing
     return result
 
 
+def energy_structure(anker, wall):
+    missing = {"estado": "NO_DATA", "causa": "wall_sample_missing"}
+    return {
+        "procedencia_topologia": {
+            "pared_nous_anker_rack": "operator_confirmed",
+            "solar": "NO_DATA(solar_physical_connection_unverified)",
+            "bateria": "anker_internal",
+        },
+        "trayectos": [
+            ["pared", "nous", "anker", "rack"],
+            ["solar", "anker"],
+            ["bateria_anker", "anker"],
+        ],
+        "nous": wall if wall is not None else missing,
+        "bateria": {
+            "observado_utc": anker["observado_utc"],
+            "carga": anker["metricas"]["battery_percentage"],
+            "temperatura_unidad": anker["metricas"]["temperature"],
+            "origen_carga": {"estado": "NO_DATA", "causa": "battery_charge_origin_unverified"},
+        },
+        "entrada_ac": anker["metricas"]["ac_power_in"],
+        "entrada_solar": anker["metricas"]["solar_power_in"],
+        "salida_ac": anker["metricas"]["ac_power_out"],
+        "observado_utc_anker": anker["observado_utc"],
+    }
+
+
 def from_store(base, database, *, now=None):
     """Reuse the local energy snapshot and read the latest HELIOS interval."""
     now = now or datetime.now(UTC)
@@ -98,6 +125,13 @@ def from_store(base, database, *, now=None):
                 "SELECT observed_utc, readings_json, interval_s, interval_wh_json, "
                 "provenance_json FROM samples ORDER BY observed_utc DESC LIMIT 1"
             ).fetchone()
+            has_wall = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='wall_samples'"
+            ).fetchone()
+            wall_row = (db.execute(
+                "SELECT observed_utc, report_json FROM wall_samples "
+                "ORDER BY observed_utc DESC LIMIT 1"
+            ).fetchone() if has_wall else None)
             db.execute("COMMIT")
         sample = None
         cause = "ble_sample_missing"
@@ -114,6 +148,18 @@ def from_store(base, database, *, now=None):
             anker["procedencia"] = json.loads(row[4])
         if state:
             anker["espera_s"] = state[2]
+        wall = None
+        if wall_row:
+            stamp = datetime.fromisoformat(wall_row[0])
+            if timedelta(0) <= now - stamp <= timedelta(seconds=120):
+                wall = json.loads(wall_row[1])
+            else:
+                wall = {"estado": "NO_DATA", "causa": "meter_sample_stale",
+                        "observado_utc": wall_row[0]}
+            result["consumo"] = {"estado": "NO_DATA", "valor": None, "unidad": "W",
+                                 "causa": wall["causa"], "fuente": "nous_status8"}
+            result["estado"] = "NO_DATA" if anker["estado"] == "NO_DATA" else "PARCIAL"
+        result["estructura_energetica"] = energy_structure(anker, wall)
         return result
     except (sqlite3.Error, ValueError, OSError, TypeError):
         return project(base, None, now=now, max_age=timedelta(seconds=120),
