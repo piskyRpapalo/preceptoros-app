@@ -65,7 +65,10 @@
       say(row.name + (cmd.verb === 'open' ? ' open.' : ' closed.'));
       return true;
     }
-    form.addEventListener('submit', function (e) {
+    // Window capture runs before the Android model bridge (document capture) and the Mini router (form):
+    // a navigation command never reaches a model; any other text continues untouched.
+    (root.addEventListener ? root : form).addEventListener('submit', function (e) {
+      if (e.target !== form) { return; }
       var cmd = parse(field.value);
       if (!cmd || !run(cmd)) { return; }
       e.preventDefault(); e.stopImmediatePropagation();
