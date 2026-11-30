@@ -69,6 +69,8 @@ interface/sting.js
 interface/connection_guard.js
 interface/browser_mini_gate.js
 interface/energia_ui.js
+interface/talk_all.js
+interface/acho_voice_nav.js
 
 # === Plans ===
 # NOTE: interface/plan_panels.js and interface/plan_composer.js reference /api/ but are

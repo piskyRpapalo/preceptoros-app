@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icono-512.png?v=2">
 <link rel="apple-touch-icon" sizes="192x192" href="/assets/icono-192.png?v=2">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/app.css?v=78">
+<link rel="stylesheet" href="/app.css?v=79">
 <link rel="stylesheet" href="/hitl.css?v=5">
 </head>
 <body>
@@ -48,7 +48,7 @@
   <section class="panel" id="panel-conversacion" role="tabpanel" aria-labelledby="tab-conversacion" tabindex="0" aria-label="Talk">
     <h2 id="h-conversacion" class="sr">Talk</h2>
     <div class="panel-actions" id="talk-actions" role="group" aria-label="Talk actions">
-      <button type="button" id="talk-all" class="view-all" data-ui-icon="all" aria-label="All conversation" title="Show full conversation">All</button>
+      <button type="button" id="talk-all" class="view-all" data-ui-icon="all" aria-label="All tools: models, agents, Refresh and Help" title="All tools: models, agents, Refresh and Help" aria-expanded="false">All</button>
       <div class="talk-model-picker" role="group" aria-label="Model selection">
       <button id="modelos-toggle" class="modelos-toggle" type="button"
               aria-haspopup="dialog" aria-expanded="false" aria-controls="modelos-menu" aria-label="Choose model" title="Choose model">
@@ -1168,5 +1168,7 @@ document.getElementById('tray-read').addEventListener('click', async function ()
 });
 </script>
   <script src="/energia_ui.js?v=2" defer></script>
+  <script src="/talk_all.js?v=1" defer></script>
+  <script src="/acho_voice_nav.js?v=1" defer></script>
 </body>
 </html>

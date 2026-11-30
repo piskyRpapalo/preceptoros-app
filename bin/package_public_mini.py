@@ -28,6 +28,8 @@ FILES = {
     "mini_recovery.js": SOURCE / "mini_recovery.js",
     "mvp_first_run.js": SOURCE / "mvp_first_run.js",
     "superbot_talk.js": SOURCE / "superbot_talk.js",
+    "talk_all.js": SOURCE / "talk_all.js",
+    "acho_voice_nav.js": SOURCE / "acho_voice_nav.js",
     "talk_crab_canvas.js": SOURCE / "talk_crab_canvas.js",
     "face/bubble/openworld_crab_body.js": SOURCE / "face/bubble/openworld_crab_body.js",
     # IMPORTANT: unchanged single source router shared with Android:
@@ -143,10 +145,12 @@ def shell(source: str) -> str:
 """ + app_header + """
 <main id="public-mini-main">
 <section class="panel" id="panel-conversacion" role="tabpanel" aria-labelledby="tab-conversacion" tabindex="0">
-  <header class="panel-cabecera superbot-panel-header"><h2 class="sr">Talk</h2><h3>Agents</h3>
-  """ + agent_disclosure + """
-  </header>
-  """ + intro_help + intro + """
+  <header class="panel-cabecera superbot-panel-header"><h2 class="sr">Talk</h2></header>
+  <!-- v24 Talk first: one thin «All» row; talk_all.js moves every tool below into the All drawer (closed by default). -->
+  <div class="panel-actions" id="talk-actions" role="group" aria-label="Talk actions">
+  <button type="button" id="talk-all" class="view-all" aria-label="All tools: models, agents, Refresh and Help" title="All tools: models, agents, Refresh and Help" aria-expanded="false">All</button>
+  <div class="talk-agents"><h3>Agents</h3>""" + agent_disclosure + """</div>
+  """ + intro_help + """
   <p id="mini-offline-badge" role="status" aria-live="polite" data-state="DETERMINISTIC_ONLY" data-acho="DETERMINISTIC_ONLY">DETERMINISTIC_ONLY · local guide ready. Owner-only network actions are unavailable.</p>
   <div class="talk-model-picker">
     <button id="modelos-toggle" type="button" aria-expanded="false" aria-controls="modelos-menu">Mini Orchestrator · local</button>
@@ -159,7 +163,7 @@ def shell(source: str) -> str:
   </div>
   <p>Ask MINI: “help”, “open Operations Data”, “status”. Unsupported model generation fails closed.</p>
   <button id="mini-start-project" type="button" class="probar">Create project</button>
-  <section class="tarjeta" aria-labelledby="mini-guide-heading">
+  <section class="tarjeta mini-guide-card" aria-labelledby="mini-guide-heading">
     <h3 id="mini-guide-heading">Ask how this MINI works</h3>
     <form id="mini-guide-form">
       <label for="mini-guide-ask">Question about projects, sources, documents, models or deployment</label>
@@ -168,6 +172,8 @@ def shell(source: str) -> str:
     </form>
     <p id="mini-guide-answer" role="status" aria-live="polite" data-state="NO_DATA" data-acho="NO_DATA">Local sources are in the APP code and the referenced publications, not an LLM.</p>
   </section>
+  </div>
+  """ + intro + """
   <ol class="hilo" id="hilo" aria-live="polite" aria-label="Local MINI conversation"></ol>
 </section>
 <section class="panel" id="panel-cuaderno" role="tabpanel" aria-labelledby="tab-cuaderno" tabindex="0" hidden>
@@ -266,6 +272,8 @@ def shell(source: str) -> str:
 <script src="./mvp_first_run.js"></script>
 <script src="./superbot_talk.js"></script>
 <script src="./public-boot.js"></script>
+<script src="./talk_all.js"></script>
+<script src="./acho_voice_nav.js"></script>
 </body>
 </html>
 """
@@ -423,13 +431,24 @@ html[data-mini-contrast=true] .public-mini button{background:#fff;color:#000}
 html[data-reduce-motion=true] #talk-processing .talk-processing-crab{animation:none!important}
 @media (prefers-reduced-motion: reduce){#talk-processing .talk-processing-crab{animation:none!important}}
 @media (max-width:390px){body.public-mini{padding:.4rem}}
+/* v24 Talk first: a thin «All» row; the tools live in the All drawer, closed by default. */
+.public-mini #talk-actions{display:flex;align-items:center;gap:.4rem;margin:.2rem 0 .4rem}
+.public-mini #talk-actions>#talk-all{min-height:2.75rem;min-width:4rem;padding:0 1rem;border-radius:1.4rem;font-weight:700;border:1px solid var(--line);background:transparent;color:var(--ink,#f4efff)}
+.public-mini #talk-actions>#talk-all::before{content:none!important;display:none!important}
+.public-mini #talk-actions>#talk-all::after{content:" ▾"!important}
+.public-mini #talk-actions[data-all-open="true"]>#talk-all{border-color:var(--acento,#b98aff);background:var(--acento-tenue,#3b235e)}
+.public-mini #talk-actions[data-all-open="true"]>#talk-all::after{content:" ▴"}
+.public-mini #talk-all-drawer{border:1px solid var(--line);border-radius:.6rem;padding:.6rem;margin:0 0 .6rem;background:var(--paper)}
+.public-mini #talk-all-drawer[hidden]{display:none!important}
+.public-mini #talk-all-drawer .tarjeta{margin:.5rem 0 0}
+.public-mini .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 """
 SW = r"""/* Public APP static shell. Never intercept or cache /api or remote requests. */
-const CACHE='preceptoros-public-mini-recover-v1';
+const CACHE='preceptoros-public-mini-recover-v2';
 const BASE=new URL('./',self.registration.scope);
 const ASSETS=['./','./index.html','./app.css','./public-mini.css','./documents.js',
 './owner_model_slots.js','./companion_onboarding.js','./node_registration.js',
-'./mini_project_guide.js','./mini_recovery.js','./offline_mini.js','./mvp_first_run.js','./superbot_talk.js',
+'./mini_project_guide.js','./mini_recovery.js','./offline_mini.js','./mvp_first_run.js','./superbot_talk.js','./talk_all.js','./acho_voice_nav.js',
 './talk_crab_canvas.js','./face/bubble/openworld_crab_body.js','./public-boot.js','./manifest.webmanifest',
 './assets/icono-192.png','./assets/icono-512.png','./assets/icono-512-maskable.png'];
 self.addEventListener('install',event=>{

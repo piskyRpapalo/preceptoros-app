@@ -192,7 +192,7 @@
     ["mynode-view-preview","Public preview","navigate","local UI",true],
     ["mynode-view-connection","Node connection","navigate","local UI",true],
     ["mynode-device","Device and privacy","navigate","local UI",true],
-    ["talk-all","All conversation","navigate","local UI",true],
+    ["talk-all","All tools","navigate","local UI",true],
     ["node-identity-read","Leer identidad local","activate","NO_DATA(action policy)",true],
     ["node-identity-save","Provisionar identidad local","activate","NO_DATA(action policy)",true],
     ["control-declare-an-assigned-building-requires-verified-local-service","Declare an assigned building (requires verified local service)","disclosure","local UI",false],
@@ -351,7 +351,7 @@
       let restricted=false;
       for(let p=el;p&&p!==owner;p=p.parentElement) if(p.hidden||p.inert){restricted=true;break;}
       if(restricted)continue;
-      matches.push({id:row[0],name:row[1],panel});
+      matches.push({id:row[0],name:row[1],panel,kind:row[2],policy:row[3]});
       if(matches.length===16)break;
     }
     return matches;

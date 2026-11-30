@@ -2185,3 +2185,35 @@ html[data-theme="dark"] #panel-settings > details.settings-group[data-ui-categor
 #panel-ajustes > details.grupo[data-ui-category] > summary > .fold-teaser { grid-column:3; }
 @media(max-width:420px) { .app-find .find-body { inset-inline-end:-54px; } }
 @media(forced-colors:active) { .app-find > summary,.app-find .find-body,.app-find input,.app-find li button,.find-actions button { background:Canvas; color:CanvasText; border-color:CanvasText; } }
+
+/* v24 Talk first: one thin row — a small «All ▾» and the four voice controls; All opens the existing tools below it. */
+#panel-conversacion #talk-actions { flex-wrap:nowrap; padding:2px; gap:4px; border:0; }
+#panel-conversacion #talk-actions > #talk-all {
+  flex:0 0 auto; width:auto; min-width:64px; height:44px; padding:0 12px; gap:4px;
+  display:inline-flex; align-items:center; border-radius:22px; font-weight:700; font-size:.9rem;
+}
+#panel-conversacion #talk-actions > #talk-all::after { content:"▾"; font-size:.85em; transition:transform .15s; }
+#panel-conversacion #talk-actions[data-all-open="true"] > #talk-all { border-color:var(--acento); background:var(--acento-tenue); }
+#panel-conversacion #talk-actions[data-all-open="true"] > #talk-all::after { transform:rotate(180deg); }
+#panel-conversacion #talk-actions > #hex-avatar-voice { flex:1 1 auto; flex-wrap:nowrap; justify-content:flex-end; }
+#panel-conversacion #talk-actions > #hex-avatar-voice > img { display:none; }
+#panel-conversacion #talk-actions > #hex-avatar-voice .talk-action-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+#panel-conversacion #talk-all-drawer {
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 0; padding:6px;
+  border:1px solid var(--line); border-radius:12px; background:var(--paper, transparent); position:relative;
+}
+#panel-conversacion #talk-all-drawer[hidden] { display:none; }
+#panel-conversacion #talk-all-drawer > button, #panel-conversacion #talk-all-drawer #modelos-toggle {
+  flex:0 0 auto; min-width:44px; height:44px; padding:0 10px; display:inline-flex; align-items:center; gap:6px;
+  border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--ink);
+}
+#panel-conversacion #talk-all-drawer > button::before, #panel-conversacion #talk-all-drawer #modelos-toggle::before { content:none; }
+#panel-conversacion #talk-all-drawer #modelos-toggle svg { width:20px; height:20px; }
+#panel-conversacion #talk-all-drawer > .talk-model-picker { flex:0 0 auto; }
+#panel-conversacion #talk-all-drawer > .superbot-heading { flex:1 1 100%; min-width:0; padding-inline:4px; }
+#panel-conversacion #talk-all-drawer > .superbot-agents { flex:1 1 100%; }
+#panel-conversacion #talk-all-drawer #modelos-menu { inset-inline-start:0; max-width:calc(100vw - 24px); }
+@media (forced-colors:active) { #panel-conversacion #talk-all-drawer, #panel-conversacion #talk-actions > #talk-all { border-color:ButtonText; } }
+@media (prefers-reduced-motion:reduce) { #panel-conversacion #talk-actions > #talk-all::after { transition:none; } }
+#panel-conversacion #talk-all-drawer #modelos-toggle { width:auto; }
+#panel-conversacion #talk-all-drawer > .superbot-agents > summary { min-height:44px; display:flex; align-items:center; }

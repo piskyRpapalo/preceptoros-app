@@ -43,8 +43,9 @@ class Mvp(unittest.TestCase):
         a = HTML.index('id="panel-cuaderno"')
         b = HTML.index('id="panel-lab"', a)
         notebook = HTML[a:b]
-        self.assertEqual(notebook.count('<details class="grupo">'), 7)
-        self.assertNotIn('<details class="grupo" open>', notebook)
+        groups = re.findall(r'<details\b(?=[^>]*\bclass="[^"]*\bgrupo\b[^"]*")[^>]*>', notebook)
+        self.assertEqual(len(groups), 16)
+        self.assertFalse(any(re.search(r'\sopen(?:\s|=|>)', group) for group in groups))
         self.assertIn('id="notebook-title">Operations Data', notebook)
         self.assertIn('id="openworld-frame"', HTML)
         self.assertIn('id="tab-modelos"', HTML)
@@ -78,7 +79,7 @@ class Mvp(unittest.TestCase):
         self.assertIn('id="mvp-first-run-talk-help" aria-controls="mvp-first-run" aria-expanded="false"', talk)
         self.assertEqual(HTML.count('id="hilo"'), 1)
         self.assertEqual(HTML.count('id="form-chat"'), 1)
-        self.assertIn('class="talk-empty"', talk)
+        self.assertRegex(talk, r'class="[^"]*\btalk-empty\b[^"]*"')
         self.assertIn('id="mvp-first-run-reopen"', HTML)
 
     def test_private_product_talk_groups_and_honest_principal(self):
@@ -89,11 +90,11 @@ class Mvp(unittest.TestCase):
         self.assertIn('<h4>Web models</h4>', talk)
         self.assertIn('data-cause="web_connection_not_verified"', talk)
         self.assertGreater(talk.index('id="superbot-orchestrator"'), talk.index('id="superbot-agent-disclosure"'))
-        self.assertLess(talk.index('id="superbot-orchestrator"'), talk.index('</details>'))
+        self.assertLess(talk.index('id="superbot-orchestrator"'), talk.index('</details>', talk.index('id="superbot-agent-disclosure"')))
 
     def test_worker_is_not_stale(self):
-        self.assertIn('preceptoros-armazon-v261', SW)
-        for path in ('/app.js?v=59', '/app.css?v=63', '/zonas.js?v=7'):
+        self.assertIn('preceptoros-armazon-v279', SW)
+        for path in ('/app.js?v=63', '/app.css?v=79', '/zonas.js?v=7'):
             self.assertIn(path, HTML)
             self.assertIn(path, SW)
 
