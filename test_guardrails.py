@@ -589,8 +589,12 @@ class G2_FicherosDeInterfazLimpios(unittest.TestCase):
         INTRINSECOS |= {"AVAILABLE", "WORKING", "WAITING", "BLOCKED", "NEEDS", "READING", "RUNNING"}
         # MVP hidden/available specialist navigation is a UI state, not a redaction policy.
         INTRINSECOS |= {"HIDDEN", "FAIL", "CLOSED"}  # fail-closed profile verification
-        # APP connection and Talk presentation statuses, never scrub policies.
-        INTRINSECOS |= {"CONNECTED", "PAUSED", "PROCESSING", "SIMULATED", "UNAVAILABLE", "PENDING", "PRESENT",
+        # connection_badge.js uses WORDS for its localized state labels, not a policy.
+        INTRINSECOS |= {"WORDS"}
+        # talk_copy.js compares the browser's fixed tagName for its DOM filter, not a policy.
+        INTRINSECOS |= {"BUTTON"}
+        # APP connection (connection_badge.js) and Talk presentation statuses, never scrub policies.
+        INTRINSECOS |= {"CONNECTED", "OFFLINE", "PAUSED", "PROCESSING", "SIMULATED", "UNAVAILABLE", "PENDING", "PRESENT",
                          "IDLE", "SPEAKING", "TONE", "PLAN_REFERENCE", "FRONT_DOOR", "GLIDE", "GREET",
                          "HEIGHT", "NEUTRAL", "PROPUESTA"}
         # Visual-only Agents activity status, never a privacy policy.

@@ -7,6 +7,7 @@ import sqlite3
 import tempfile
 import sys
 import unittest
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest import mock
@@ -185,7 +186,7 @@ class HeliosContract(unittest.TestCase):
                   "time_remaining": {"unit": "h", "value": 250}}
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "history.sqlite"
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.executescript("""
                     CREATE TABLE collector_state (singleton, status, cause, retry_s);
                     CREATE TABLE samples (
@@ -202,7 +203,7 @@ class HeliosContract(unittest.TestCase):
             self.assertEqual(result["estructura_energetica"]["nous"]["causa"], "wall_sample_missing")
             wall = {"estado": "NO_DATA", "causa": "meter_electrical_incoherent",
                     "declarado": {"Power": {"valor": 130, "unidad": "W"}}}
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.execute("CREATE TABLE wall_samples (observed_utc, report_json)")
                 db.execute("INSERT INTO wall_samples VALUES (?, ?)",
                            (stamp.isoformat(), json.dumps(wall)))
@@ -228,7 +229,7 @@ class HeliosContract(unittest.TestCase):
             stale = E.helios_energy.from_store(E.snapshot(reader=lambda: {}),
                                                path, now=stamp + timedelta(seconds=121))
             self.assertEqual(stale["bateria"]["causa"], "ble_sample_stale")
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 self.assertEqual(db.execute("SELECT count(*) FROM samples").fetchone()[0], 1)
 
 if __name__ == "__main__":

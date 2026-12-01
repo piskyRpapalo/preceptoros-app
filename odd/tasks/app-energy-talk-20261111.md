@@ -29,3 +29,10 @@ Target: exact energy question -> one local sensor snapshot, zero `_hexelion_prox
 English-only interface is a separate standing policy; foreign-language **queries** are input, not a localized UI. A new question outside the exact allowlist stays in the model's existing source-verified path; it is not an autonomous planner. Check browser keyboard and ARIA announcement using a real device before calling accessibility E2E. Only add solar-cadence actions after validated battery topology and a fresh Sovereign signature.
 
 **Collision fence:** Notebook [#236](https://github.com/piskyRpapalo/preceptoros-app/pull/236) belongs to its existing APP lane; WEB and Vercel/3DFabrika are not this PR; the old unmerged `codex/app-energy-talk-20261111` prototype is superseded by this tested stack.
+
+## Compatibility follow-up · 2026-12-01
+
+- `helios_energy.py` uses `datetime.timezone.utc` rather than `datetime.UTC`, preserving UTC behavior on Python 3.10–3.14. The temporary SQLite fixtures close each connection after its transaction.
+- Measured directed suite: 124/124 tests on each of Python 3.10, 3.11, 3.12, 3.13 and 3.14 (1 skip each). Python 3.13 energy tests with `-W error::ResourceWarning`: 13/13, no warnings.
+- Reconciled `./bin/pruebas`: 2,876/2,876, 228 suites, 6 runners, 16 skips; sabotage 47/47 detected. `test_privacidad_arbol.py` remains `NO_DATA` because private scan tokens are not mounted.
+- Physical APK/device, Talk audibility, remote/Colony E2E and exact-head CI remain unmeasured; no install or deployment was performed.
