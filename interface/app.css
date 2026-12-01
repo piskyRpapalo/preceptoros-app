@@ -2217,3 +2217,20 @@ html[data-theme="dark"] #panel-settings > details.settings-group[data-ui-categor
 @media (prefers-reduced-motion:reduce) { #panel-conversacion #talk-actions > #talk-all::after { transition:none; } }
 #panel-conversacion #talk-all-drawer #modelos-toggle { width:auto; }
 #panel-conversacion #talk-all-drawer > .superbot-agents > summary { min-height:44px; display:flex; align-items:center; }
+
+/* v24 identity and connection: only the mark is visible; its words stay in the accessibility tree and show for 3 s on tap. */
+.connection-status[data-badge] { font-size:0; gap:0; min-width:44px; min-height:44px; justify-content:center; cursor:pointer; border-radius:22px; }
+.connection-status[data-badge]::before { content:""; display:inline-block; box-sizing:border-box; width:.85rem; height:.85rem; border-radius:50%; background:transparent; border:2px solid #9a8fb5; box-shadow:none; }
+.connection-status[data-badge][data-state="CONNECTED"]::before { background:var(--ok, #2fae63); border-color:var(--ok, #2fae63); box-shadow:0 0 0 3px var(--ok-soft, rgba(47,174,99,.25)); }
+.connection-status[data-badge][data-state="OFFLINE"]::before {
+  content:"✕"; width:auto; height:auto; border:0; border-radius:0; background:none; box-shadow:none; color:#d93a3a; font-size:1.15rem; font-weight:800; line-height:1;
+}
+.connection-status[data-badge]:focus-visible { outline:3px solid var(--acento); outline-offset:2px; }
+.connection-detail { position:absolute; inset-inline-end:8px; top:56px; z-index:30; max-width:min(80vw,320px); padding:6px 10px;
+  border:1px solid var(--line); border-radius:8px; background:var(--paper, #20153d); color:var(--ink); font-size:.85rem; }
+.connection-detail[hidden] { display:none; }
+@media (forced-colors:active) { .connection-status[data-badge][data-state="OFFLINE"]::before { color:CanvasText; } }
+/* v24 Talk: Copy on every message, quiet until needed. */
+#hilo > li > .talk-copy { display:inline-flex; align-self:flex-end; width:auto; max-width:max-content; align-items:center; min-height:44px; min-width:44px; margin-inline-start:6px; padding:0 10px;
+  border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--ink); font-size:.8rem; opacity:.8; }
+#hilo > li > .talk-copy:hover, #hilo > li > .talk-copy:focus-visible { opacity:1; }

@@ -371,6 +371,8 @@ ESTATICOS = {
     "/energia_ui.js": ("energia_ui.js", "application/javascript; charset=utf-8"),
     "/talk_all.js": ("talk_all.js", "application/javascript; charset=utf-8"),
     "/acho_voice_nav.js": ("acho_voice_nav.js", "application/javascript; charset=utf-8"),
+    "/connection_badge.js": ("connection_badge.js", "application/javascript; charset=utf-8"),
+    "/talk_copy.js": ("talk_copy.js", "application/javascript; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "application/javascript; charset=utf-8"),
     "/talk_crab_canvas.js": ("talk_crab_canvas.js", "application/javascript; charset=utf-8"),
@@ -2185,7 +2187,7 @@ class PWA(BaseHTTPRequestHandler):
         # the station model. Keep model citations mandatory in the other path.
         if _energia_intencion.es_consulta(text.strip()):
             try:
-                lectura = _energia_estado.respuesta()
+                lectura = _energia_estado.para_conversacion(_energia_estado.respuesta())
                 receipt = {
                     "estado": "LECTURA_LOCAL",
                     "respuesta": {"tipo": "energia_local", "lectura": lectura},
