@@ -30,6 +30,8 @@ FILES = {
     "superbot_talk.js": SOURCE / "superbot_talk.js",
     "talk_all.js": SOURCE / "talk_all.js",
     "acho_voice_nav.js": SOURCE / "acho_voice_nav.js",
+    "connection_badge.js": SOURCE / "connection_badge.js",
+    "talk_copy.js": SOURCE / "talk_copy.js",
     "talk_crab_canvas.js": SOURCE / "talk_crab_canvas.js",
     "face/bubble/openworld_crab_body.js": SOURCE / "face/bubble/openworld_crab_body.js",
     # IMPORTANT: unchanged single source router shared with Android:
@@ -274,6 +276,8 @@ def shell(source: str) -> str:
 <script src="./public-boot.js"></script>
 <script src="./talk_all.js"></script>
 <script src="./acho_voice_nav.js"></script>
+<script src="./connection_badge.js"></script>
+<script src="./talk_copy.js"></script>
 </body>
 </html>
 """
@@ -345,7 +349,8 @@ BOOT = r"""/* Thin six-panel adapter for the EXISTING APP's owner-safe local mod
    crypto:window.crypto
  });
  const status=id('offline-mini-status');
- if(status){status.hidden=false;status.textContent='DETERMINISTIC_ONLY · shared Mini router, no model or network';}
+ if(status){status.hidden=false;status.textContent='DETERMINISTIC_ONLY · shared Mini router, no model or network';
+   const row=id('talk-actions');if(row)row.appendChild(status);} // v24: technical state lives under All, not on the Talk surface
  const form=id('form-chat');
  if(form && !form.dataset.miniMounted){
    id('mini-offline-badge').textContent='NO_DATA(mini_router_not_loaded)';
@@ -442,13 +447,14 @@ html[data-reduce-motion=true] #talk-processing .talk-processing-crab{animation:n
 .public-mini #talk-all-drawer[hidden]{display:none!important}
 .public-mini #talk-all-drawer .tarjeta{margin:.5rem 0 0}
 .public-mini .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.public-mini #connection-status[data-badge]::before{display:inline-block} /* the unknown mark stays visible as a grey ring */
 """
 SW = r"""/* Public APP static shell. Never intercept or cache /api or remote requests. */
-const CACHE='preceptoros-public-mini-recover-v2';
+const CACHE='preceptoros-public-mini-recover-v3';
 const BASE=new URL('./',self.registration.scope);
 const ASSETS=['./','./index.html','./app.css','./public-mini.css','./documents.js',
 './owner_model_slots.js','./companion_onboarding.js','./node_registration.js',
-'./mini_project_guide.js','./mini_recovery.js','./offline_mini.js','./mvp_first_run.js','./superbot_talk.js','./talk_all.js','./acho_voice_nav.js',
+'./mini_project_guide.js','./mini_recovery.js','./offline_mini.js','./mvp_first_run.js','./superbot_talk.js','./talk_all.js','./acho_voice_nav.js','./connection_badge.js','./talk_copy.js',
 './talk_crab_canvas.js','./face/bubble/openworld_crab_body.js','./public-boot.js','./manifest.webmanifest',
 './assets/icono-192.png','./assets/icono-512.png','./assets/icono-512-maskable.png'];
 self.addEventListener('install',event=>{

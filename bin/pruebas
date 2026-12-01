@@ -251,7 +251,7 @@ UNITTEST=(test_bandeja_lectura test_herencia_web test_app_una_pestana test_keep_
           # no va firmada. Incluye el cruce con la cedula real del rack.
           test_nodo_app
           # Local synthetic account coverage; no key generation or persistence.
-          test_voz_lectura test_talk_all test_acho_voice_nav
+          test_voz_lectura test_talk_all test_acho_voice_nav test_talk_clean
           test_visita_web
           test_rendimiento_vista
           test_cuenta_cangrejo
