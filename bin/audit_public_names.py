@@ -63,10 +63,12 @@ def served_names():
     for source in sources:
         parser = Labels()
         parser.feed((ROOT / source).read_text(encoding="utf-8"))
-        values[source] = sorted(parser.values, key=str.casefold)
+        values[source] = sorted(parser.values, key=lambda value: (value.casefold(), value))
     manifest = json.loads((ROOT / "interface/manifest.json").read_text(encoding="utf-8"))
     values["interface/manifest.json"] = sorted(
-        (x for x in (manifest.get("name"), manifest.get("short_name")) if x), key=str.casefold)
+        (x for x in (manifest.get("name"), manifest.get("short_name")) if x),
+        key=lambda value: (value.casefold(), value),
+    )
     return dict(sorted(values.items()))
 
 

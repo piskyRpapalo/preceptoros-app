@@ -25,10 +25,10 @@ function runFixtures(source,html,owner,sw,Encoder,gate){
   const m={exports:{}};
   new Function("window","module",source)(root,m);
   const api=m.exports,reader=api.controls;
-  check(catalog.length===148,"catalog size");
-  check(new Set(reader.ids()).size===148,"unique stable ids");
+  check(catalog.length===164,"catalog size");
+  check(new Set(reader.ids()).size===164,"unique stable ids");
   check(catalog.every(row=>(row[0].startsWith("owner-")?owner:html).includes((row[4]?'id="':'data-acho-control="')+row[0]+'"')),"all mounts sourced");
-  check(html.includes('/audio_accessibility.js?v=4')&&sw.includes('/audio_accessibility.js?v=4'),"asset alignment");
+  check(html.includes('/audio_accessibility.js?v=5')&&sw.includes('/audio_accessibility.js?v=5'),"asset alignment");
   for(const row of catalog){
     const p=reader.read(row[0]);
     const items=p.frame?.atoms?.[0]?.i||[],cv=p.frame?.cv||[];

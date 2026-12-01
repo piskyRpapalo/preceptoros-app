@@ -1,6 +1,8 @@
 """Closed allowlist gate for APP routes and visible names."""
-import unittest
+import os
+import subprocess
 import sys
+import unittest
 
 import bin.audit_public_names as auditor
 
@@ -10,6 +12,28 @@ class TestPublicInventory(unittest.TestCase):
         import json
         expected = json.loads(auditor.CATALOG.read_text(encoding="utf-8"))
         self.assertTrue(auditor.matches(expected, auditor.observed()))
+
+    def test_visible_name_order_is_stable_across_hash_seeds(self):
+        code = (
+            "import hashlib, json; import bin.audit_public_names as a; "
+            "print(hashlib.sha256(json.dumps(a.served_names(), "
+            "ensure_ascii=False, sort_keys=True).encode()).hexdigest())"
+        )
+        digests = []
+        for seed in ("1", "2"):
+            env = os.environ.copy()
+            env["PYTHONHASHSEED"] = seed
+            result = subprocess.run(
+                [sys.executable, "-c", code],
+                cwd=auditor.ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            digests.append(result.stdout.strip())
+        self.assertEqual(digests[0], digests[1], "visible name order depends on PYTHONHASHSEED")
 
     def test_unreviewed_name_is_detected(self):
         import json

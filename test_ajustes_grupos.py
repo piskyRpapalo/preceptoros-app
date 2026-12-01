@@ -9,6 +9,9 @@ GROUPS = [("ajustes-nodo","Node identity",["node-building-title", "nodo-export-t
           ("ajustes-dispositivo","This device and privacy",["app-update-title","keep-device-title"]),
           ("ajustes-voz","Voice and creations",["creation-voice-title", "creation-publish-title"]),
           ("ajustes-puerta","Public gate and local tray",["puerta-ajustes","tray-heading"])]
+MY_NODE_SECTIONS = ["mynode-section-access", "mynode-section-profile", "mynode-section-companion",
+                    "mynode-section-services", "mynode-section-territory", "mynode-section-policies",
+                    "mynode-section-preview", "mynode-section-connection"]
 
 
 class Balance(HTMLParser):
@@ -37,8 +40,10 @@ class SettingsGroups(unittest.TestCase):
 
     def test_four_groups_in_order_each_holding_its_cards(self):
         panel = self.panel()
-        found = re.findall(r'<details class="grupo ajustes-grupo" id="([a-z-]+)"', panel)
+        found = re.findall(r'<details class="grupo ajustes-grupo" id="(ajustes-(?:nodo|dispositivo|voz|puerta))"', panel)
         self.assertEqual(found, [g for g, _, _ in GROUPS])
+        extra_groups = re.findall(r'<details class="grupo ajustes-grupo" id="(mynode-section-[a-z]+)"', panel)
+        self.assertEqual(extra_groups, MY_NODE_SECTIONS)
         bounds = [panel.index('id="%s"' % g) for g, _, _ in GROUPS] + [len(panel)]
         for i, (gid, title, cards) in enumerate(GROUPS):
             chunk = panel[bounds[i]:bounds[i + 1]]
