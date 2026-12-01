@@ -21,7 +21,7 @@ class App11UIP0(unittest.TestCase):
         bridge = (R/'mvp-android/app/src/main/res/raw/local_bridge.js').read_text()
         self.assertIn("window !== window.top || window.location.href !== 'https://preceptoros.mvp.local/app.html'", bridge)
         self.assertIn('version: () => version', bridge)
-        self.assertIn('Installed Android application version', self.html)
+        self.assertIn('Installed version, shell and cache evidence', self.html)
         self.assertIn('NO_DATA(not_native_android)', self.html)
         self.assertIn('data-cause="native_version_not_checked"', self.html)
         self.assertNotIn('v8 · 0.3.1-mini-recovery</output>', self.html)
@@ -42,7 +42,8 @@ class App11UIP0(unittest.TestCase):
         self.assertRegex(self.css, r'#talk-processing \.talk-processing-crab\s*\{\s*animation: talk-crab-sidestep 9s linear infinite alternate')
         # Superseded 2026-11-23 by the Sovereign's Tank 3 order: the crossing stays bounded, but at rest the crab
         # stands still and moves only on engine states (see test_talk_crab_rest.py).
-        self.assertIn("scene=active()?'processing':'rest'", self.crab)
+        self.assertIn("const busy=active(), idle=box.dataset.state==='IDLE';", self.crab)
+        self.assertIn("scene=busy?'processing':voiceScene()!=='rest'?voiceScene():settling?'settle':'rest';", self.crab)
         self.assertIn("animation-play-state: paused", self.css)
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.css)
         self.assertIn('animation: none !important',self.css)

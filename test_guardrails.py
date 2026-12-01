@@ -54,6 +54,31 @@ PREFIJOS_CUBIERTOS = [
 # Forma de un identificador de regla ajeno (letra + número, p. ej. "D31").
 FORMA_ID_REGLA = re.compile(r"\b[A-Z]\d{1,3}\b")
 
+
+def normalizar_comandos_svg(contenido):
+    def normalizar_datos(datos):
+        return re.sub(r"(?<![A-Za-z])M(?=-?\d)", "M ", datos)
+
+    def normalizar_atributo(match):
+        return match.group(1) + normalizar_datos(match.group(2)) + match.group(3)
+
+    contenido = re.sub(
+        r"(<path\b[^>]*\bd=[\"'])([^\"']*)([\"'])",
+        normalizar_atributo,
+        contenido,
+        flags=re.I,
+    )
+    contenido = re.sub(
+        r"(icon\(\s*[^,()]+,\s*[\"'])([^\"']*)([\"'])",
+        normalizar_atributo,
+        contenido,
+    )
+    return re.sub(
+        r"((?:const|let|var)\s+[\w$]*(?:Icon|Path)\s*=\s*[\"'])([^\"']*)([\"'])",
+        normalizar_atributo,
+        contenido,
+    )
+
 # Rutas absolutas que jamás deben viajar en un mensaje mostrado al usuario.
 RUTA_EN_MENSAJE = re.compile(r"/(?:home|mnt|srv|opt|var|media|Users)/")
 
@@ -471,13 +496,20 @@ class G2_FicherosDeInterfazLimpios(unittest.TestCase):
 
     def test_la_interfaz_no_lleva_ids_de_regla_ni_rutas_locales(self):
         for fichero in self.ficheros():
-            contenido = fichero.read_text(encoding="utf-8")
+            contenido = normalizar_comandos_svg(fichero.read_text(encoding="utf-8"))
             self.assertIsNone(
                 FORMA_ID_REGLA.search(contenido), f"ID de regla ajeno en {fichero.name}"
             )
             self.assertIsNone(
                 RUTA_EN_MENSAJE.search(contenido), f"ruta local en {fichero.name}"
             )
+
+    def test_svg_path_coordinates_do_not_hide_rule_ids(self):
+        self.assertIsNone(FORMA_ID_REGLA.search(normalizar_comandos_svg('<path d="M9 2"/>')))
+        self.assertIsNone(FORMA_ID_REGLA.search(normalizar_comandos_svg("icon(listen, 'M9 5 0 z', 'Speak')")))
+        self.assertIsNone(FORMA_ID_REGLA.search(normalizar_comandos_svg("const muteIcon = 'M3 9h4l5-4v14';")))
+        self.assertIsNotNone(FORMA_ID_REGLA.search(normalizar_comandos_svg('<path id="M9" d="M9 2"/>')))
+        self.assertIsNotNone(FORMA_ID_REGLA.search(normalizar_comandos_svg('const rule = "M9";')))
 
     def test_la_interfaz_solo_nombra_politicas_que_existen(self):
         g = cargar(self)
@@ -557,8 +589,12 @@ class G2_FicherosDeInterfazLimpios(unittest.TestCase):
         INTRINSECOS |= {"AVAILABLE", "WORKING", "WAITING", "BLOCKED", "NEEDS", "READING", "RUNNING"}
         # MVP hidden/available specialist navigation is a UI state, not a redaction policy.
         INTRINSECOS |= {"HIDDEN", "FAIL", "CLOSED"}  # fail-closed profile verification
-        # APP connection and Talk presentation statuses, never scrub policies.
-        INTRINSECOS |= {"CONNECTED", "PAUSED", "PROCESSING", "SIMULATED", "UNAVAILABLE", "PENDING", "PRESENT",
+        # connection_badge.js uses WORDS for its localized state labels, not a policy.
+        INTRINSECOS |= {"WORDS"}
+        # talk_copy.js compares the browser's fixed tagName for its DOM filter, not a policy.
+        INTRINSECOS |= {"BUTTON"}
+        # APP connection (connection_badge.js) and Talk presentation statuses, never scrub policies.
+        INTRINSECOS |= {"CONNECTED", "OFFLINE", "PAUSED", "PROCESSING", "SIMULATED", "UNAVAILABLE", "PENDING", "PRESENT",
                          "IDLE", "SPEAKING", "TONE", "PLAN_REFERENCE", "FRONT_DOOR", "GLIDE", "GREET",
                          "HEIGHT", "NEUTRAL", "PROPUESTA"}
         # Visual-only Agents activity status, never a privacy policy.
@@ -581,7 +617,11 @@ class G2_FicherosDeInterfazLimpios(unittest.TestCase):
         # HEX-NODE3 v2: the roles a node offers in deployment-request/2 are contract values, not scrub policies.
         INTRINSECOS |= {"APP_CLIENT", "SENSOR", "LOCAL_AI", "MODEL_SERVER", "BENCH_WORKER"}
         # HEX-NODE3-07: what an independent read of the public map says about this alias; not LIVE, not a policy.
-        INTRINSECOS |= {"LISTED", "NOT_LISTED"}
+        INTRINSECOS |= {"ACHO", "ALIAS", "LISTED", "NOT_LISTED"}
+        # APP public labels, state values and product/source names, not redaction policies.
+        INTRINSECOS |= {"DRAFT", "JOYERO", "NO_INDICATOR", "ONLY", "SWARM", "WCAG"}
+        # Deterministic voice-parser grammar, not a redaction policy.
+        INTRINSECOS |= {"VERBS"}
         # B-05 WAV RIFF is an audio container marker, not a redaction policy.
         INTRINSECOS |= {"RIFF", "WAVE", "POST", "LOCAL_TRANSCRIPT_ONLY", "MEASURED"}
         for fichero in self.ficheros():

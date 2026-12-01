@@ -1,7 +1,7 @@
 """Offline projection prototype for the existing PreceptorOS ENERGY snapshot."""
 
 from contextlib import closing
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
 import math
@@ -33,7 +33,7 @@ def project(snapshot, sample, *, now, max_age, missing_cause="ble_sample_missing
         try:
             instant = datetime.fromisoformat(sample["observed_at"])
             if instant.tzinfo is not None and instant <= now:
-                stamp = instant.astimezone(UTC).isoformat()
+                stamp = instant.astimezone(timezone.utc).isoformat()
                 if now - instant > max_age:
                     cause = "ble_sample_stale"
                 elif isinstance(sample.get("readings"), dict):
@@ -113,7 +113,7 @@ def energy_structure(anker, wall):
 
 def from_store(base, database, *, now=None):
     """Reuse the local energy snapshot and read the latest HELIOS interval."""
-    now = now or datetime.now(UTC)
+    now = now or datetime.now(timezone.utc)
     try:
         uri = Path(database).resolve().as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True, timeout=0.5)) as db:

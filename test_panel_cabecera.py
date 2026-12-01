@@ -1,4 +1,4 @@
-"""Six public panel headers; specialist readers live inside disclosure groups."""
+"""Six public panel titles; specialist readers live inside disclosure groups."""
 import pathlib
 import re
 import unittest
@@ -52,12 +52,16 @@ class PanelHeader(unittest.TestCase):
         self.p = Headers()
         self.p.feed(HTML)
 
-    def test_every_panel_opens_with_one_header_and_one_title(self):
+    def test_every_panel_opens_with_one_accessible_title(self):
         self.assertEqual(sorted(self.p.found), sorted(PANELS))
         for panel in PANELS:
             info = self.p.found[panel]
-            self.assertEqual(info["first"], "header", panel)
-            self.assertEqual(info["h2"], 1, panel)
+            if panel == "conversacion":
+                self.assertEqual(info["first"], "h2", panel)
+                self.assertEqual(HTML.count('<h2 id="h-conversacion" class="sr">Talk</h2>'), 1)
+            else:
+                self.assertEqual(info["first"], "header", panel)
+                self.assertEqual(info["h2"], 1, panel)
 
     def test_status_lines_and_english_names(self):
         for panel in PANELS:

@@ -23,7 +23,8 @@ class TalkCrabRest(unittest.TestCase):
         self.assertNotIn("planGreeting", JS)
         self.assertNotIn("scene='walking'", JS)
         self.assertNotIn("setTimeout(", JS)
-        self.assertIn("scene=active()?'processing':'rest'", JS)
+        self.assertIn("const busy=active(), idle=box.dataset.state==='IDLE';", JS)
+        self.assertIn("scene=busy?'processing':voiceScene()!=='rest'?voiceScene():settling?'settle':'rest';", JS)
 
 
 if __name__ == "__main__":
