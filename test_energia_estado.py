@@ -2,14 +2,18 @@
 import io
 import json
 import os
+from pathlib import Path
+import sqlite3
+import tempfile
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(__file__))
 import energia_estado as E
+import estado_compacto
 import metricas as M
 
 
@@ -168,6 +172,64 @@ class MiniHtmlEnergyContract(unittest.TestCase):
         self.assertNotIn('cmnd=Power', js)
         self.assertNotIn('fetch("http', js)
 
+
+
+class HeliosContract(unittest.TestCase):
+    def test_readonly_live_stale_and_talk_budget(self):
+        stamp = datetime.now(timezone.utc) - timedelta(seconds=1)
+        values = {"battery_percentage": {"unit": "%", "value": 100},
+                  "solar_power_in": {"unit": "W", "value": 0},
+                  "ac_power_in": {"unit": "W", "value": 81},
+                  "ac_power_out": {"unit": "W", "value": 80},
+                  "temperature": {"unit": "°C", "value": 31},
+                  "time_remaining": {"unit": "h", "value": 250}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "history.sqlite"
+            with sqlite3.connect(path) as db:
+                db.executescript("""
+                    CREATE TABLE collector_state (singleton, status, cause, retry_s);
+                    CREATE TABLE samples (
+                        observed_utc, readings_json, interval_s, interval_wh_json, provenance_json
+                    );
+                    INSERT INTO collector_state VALUES (1, 'MEASURED', NULL, 60);
+                """)
+                db.execute("INSERT INTO samples VALUES (?, ?, ?, ?, ?)",
+                           (stamp.isoformat(), json.dumps(values), 60,
+                            '{"ac_power_in":1.35}', '{"source":"anker_solix_ble"}'))
+            with mock.patch.dict(os.environ, {"PRECEPTOROS_HELIOS_DB": str(path)}):
+                result = E.respuesta(reader=lambda: {"estado": "NO_DATA"})
+            self.assertEqual(result["solar"]["valor"], 0)
+            self.assertEqual(result["estructura_energetica"]["nous"]["causa"], "wall_sample_missing")
+            wall = {"estado": "NO_DATA", "causa": "meter_electrical_incoherent",
+                    "declarado": {"Power": {"valor": 130, "unidad": "W"}}}
+            with sqlite3.connect(path) as db:
+                db.execute("CREATE TABLE wall_samples (observed_utc, report_json)")
+                db.execute("INSERT INTO wall_samples VALUES (?, ?)",
+                           (stamp.isoformat(), json.dumps(wall)))
+            with mock.patch.dict(os.environ, {"PRECEPTOROS_HELIOS_DB": str(path)}):
+                result = E.respuesta(reader=lambda: {"estado": "NO_DATA"})
+            self.assertIsNone(result["consumo"]["valor"])
+            self.assertEqual(result["estructura_energetica"]["nous"]["declarado"]["Power"]["valor"], 130)
+            self.assertEqual(result["estructura_energetica"]["bateria"]["carga"]["valor"], 100)
+            self.assertEqual(result["anker"]["intervalo_Wh_estimados"]["ac_power_in"], 1.35)
+            self.assertIn(result["acho"]["frame"]["atoms"][0]["r"], result["texto"])
+            self.assertLess(result["acho"]["frame_bytes"], 1024)
+            self.assertEqual(" ".join(line["tx"] for line in result["acho"]["frame"]["atoms"][0]["i"]),
+                             result["acho"]["frame"]["atoms"][0]["r"])
+            history = E.helios_energy.history(path, 1)
+            self.assertEqual(history["muestras"][0]["intervalo_Wh_estimados"]["ac_power_in"], 1.35)
+            with self.assertRaises(ValueError):
+                E.helios_energy.history(path, 61)
+            talk = {"estado": "LECTURA_LOCAL",
+                    "respuesta": {"tipo": "energia_local",
+                                  "lectura": E.para_conversacion(result)},
+                    "causa": "local_energy_tool;model_not_invoked"}
+            self.assertLess(len(estado_compacto.serializar_objeto(talk)), 1024)
+            stale = E.helios_energy.from_store(E.snapshot(reader=lambda: {}),
+                                               path, now=stamp + timedelta(seconds=121))
+            self.assertEqual(stale["bateria"]["causa"], "ble_sample_stale")
+            with sqlite3.connect(path) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM samples").fetchone()[0], 1)
 
 if __name__ == "__main__":
     unittest.main()
