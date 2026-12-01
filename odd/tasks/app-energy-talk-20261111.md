@@ -33,6 +33,7 @@ English-only interface is a separate standing policy; foreign-language **queries
 ## Compatibility follow-up · 2026-12-01
 
 - `helios_energy.py` uses `datetime.timezone.utc` rather than `datetime.UTC`, preserving UTC behavior on Python 3.10–3.14. The temporary SQLite fixtures close each connection after its transaction.
-- Measured directed suite: 124/124 tests on each of Python 3.10, 3.11, 3.12, 3.13 and 3.14 (1 skip each). Python 3.13 energy tests with `-W error::ResourceWarning`: 13/13, no warnings.
+- Full Python discovery (`python3.10`–`python3.14 -m unittest discover -p 'test_*.py'`): 2,734 tests and `OK` per runtime; 24 skips on 3.10–3.13, 16 on 3.14. Runs emit existing `ResourceWarning`s and a duplicate ZIP-name warning; neither fails the suite.
+- Directed suite: 124/124 per runtime (1 skip each). Python 3.13 energy tests with `-W error::ResourceWarning`: 13/13, no warnings.
 - Reconciled `./bin/pruebas`: 2,876/2,876, 228 suites, 6 runners, 16 skips; sabotage 47/47 detected. `test_privacidad_arbol.py` remains `NO_DATA` because private scan tokens are not mounted.
 - Physical APK/device, Talk audibility, remote/Colony E2E and exact-head CI remain unmeasured; no install or deployment was performed.
