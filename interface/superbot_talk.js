@@ -42,11 +42,12 @@
     if(!heading||!label||!list||!detail||!names)return {state:"NO_DATA",cause:"missing_mount"};
     if(!p||p.state!=="shown"||!Array.isArray(p.tasks)){
       heading.textContent="Primary orchestrator · NO_DATA(selection not verified)";
-      label.textContent="Agents · plan unavailable";
+      const cause=clean(p?.cause,80)||"plan_references_unavailable";
+      const message="Agents · plan unavailable ("+cause.replace(/_/g," ")+")";
+      if(label.textContent!==message)label.textContent=message;
       names.textContent="No plan references";
       hint.textContent="This view shows plan references, not connected agents. Load a plan to inspect references; connectivity and authorization are not checked here.";
       list.replaceChildren();detail.replaceChildren();detail.hidden=true;agents=[];selected=null;lastSignature="";
-      const cause=clean(p?.cause,80)||"plan_references_unavailable";
       state("NO_DATA",cause);
       return {state:"NO_DATA",cause,count:null};
     }
