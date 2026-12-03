@@ -14,10 +14,14 @@ const base=process.env.PREVIEW_URL||'http://127.0.0.1:18896/app.html';
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.setViewport({width,height:720});
     await page.goto(base+(synthetic?'?plan=synthetic':''),{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>window.PreceptorSuperbotTalk && (
-      !location.search.includes('synthetic') ||
-      document.getElementById('superbot-agent-disclosure')?.dataset.state==='SYNTHETIC'
-    ));
+    await page.waitForFunction(()=>{
+     const rail=document.getElementById('superbot-agent-disclosure');
+     const label=document.getElementById('superbot-agent-count');
+     if(!window.PreceptorSuperbotTalk||!rail||!label)return false;
+     return location.search.includes('synthetic')
+      ? rail.dataset.state==='SYNTHETIC'
+      : label.textContent.startsWith('Agents · plan unavailable (');
+    });
     const proof=await page.evaluate(()=>{
      const d=document.getElementById('superbot-agent-disclosure'),
        summary=d.querySelector('summary'),dot=document.getElementById('superbot-agent-status-dot'),
@@ -34,7 +38,8 @@ const base=process.env.PREVIEW_URL||'http://127.0.0.1:18896/app.html';
        sourceState:d.dataset.state,sourceCause:d.dataset.cause,sourceAcho:d.dataset.acho,
        summaryBackground:ss.backgroundColor,borderWidth,
        hiddenText:ts.position==='absolute'&&ts.width==='1px',
-       label:text.textContent,accessible:summary.getAttribute('aria-labelledby')==='superbot-agent-count',
+       label:text.textContent,accessible:(summary.getAttribute('aria-labelledby')||'').split(/\s+/).includes('superbot-agent-count') &&
+       text.getAttribute('role')==='status' && text.getAttribute('aria-live')==='polite',
        headerHeight:Math.round(header.getBoundingClientRect().height),
        overflow:document.documentElement.scrollWidth>innerWidth,
        title:h.textContent.trim(),listed:[...document.querySelectorAll('.superbot-heading h3')].length};
