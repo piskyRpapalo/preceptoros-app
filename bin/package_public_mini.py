@@ -450,7 +450,9 @@ html[data-reduce-motion=true] #talk-processing .talk-processing-crab{animation:n
 .public-mini #connection-status[data-badge]::before{display:inline-block} /* the unknown mark stays visible as a grey ring */
 """
 SW = r"""/* Public APP static shell. Never intercept or cache /api or remote requests. */
-const CACHE='preceptoros-public-mini-recover-v3';
+const CACHE='preceptoros-public-mini-__CACHE_REVISION__';
+// Match only owned MINI shell keys, including prior published and recovery builds.
+const MINI_SHELL_CACHE=/^preceptoros-public-mini-(?:[0-9a-f]{12}|recover-v[0-9]+|v[0-9]+)$/;
 const BASE=new URL('./',self.registration.scope);
 const ASSETS=['./','./index.html','./app.css','./public-mini.css','./documents.js',
 './owner_model_slots.js','./companion_onboarding.js','./node_registration.js',
@@ -462,14 +464,14 @@ self.addEventListener('install',event=>{
   self.skipWaiting();
 });
 self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('preceptoros-public-mini-')&&k!==CACHE)
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>MINI_SHELL_CACHE.test(k)&&k!==CACHE)
     .map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 self.addEventListener('fetch',event=>{
   const request=event.request,url=new URL(request.url);
   if(request.method!=='GET'||url.origin!==self.location.origin||
      !url.pathname.startsWith(BASE.pathname)||url.pathname.includes('/api/'))return;
-  event.respondWith(caches.match(request).then(hit=>hit||fetch(request)));
+  event.respondWith(caches.open(CACHE).then(cache=>cache.match(request)).then(hit=>hit||fetch(request)));
 });
 """
 
@@ -493,8 +495,9 @@ def build(out: Path) -> dict:
             {"src":"./assets/icono-512-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
         ]},indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     hashes={p.relative_to(app).as_posix():sha(p.read_bytes()) for p in sorted(app.rglob("*")) if p.is_file()}
-    version=sha(json.dumps(hashes,sort_keys=True).encode())[:12]
-    (app/"sw.js").write_text(SW.replace("preceptoros-public-mini-'","preceptoros-public-mini-"+version+"'"),encoding="utf-8")
+    # Fingerprint all shell assets and the worker template, excluding the rendered self-reference.
+    version=sha(json.dumps({"assets":hashes,"worker":sha(SW.encode("utf-8"))},sort_keys=True).encode())[:12]
+    (app/"sw.js").write_text(SW.replace("__CACHE_REVISION__",version),encoding="utf-8")
     hashes={p.relative_to(app).as_posix():sha(p.read_bytes()) for p in sorted(app.rglob("*")) if p.is_file()}
     source_head=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     receipt={"schema":"preceptoros.public-mini-package/2","source_repository":"piskyRpapalo/preceptoros-app",
