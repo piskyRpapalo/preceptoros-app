@@ -5,6 +5,7 @@ import pathlib
 import stat
 import tempfile
 import unittest
+from unittest import mock
 
 import node_building as subject
 
@@ -62,6 +63,17 @@ class NodeBuildingTests(unittest.TestCase):
         self.assertEqual(subject.provisionar_identidad(self.base, "primer-ancla")["repetida"], True)
         self.assertEqual(subject.provisionar_identidad(self.base, "other-node")["causa"],
                          "identidad_ya_provisionada")
+
+    def test_unverified_storage_neither_reads_nor_writes_identity(self):
+        path = self.base / "node-identity.json"
+        expected = {"estado": "NO_DATA", "causa": "identidad_acl_windows_no_verificada"}
+        with mock.patch.object(subject, "_identity_storage_cause", return_value=expected["causa"]):
+            self.assertEqual(subject.provisionar_identidad(self.base, "test-node"), expected)
+            self.assertFalse(path.exists())
+            path.write_bytes(b"synthetic fixture")
+            self.assertEqual(subject.leer_identidad(self.base), expected)
+            self.assertEqual(subject.provisionar_identidad(self.base, "test-node"), expected)
+            self.assertEqual(path.read_bytes(), b"synthetic fixture")
 
     def test_identity_rejects_invalid_and_malformed_config(self):
         self.assertEqual(subject.provisionar_identidad(self.base, "../node")["estado"], "NO_DATA")

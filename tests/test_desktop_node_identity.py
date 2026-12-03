@@ -106,6 +106,16 @@ class DesktopIdentity(unittest.TestCase):
         self.stderr_path.write_text("PermissionError: synthetic-secret\n", encoding="utf-8")
         self.assertEqual(self.diagnostic(), "APP stderr exception type: PermissionError")
 
+    @unittest.skipUnless(os.name == "nt", "Windows ACL boundary only")
+    def test_windows_unverified_storage_is_reported_without_opening_or_writing_identity(self):
+        self.start()
+        expected = {"estado": "NO_DATA", "causa": "identidad_acl_windows_no_verificada"}
+        self.assertEqual(self.request(), (404, expected))
+        self.assertEqual(self.request(NODE, origin="http://wrong.invalid")[0], 403)
+        self.assertEqual(self.request(NODE), (409, expected))
+        self.assertFalse((self.home / ".preceptoros" / "node-identity.json").exists())
+        self.assertEqual(self.request(), (404, expected))
+
     def test_create_read_retry_reject_overwrite_and_survive_restart(self):
         server = self.start()
         self.assertEqual(self.request()[1]["causa"], "identidad_no_provisionada")
