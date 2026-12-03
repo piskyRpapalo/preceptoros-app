@@ -1,8 +1,10 @@
 """Public desktop APP local identity acceptance, with no external network."""
 import concurrent.futures
 import json
+import http.client
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import sys
@@ -35,21 +37,39 @@ class DesktopIdentity(unittest.TestCase):
             port = listener.getsockname()[1]
         self.base = f"http://127.0.0.1:{port}"
         self.env["PRECEPTOROS_PWA_PUERTO"] = str(port)
-        server = subprocess.Popen(
-            [sys.executable, str(ROOT / "bin" / "preceptoros-pwa")],
-            cwd=ROOT, env=self.env, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL)
+        with tempfile.NamedTemporaryFile(dir=self.home, prefix="smoke-stderr-",
+                                         suffix=".log", delete=False) as stderr:
+            self.stderr_path = Path(stderr.name)
+            server = subprocess.Popen(
+                [sys.executable, str(ROOT / "bin" / "preceptoros-pwa")],
+                cwd=ROOT, env=self.env, stdout=subprocess.DEVNULL,
+                stderr=stderr)
         self.addCleanup(self.stop, server)
         for _ in range(80):
             if server.poll() is not None:
-                self.fail(f"local APP exited before smoke: {server.returncode}")
+                self.fail(f"local APP exited before smoke: {server.returncode}; {self.diagnostic()}")
             try:
                 self.request()
             except (OSError, URLError):
                 time.sleep(0.1)
             else:
                 return server
-        self.fail("local APP not ready")
+        self.fail(f"local APP not ready; {self.diagnostic()}")
+
+    def diagnostic(self):
+        # The child may log private paths, headers, or other content. Never
+        # print stderr itself; surface only a bounded, allowlisted diagnosis.
+        try:
+            with self.stderr_path.open("rb") as stream:
+                stream.seek(max(0, self.stderr_path.stat().st_size - 8192))
+                tail = stream.read(8192).decode("utf-8", errors="replace")
+        except OSError:
+            return "APP stderr unavailable"
+        known = "AttributeError: module 'os' has no attribute 'fchmod'"
+        if known in tail:
+            return known
+        types = re.findall(r"^([A-Za-z_][A-Za-z_0-9]{0,62}(?:Error|Exception)):", tail, re.M)
+        return "APP stderr exception type: " + types[-1] if types else "APP stderr has no recognized exception"
 
     @staticmethod
     def stop(server):
@@ -71,8 +91,20 @@ class DesktopIdentity(unittest.TestCase):
             result = urlopen(req, timeout=3)
         except HTTPError as exc:
             result = exc
+        except http.client.RemoteDisconnected:
+            self.fail(f"APP disconnected before HTTP response; {self.diagnostic()}")
         with result:
             return result.code, json.load(result)
+
+    def test_diagnostic_reports_platform_cause_without_raw_stderr(self):
+        self.stderr_path = self.home / "diagnostic-fixture"
+        self.stderr_path.write_text(
+            "private-path synthetic-secret\n" + "x" * 8192
+            + "\nAttributeError: module 'os' has no attribute 'fchmod'\n",
+            encoding="utf-8")
+        self.assertEqual(self.diagnostic(), "AttributeError: module 'os' has no attribute 'fchmod'")
+        self.stderr_path.write_text("PermissionError: synthetic-secret\n", encoding="utf-8")
+        self.assertEqual(self.diagnostic(), "APP stderr exception type: PermissionError")
 
     def test_create_read_retry_reject_overwrite_and_survive_restart(self):
         server = self.start()
