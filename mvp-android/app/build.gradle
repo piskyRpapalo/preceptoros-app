@@ -233,7 +233,7 @@ def generatePublicProjection = tasks.register('generatePublicProjection') {
         }
         def tmpDir = new File(buildDir, 'public-projection-tmp')
         tmpDir.mkdirs()
-        def proc = [python, '-u', script.toString(), '--out', tmpDir.toString()].execute()
+        def proc = [python, '-u', script.toString(), '--android-basic', '--out', tmpDir.toString()].execute()
         def stdout = new StringWriter()
         def stderr = new StringWriter()
         proc.waitForProcessOutput(stdout, stderr)

@@ -282,6 +282,43 @@ def shell(source: str) -> str:
 </html>
 """
 
+def android_basic_shell(public_html: str) -> str:
+    """Apply the OWNER compact action-bar pattern to existing PUBLIC local controls."""
+    def add_bar(anchor: str, bar_id: str, label: str, controls: list[str], immediate: str = ""):
+        nonlocal public_html
+        if public_html.count(anchor) != 1 or any(public_html.count(c) != 1 for c in controls):
+            raise ValueError(f"android_basic_bar_source_changed:{bar_id}")
+        for control in controls:
+            public_html = public_html.replace(control, "", 1)
+        bar = (f'<div class="panel-actions mini-android-actions" id="{bar_id}" role="group" aria-label="{label}">'
+               f'<details><summary aria-label="{label}: all tools">All</summary><div class="mini-android-drawer">'
+               + "".join(controls) + "</div></details>" + immediate + "</div>")
+        public_html = public_html.replace(anchor, anchor + "\n" + bar, 1)
+
+    add_bar("<h2>Operations Data</h2></header>", "notebook-actions", "Operations Data actions",
+            [extract_class(public_html, "section", "documentos-acciones")])
+    add_bar("<h2>Lab · create your project</h2>", "lab-actions", "Lab actions",
+            [extract_class(public_html, "div", "mini-guide-actions")])
+    add_bar("<h2>My node</h2></header>", "mynode-actions", "My node actions",
+            [extract(public_html, "button", "mvp-first-run-reopen")])
+    stop = extract(public_html, "button", "mini-speech-stop")
+    public_html = public_html.replace(stop, "", 1)
+    add_bar("<h2>Settings</h2></header>", "settings-actions", "Settings actions",
+            [extract(public_html, "button", key) for key in
+             ("mini-text-large", "mini-contrast-toggle", "mini-reduced-motion")], immediate=stop)
+    return public_html.replace('<body class="public-mini">', '<body class="public-mini public-mini-android-basic">', 1)
+
+
+ANDROID_BASIC_CSS = r"""
+/* Android PUBLIC: OWNER's compact rows, with PUBLIC local actions only. */
+.public-mini-android-basic .mini-android-actions{display:block;min-width:0}
+.public-mini-android-basic .mini-android-actions>details{display:inline-block;max-width:100%;margin:0;padding:0;border:0}
+.public-mini-android-basic .mini-android-actions>details[open]{display:block}
+.public-mini-android-basic .mini-android-actions summary{box-sizing:border-box;min-height:44px;min-width:44px;width:max-content;padding:.6rem .8rem;border:1px solid var(--line);border-radius:.5rem;cursor:pointer}
+.public-mini-android-basic .mini-android-actions summary:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.public-mini-android-basic .mini-android-drawer{display:flex;flex-wrap:wrap;gap:.35rem;min-width:0;padding:.35rem 0}
+"""
+
 BOOT = r"""/* Thin six-panel adapter for the EXISTING APP's owner-safe local modules.
  * No backend, network client, model download, remote registration or second app.
  */
@@ -475,16 +512,17 @@ self.addEventListener('fetch',event=>{
 });
 """
 
-def build(out: Path) -> dict:
+def build(out: Path, *, android_basic: bool = False) -> dict:
     source=(SOURCE/"app.html").read_text(encoding="utf-8")
     if out.exists():shutil.rmtree(out)
     app=out/"app";app.mkdir(parents=True)
     for name,path in FILES.items():
         dest=app/name;dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(path,dest)
-    (app/"index.html").write_text(shell(source),encoding="utf-8")
+    public_html=shell(source)
+    (app/"index.html").write_text(android_basic_shell(public_html) if android_basic else public_html,encoding="utf-8")
     (app/"public-boot.js").write_text(BOOT,encoding="utf-8")
-    (app/"public-mini.css").write_text(CSS,encoding="utf-8")
+    (app/"public-mini.css").write_text(CSS + (ANDROID_BASIC_CSS if android_basic else ""),encoding="utf-8")
     (app/"manifest.webmanifest").write_text(json.dumps({
          "id":"/app/","name":"PreceptorOS","short_name":"PreceptorOS",
         "start_url":"/app/","scope":"/app/","display":"standalone",
@@ -524,5 +562,6 @@ def build(out: Path) -> dict:
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--out",type=Path,default=OUT)
+    parser.add_argument("--android-basic", action="store_true", help="Android PUBLIC compact action bars")
     args=parser.parse_args()
-    print(json.dumps(build(args.out.resolve()),sort_keys=True))
+    print(json.dumps(build(args.out.resolve(), android_basic=args.android_basic),sort_keys=True))

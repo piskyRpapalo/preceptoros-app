@@ -112,6 +112,44 @@ class PublicMiniPackage(unittest.TestCase):
                 worker_revision = cache_name(sw)
             self.assertEqual(len({initial, asset_revision, worker_revision}), 3)
 
+
+    def test_android_basic_reuses_only_public_controls_and_leaves_web_unchanged(self):
+        source = (ROOT / "interface/app.html").read_text(encoding="utf-8")
+        web = module.shell(source)
+        android = module.android_basic_shell(web)
+        self.assertIn("public-mini-android-basic", android)
+        self.assertNotIn("public-mini-android-basic", web)
+        self.assertEqual(android.count('role="tab"'), 6)
+        for bar_id, label, action in (
+                ("notebook-actions", "Operations Data actions", "documentos-importar-btn"),
+                ("lab-actions", "Lab actions", "mini-project-refresh"),
+                ("mynode-actions", "My node actions", "mvp-first-run-reopen"),
+                ("settings-actions", "Settings actions", "mini-contrast-toggle")):
+            bar = module.extract(android, "div", bar_id)
+            self.assertIn(f'<details><summary aria-label="{label}: all tools">All</summary>', bar)
+            self.assertNotIn("<details open", bar)
+            self.assertIn(f'id="{action}"', bar)
+            self.assertEqual(android.count(f'id="{action}"'), 1)
+            self.assertNotIn(f'id="{bar_id}"', web)
+        talk = module.extract(android, "div", "talk-actions")
+        self.assertIn('aria-expanded="false"', talk)
+        settings = module.extract(android, "div", "settings-actions")
+        self.assertIn('</details><button id="mini-speech-stop"', settings)
+        self.assertIn('id="openworld-visit"', android)
+        for forbidden in ('src="./app.js"', 'src="./hitl.js"', 'href="/api/', "preceptoros-private-mesa"):
+            self.assertNotIn(forbidden, android)
+        gradle = (ROOT / "mvp-android/app/build.gradle").read_text(encoding="utf-8")
+        self.assertIn("onlyIf { !isOwnerProfile }", gradle)
+        self.assertIn("script.toString(), '--android-basic', '--out'", gradle)
+        with tempfile.TemporaryDirectory(prefix="preceptoros-android-basic-") as directory:
+            out = pathlib.Path(directory) / "build"
+            module.build(out, android_basic=True)
+            self.assertEqual((out / "app/index.html").read_text(), android)
+            self.assertIn(".public-mini-android-basic", (out / "app/public-mini.css").read_text())
+            module.build(out)
+            self.assertEqual((out / "app/index.html").read_text(), web)
+            self.assertNotIn(".public-mini-android-basic", (out / "app/public-mini.css").read_text())
+
     def test_package_no_implicit_external_dependencies(self):
         with tempfile.TemporaryDirectory(prefix="preceptoros-public-mini-gate-") as d:
             result = module.build(pathlib.Path(d) / "out")
