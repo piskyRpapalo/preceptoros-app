@@ -338,3 +338,14 @@ def mcp_summary(projection, tasks=None):
     if _mcp_line(out) >= MCP_LINE_B:
         out = {"schema": STATUS_SCHEMA, "state": "NO_DATA", "cause": "summary_exceeds_mcp_line"}
     return out
+
+def pending_intake_view(lifecycle):
+    """One read-only view for Talk and Notebook; not a turn, decision, or LIVE claim."""
+    import node_lifecycle
+
+    view = node_lifecycle.pending_owner_review(lifecycle)
+    if view["state"] == "PENDING":
+        sentence = "The node request is pending owner review. No approval or live node is confirmed."
+    else:
+        sentence = "Pending node review not verified (" + view["cause"].replace("_", " ") + ")."
+    return {**view, "sentence": sentence, "reader": sentence, "acho": {"class": "empty", "words": "reader"}}
