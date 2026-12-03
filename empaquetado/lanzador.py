@@ -21,8 +21,9 @@ descripción honesta que ya está en el README, y esta puerta no promete más.
 """
 from __future__ import annotations
 
+import http.client
+import json
 import os
-import socket
 import sys
 import threading
 import time
@@ -50,10 +51,43 @@ def raiz_empaquetada():
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def puerto_ocupado(puerto):
-    with socket.socket() as s:
-        s.settimeout(0.4)
-        return s.connect_ex(("127.0.0.1", puerto)) == 0
+def estado_puerto(puerto):
+    """Recognize the local APP protocol without writing data or following redirects."""
+    conexion = http.client.HTTPConnection("127.0.0.1", puerto, timeout=0.4)
+    try:
+        try:
+            conexion.connect()
+        except ConnectionRefusedError:
+            return "free"
+        conexion.request("GET", "/api/estado", headers={"Connection": "close"})
+        respuesta = conexion.getresponse()
+        servidor = (respuesta.getheader("Server") or "").split()
+        tipo = (respuesta.getheader("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if (respuesta.status != 200 or servidor[:1] != ["preceptoros-pwa"]
+                or tipo != "application/json"):
+            return "unrecognized"
+        datos = respuesta.read(16385)
+        if len(datos) > 16384:
+            return "unrecognized"
+        cuerpo = json.loads(datos)
+        if not isinstance(cuerpo, dict):
+            return "unrecognized"
+        memoria = cuerpo.get("memoria_estado")
+        if cuerpo.get("estado") == "ok" and memoria == "READY" and type(cuerpo.get("turnos")) is int:
+            return "preceptoros"
+        if (cuerpo.get("estado") == "NO_DATA" and memoria in ("MISSING", "UNINITIALIZED", "UNKNOWN")
+                and cuerpo.get("turnos") is None and isinstance(cuerpo.get("causa"), str)):
+            return "preceptoros"
+        return "unrecognized"
+    except (OSError, ValueError, http.client.HTTPException):
+        return "unrecognized"
+    finally:
+        conexion.close()
+
+
+def informar_puerto_ocupado():
+    print(f"PreceptorOS no reconoce el servicio en 127.0.0.1:{PUERTO}. "
+          "No se abrió ni se detuvo ese servicio.", file=sys.stderr)
 
 
 def main():
@@ -63,10 +97,14 @@ def main():
     # Ya hay uno: se abre el navegador y no se arranca un segundo. Dos
     # servidores sobre la misma memoria es la forma mas rapida de que la
     # persona vea una cosa y el fichero diga otra.
-    if puerto_ocupado(PUERTO):
+    estado = estado_puerto(PUERTO)
+    if estado == "preceptoros":
         webbrowser.open(f"http://127.0.0.1:{PUERTO}/")
         print("Preceptor ya estaba abierto.")
         return 0
+    if estado != "free":
+        informar_puerto_ocupado()
+        return 1
 
     os.chdir(raiz)
     try:
@@ -91,8 +129,15 @@ def main():
     # primera impresion del producto pasa a ser una pagina rota.
     for _ in range(40):
         time.sleep(0.25)
-        if puerto_ocupado(PUERTO):
+        estado = estado_puerto(PUERTO)
+        if estado == "preceptoros":
             break
+        if estado != "free":
+            informar_puerto_ocupado()
+            return 1
+        if not hilo.is_alive():
+            print("No se pudo iniciar el servicio local de PreceptorOS.", file=sys.stderr)
+            return 1
     else:
         print("El servidor no llegó a responder.", file=sys.stderr)
         input("Pulsa Enter para cerrar. ")

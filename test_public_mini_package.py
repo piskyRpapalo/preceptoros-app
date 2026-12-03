@@ -5,10 +5,12 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -85,6 +87,30 @@ class PublicMiniPackage(unittest.TestCase):
             second = module.build(out)
             self.assertEqual(second["sha256"], first["sha256"])
             self.assertEqual(archive.read_bytes(), binary)
+
+    def test_worker_migrates_only_mini_shell_caches_without_replaying_old_bytes(self):
+        def cache_name(worker):
+            match = re.search(r"^const CACHE='(preceptoros-public-mini-[0-9a-f]{12})';$",
+                              worker.read_text(), re.MULTILINE)
+            self.assertIsNotNone(match, "the release revision must be in the actual CACHE key")
+            return match.group(1)
+
+        with tempfile.TemporaryDirectory(prefix="preceptoros-public-mini-worker-") as d:
+            out = pathlib.Path(d) / "build"
+            sw = out / "app/sw.js"
+            module.build(out)
+            initial = cache_name(sw)
+            run = subprocess.run(["node", "tests/public_mini_worker_cases.cjs", str(sw), initial],
+                                 cwd=ROOT, capture_output=True, text=True, timeout=20)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            # A change in assets or worker behavior must rotate the cache independently.
+            with mock.patch.object(module, "CSS", module.CSS + "\n/* fixture */"):
+                module.build(out)
+                asset_revision = cache_name(sw)
+            with mock.patch.object(module, "SW", module.SW + "\n/* fixture */"):
+                module.build(out)
+                worker_revision = cache_name(sw)
+            self.assertEqual(len({initial, asset_revision, worker_revision}), 3)
 
 
     def test_android_basic_reuses_only_public_controls_and_leaves_web_unchanged(self):
