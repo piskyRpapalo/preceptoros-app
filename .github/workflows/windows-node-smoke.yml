@@ -1,0 +1,34 @@
+name: Windows native node identity smoke
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/windows-node-smoke.yml
+      - tests/test_desktop_node_identity.py
+      - 'node_building*.py'
+      - bin/preceptoros-pwa
+
+permissions:
+  contents: read
+
+jobs:
+  source-node-smoke:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify the tested revision
+        shell: pwsh
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:EXPECTED_REVISION) { throw 'source_revision_mismatch' }
+      - name: Create and read a synthetic identity through the local APP
+        run: python -m unittest -v tests.test_desktop_node_identity
