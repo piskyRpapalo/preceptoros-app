@@ -48,7 +48,19 @@ def _identity_path(base: os.PathLike | str) -> Path:
     return Path(base) / "node-identity.json"
 
 
+def _identity_storage_cause() -> str | None:
+    # POSIX mode bits and O_NOFOLLOW are not a Windows ACL or reparse-point
+    # check. Until a native verifier exists, do not read or create identities
+    # on Windows, even when a lookalike file has been supplied.
+    if os.name == "nt":
+        return "identidad_acl_windows_no_verificada"
+    return None
+
+
 def _read_identity(base: os.PathLike | str) -> tuple[str | None, str | None]:
+    cause = _identity_storage_cause()
+    if cause:
+        return None, cause
     path = _identity_path(base)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     try:
@@ -116,6 +128,9 @@ def provisionar_identidad(base: os.PathLike | str, node_id: object) -> dict:
     """Create the public node-ID config once; never overwrite a different ID."""
     if not isinstance(node_id, str) or not NODE_ID.fullmatch(node_id):
         return {"estado": "NO_DATA", "causa": "identidad_canonica_invalida"}
+    cause = _identity_storage_cause()
+    if cause:
+        return {"estado": "NO_DATA", "causa": cause}
     root = Path(base)
     try:
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
