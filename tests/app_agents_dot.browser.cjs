@@ -14,10 +14,14 @@ const base=process.env.PREVIEW_URL||'http://127.0.0.1:18896/app.html';
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.setViewport({width,height:720});
     await page.goto(base+(synthetic?'?plan=synthetic':''),{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>window.PreceptorSuperbotTalk && (
-      !location.search.includes('synthetic') ||
-      document.getElementById('superbot-agent-disclosure')?.dataset.state==='SYNTHETIC'
-    ));
+    await page.waitForFunction(()=>{
+     const rail=document.getElementById('superbot-agent-disclosure');
+     const label=document.getElementById('superbot-agent-count');
+     if(!window.PreceptorSuperbotTalk||!rail||!label)return false;
+     return location.search.includes('synthetic')
+      ? rail.dataset.state==='SYNTHETIC'
+      : label.textContent.startsWith('Agents · plan unavailable (');
+    });
     const proof=await page.evaluate(()=>{
      const d=document.getElementById('superbot-agent-disclosure'),
        summary=d.querySelector('summary'),dot=document.getElementById('superbot-agent-status-dot'),
@@ -34,7 +38,8 @@ const base=process.env.PREVIEW_URL||'http://127.0.0.1:18896/app.html';
        sourceState:d.dataset.state,sourceCause:d.dataset.cause,sourceAcho:d.dataset.acho,
        summaryBackground:ss.backgroundColor,borderWidth,
        hiddenText:ts.position==='absolute'&&ts.width==='1px',
-       label:text.textContent,accessible:summary.getAttribute('aria-labelledby')==='superbot-agent-count',
+       label:text.textContent,accessible:(summary.getAttribute('aria-labelledby')||'').split(/\s+/).includes('superbot-agent-count') &&
+       text.getAttribute('role')==='status' && text.getAttribute('aria-live')==='polite',
        headerHeight:Math.round(header.getBoundingClientRect().height),
        overflow:document.documentElement.scrollWidth>innerWidth,
        title:h.textContent.trim(),listed:[...document.querySelectorAll('.superbot-heading h3')].length};
@@ -59,30 +64,39 @@ const base=process.env.PREVIEW_URL||'http://127.0.0.1:18896/app.html';
       assert.equal(green,proof.green,'green presentation requires explicit verified activity state');
     }else{
       assert.equal(proof.names,'No plan references');
-      assert.equal(proof.label,'Agents · plan unavailable');
+      assert.equal(proof.label,'Agents · plan unavailable ('+proof.sourceCause.replace(/_/g,' ')+')');
       assert.equal(proof.sourceState,'NO_DATA');
       assert.ok(proof.sourceCause,'missing plan must expose its reason');
       assert.equal(proof.sourceAcho,'silent');
       const unavailable=await page.evaluate(()=>{
         const missing=window.PreceptorSuperbotTalk.fromPlan(null);
         const missingCause=document.getElementById('superbot-agent-disclosure').dataset.cause;
+        const label=document.getElementById('superbot-agent-count');
+        const missingLabel=label.textContent;
+        const mutations=new MutationObserver(()=>{});
+        mutations.observe(label,{childList:true});
+        window.PreceptorSuperbotTalk.fromPlan(null);
+        const duplicateAnnouncements=mutations.takeRecords().length;
+        mutations.disconnect();
         const rejected=window.PreceptorSuperbotTalk.fromPlan({
           state:'NO_DATA',cause:'agent_grant_unverified',tasks:[]
         });
         const box=document.getElementById('superbot-agent-disclosure');
-        return {missing,missingCause,rejected,cause:box.dataset.cause,
+        return {missing,missingCause,missingLabel,duplicateAnnouncements,rejected,cause:box.dataset.cause,
           state:box.dataset.state,acho:box.dataset.acho,
           label:document.getElementById('superbot-agent-count').textContent};
       });
       assert.deepEqual(unavailable.missing,{state:'NO_DATA',
         cause:'plan_references_unavailable',count:null});
       assert.equal(unavailable.missingCause,'plan_references_unavailable');
+      assert.equal(unavailable.missingLabel,'Agents · plan unavailable (plan references unavailable)');
+      assert.equal(unavailable.duplicateAnnouncements,0);
       assert.deepEqual(unavailable.rejected,{state:'NO_DATA',
         cause:'agent_grant_unverified',count:null});
       assert.equal(unavailable.cause,'agent_grant_unverified');
       assert.equal(unavailable.state,'NO_DATA');
       assert.equal(unavailable.acho,'silent');
-      assert.equal(unavailable.label,'Agents · plan unavailable');
+      assert.equal(unavailable.label,'Agents · plan unavailable (agent grant unverified)');
     }
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({width,fixture:synthetic?'synthetic_refs':'no_verified_activity',
