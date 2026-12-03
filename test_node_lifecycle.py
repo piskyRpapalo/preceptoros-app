@@ -10,6 +10,7 @@ import subprocess
 
 import node_building
 import node_lifecycle as L
+import turnos_hexelion as T
 from test_agent_voice import _load_pwa
 
 NODE = "nodo.42.fixture"
@@ -55,6 +56,54 @@ class LifecycleDoor(TestCase):
                 self.assertEqual(actual, status)
                 self.assertEqual(body["schema"], L.SCHEMA)
                 self.assertEqual(read.call_count, int(status == 200))
+
+
+class PendingOwnerReviewProjection(TestCase):
+    def fixture(self):
+        ref = "a" * 64
+        return {"schema": L.SCHEMA, "node": "nodo.777.private-fixture", "stages": {
+            "request": {"state": "PENDING", "cause": "aduana_intake_receipt_verified",
+                        "source": "aduana_intake", "receipt_ref": ref},
+            "approval": {"state": "PENDING", "cause": "d1_awaiting_owner_review",
+                         "source": "aduana_owner_review", "receipt_ref": ref},
+            "live": {"state": "MEASURED", "cause": "unrelated-fixture-liveness"},
+        }}
+
+    def test_pending_summary_uses_one_minimal_receipt_and_the_same_words(self):
+        projection = self.fixture()
+        result = T.pending_intake_view(projection)
+        self.assertEqual(L.pending_owner_review(projection),
+                         {k: result[k] for k in ("state", "cause", "receipt_ref")})
+        self.assertEqual((result["state"], result["receipt_ref"]), ("PENDING", "a" * 64))
+        self.assertEqual(result["sentence"], result["reader"])
+        self.assertEqual(result["acho"]["class"], "empty")
+        self.assertNotIn(projection["node"], str(result))
+        self.assertNotIn("unrelated-fixture-liveness", str(result))
+
+    def test_local_intake_alone_or_a_different_review_cannot_claim_pending(self):
+        for changed in (
+            {"state": "NO_DATA", "cause": "owner_review_unverified"},
+            {"state": "MEASURED", "cause": "d1_approval_verified"},
+            {"state": "REVOKED", "cause": "d1_revocation_verified"},
+            {"state": "REFUSED", "cause": "d1_rejection_verified"},
+            {"source": "unknown"},
+            {"receipt_ref": "b" * 64},
+        ):
+            with self.subTest(changed=changed):
+                projection = self.fixture()
+                projection["stages"]["approval"].update(changed)
+                result = T.pending_intake_view(projection)
+                self.assertEqual((result["state"], result["receipt_ref"]), ("NO_DATA", None))
+                self.assertEqual(result["sentence"], result["reader"])
+
+    def test_invalid_input_and_unknown_receipt_are_minimized(self):
+        self.assertEqual(T.pending_intake_view(None)["cause"], "node_lifecycle_projection_unavailable")
+        projection = self.fixture()
+        projection["stages"]["request"]["receipt_ref"] = "not-a-receipt"
+        result = T.pending_intake_view(projection)
+        self.assertEqual(result["cause"], "intake_receipt_unverified")
+        self.assertIsNone(result["receipt_ref"])
+        self.assertNotIn("not-a-receipt", str(result))
 
 
 @skipUnless(shutil.which("ssh-keygen"), "OpenSSH unavailable")
@@ -136,6 +185,16 @@ class EvidenceLifecycle(TestCase):
         for name in ("signature", "approval", "heartbeat", "live", "ai", "building"):
             self.assertEqual(result["stages"][name]["state"], "NO_DATA")
         fetch.assert_not_called()
+
+    def test_pending_summary_uses_only_the_exact_fixture_review_read(self):
+        self.review.update(state="AWAITING_HUMAN", decision_sha256=None, decision_at=None)
+        fetch = mock.Mock(wraps=self.fetch)
+        result = T.pending_intake_view(self.read(fetch))
+        fetch.assert_called_once_with(L.INTAKE_URL + "/" + self.ref, {"X-Owner-Review-Key": TOKEN}, 4096)
+        self.assertEqual((result["state"], result["receipt_ref"]), ("PENDING", self.ref))
+        self.assertEqual(result["sentence"], result["reader"])
+        for sensitive in (TOKEN, self.request["device_sha256"], self.request["nonce"], NODE):
+            self.assertNotIn(sensitive, json.dumps(result))
 
     def test_bound_signed_evidence_and_current_aduana_live_projection(self):
         self.export_evidence()

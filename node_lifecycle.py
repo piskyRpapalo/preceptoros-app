@@ -297,3 +297,27 @@ def read(home, *, review_key_file=None, signers=None, fetch=_get, now=None):
     except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
         pass
     return out
+
+def pending_owner_review(lifecycle):
+    """Minimize a selected owner-local read() result. Do not fetch, persist, or confer authority."""
+    def unavailable(cause):
+        return {"state": "NO_DATA", "cause": cause, "receipt_ref": None}
+
+    if not isinstance(lifecycle, dict) or lifecycle.get("schema") != SCHEMA:
+        return unavailable("node_lifecycle_projection_unavailable")
+    stages = lifecycle.get("stages")
+    if not isinstance(stages, dict):
+        return unavailable("node_lifecycle_projection_unavailable")
+    request, approval = stages.get("request"), stages.get("approval")
+    if (not isinstance(request, dict) or request.get("state") != "PENDING" or
+            request.get("cause") != "aduana_intake_receipt_verified" or
+            request.get("source") != "aduana_intake" or not _hex(request.get("receipt_ref"))):
+        return unavailable("intake_receipt_unverified")
+    if (not isinstance(approval, dict) or approval.get("state") != "PENDING" or
+            approval.get("cause") != "d1_awaiting_owner_review" or
+            approval.get("source") != "aduana_owner_review"):
+        return unavailable("pending_owner_review_unverified")
+    if approval.get("receipt_ref") != request["receipt_ref"]:
+        return unavailable("pending_owner_review_receipt_mismatch")
+    return {"state": "PENDING", "cause": "d1_awaiting_owner_review",
+            "receipt_ref": request["receipt_ref"]}
