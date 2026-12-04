@@ -65,6 +65,8 @@ interface/connection_guard.js
 interface/browser_mini_gate.js
 interface/energia_ui.js
 interface/talk_all.js
+interface/preceptor_selector.js
+interface/preceptor_selector.css
 interface/acho_voice_nav.js
 interface/connection_badge.js
 interface/talk_copy.js

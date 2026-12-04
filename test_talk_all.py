@@ -16,8 +16,8 @@ class TalkAll(unittest.TestCase):
         html = (ROOT / 'interface/app.html').read_text(encoding='utf-8')
         sw = (ROOT / 'interface/sw.js').read_text(encoding='utf-8')
         pwa = (ROOT / 'bin/preceptoros-pwa').read_text(encoding='utf-8')
-        self.assertIn('<script src="/talk_all.js?v=1" defer></script>', html)
-        self.assertIn('"/talk_all.js?v=1"', sw)
+        self.assertIn('<script src="/talk_all.js?v=2" defer></script>', html)
+        self.assertIn('"/talk_all.js?v=2"', sw)
         self.assertIn('"/talk_all.js": ("talk_all.js"', pwa)
         self.assertEqual(html.count('id="talk-all"'), 1)
 
