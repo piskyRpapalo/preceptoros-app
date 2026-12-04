@@ -8,7 +8,8 @@ import {join,resolve,extname,sep} from 'node:path';
 
 const root=resolve('dist/public-mini-app');
 const width=Number(process.argv[2] || 360);
-if (![360,420].includes(width)) throw Error('width_requires_360_or_420');
+if (![360,390,420].includes(width)) throw Error('width_requires_360_390_or_420');
+const androidBasic=process.argv.includes('--android-basic');
 const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css',
  '.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png'};
 const requests=[],writes=[];
@@ -106,14 +107,42 @@ try {
   await sleep(100);
  }
  assert.equal(booted,true,'no public MINI boot: '+errors.slice(0,200));
- const initial=await evaluate("({tabs:document.querySelectorAll('[role=tab]').length,scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,model:document.getElementById('mini-model-status').dataset.state})");
+ const initial=await evaluate("({tabs:document.querySelectorAll('[role=tab][id^=tab-]').length,scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,model:document.getElementById('mini-model-status').dataset.state})");
  assert.equal(initial.tabs,6);assert.equal(initial.model,'DETERMINISTIC_ONLY');
- const six=await evaluate("Array.from(document.querySelectorAll('[role=tab]'),x=>x.id)");
+ const six=await evaluate("Array.from(document.querySelectorAll('[role=tab][id^=tab-]'),x=>x.id)");
  assert.deepEqual(six,['tab-conversacion','tab-cuaderno','tab-lab','tab-ajustes','tab-modelos','tab-settings']);
  // Accessible roving-tabindex navigation must be tested, not just tab count.
  const keyboard=await evaluate("(()=>{const active=()=>document.activeElement.id;const press=(key)=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));document.getElementById('tab-conversacion').focus();press('ArrowRight');const right=active();press('End');const end=active();press('Home');return {right,end,home:active(),selected:document.querySelector('[role=tab][aria-selected=true]')?.id};})()");
  assert.deepEqual(keyboard,{right:'tab-cuaderno',end:'tab-settings',home:'tab-conversacion',selected:'tab-conversacion'});
- assert.equal(await evaluate("document.querySelectorAll('[role=tab][tabindex=\"0\"]').length"),1);
+ assert.equal(await evaluate("document.querySelectorAll('[role=tab][id^=tab-][tabindex=\"0\"]').length"),1);
+ if(androidBasic){
+  const before=await evaluate(`(()=>{const by=id=>document.getElementById(id);
+   by('dicho').value='Keep this draft';
+   by('talk-all').click();
+   by('modelos-toggle').click();
+   return {focus:document.activeElement.id,model:by('mini-local-toggle').getAttribute('aria-pressed'),
+     draft:by('dicho').value,turns:by('hilo').childElementCount,
+     tabs:[...document.querySelectorAll('.mini-talk-destinations [role=tab]')].map(e=>e.textContent),
+     menu:by('modelos-menu').getBoundingClientRect().width,viewport:document.documentElement.clientWidth};
+  })()`);
+  assert.equal(before.focus,'mini-talk-tab-device');assert.deepEqual(before.tabs,['Colony','Device','Agents']);
+  assert.ok(before.menu>0&&before.menu<=before.viewport);
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'End',code:'End',windowsVirtualKeyCode:35});
+  await command('Input.dispatchKeyEvent',{type:'keyUp',key:'End',code:'End',windowsVirtualKeyCode:35});
+  const after=await evaluate(`(()=>{const by=id=>document.getElementById(id),panel=by('mini-talk-view-agents');
+   return {focus:document.activeElement.id,model:by('mini-local-toggle').getAttribute('aria-pressed'),
+     draft:by('dicho').value,turns:by('hilo').childElementCount,visible:!panel.hidden,
+     selected:by('mini-talk-tab-agents').getAttribute('aria-selected'),
+     rows:panel.querySelectorAll('li').length,actions:panel.querySelectorAll('a,button').length};
+  })()`);
+  assert.deepEqual(after,{focus:'mini-talk-tab-agents',model:before.model,draft:before.draft,turns:before.turns,
+                          visible:true,selected:'true',rows:12,actions:0});
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await command('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  assert.equal(await evaluate("document.getElementById('modelos-menu').hidden"),true);
+  assert.equal(await evaluate("document.activeElement.id"),'modelos-toggle');
+  await evaluate("document.getElementById('talk-all').click();true");
+ }
  const first=await evaluate("({open:!document.getElementById('mvp-first-run').hidden,steps:document.querySelectorAll('#mvp-first-run ol > li').length,draft:localStorage.getItem('preceptoros.node-public-template/1')})");
  assert.deepEqual(first,{open:false,steps:3,draft:null});
  const guideState=await evaluate("(()=>{const help=document.getElementById('mvp-first-run-talk-help');const guide=document.getElementById('mvp-first-run');const state=()=>({open:!guide.hidden,expanded:help.getAttribute('aria-expanded')});const initial=state();help.click();const opened=state();help.click();const closed={...state(),focus:document.activeElement.id};help.click();return {initial,opened,closed,reopened:state()};})()");

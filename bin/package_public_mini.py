@@ -306,6 +306,30 @@ def android_basic_shell(public_html: str) -> str:
     add_bar("<h2>Settings</h2></header>", "settings-actions", "Settings actions",
             [extract(public_html, "button", key) for key in
              ("mini-text-large", "mini-contrast-toggle", "mini-reduced-motion")], immediate=stop)
+    menu = extract(public_html, "div", "modelos-menu")
+    opener, body = menu.split(">", 1)
+    device_controls = body.removesuffix("</div>")
+    branches = ("A", "B", "C", "D", "E", "F", "G", "I", "J", "K", "ACHO", "NEXO-09")
+    choices = (("colony", "Colony"), ("device", "Device"), ("agents", "Agents"))
+    tabs = '<div class="mini-talk-destinations" role="tablist" aria-label="Talk destinations">'
+    for key, name in choices:
+        selected = key == "device"
+        tabs += (f'<button type="button" role="tab" id="mini-talk-tab-{key}" '
+                 f'aria-controls="mini-talk-view-{key}" aria-selected="{str(selected).lower()}" '
+                 f'tabindex="{0 if selected else -1}">{name}</button>')
+    tabs += "</div>"
+    panels = {
+        "colony": '<p role="status">This basic edition does not verify Colony connections.</p>',
+        "device": device_controls,
+        "agents": ('<h4>Mesa de cangrejos</h4><ul aria-label="SWARM branch names">'
+                   + "".join(f"<li>{role}</li>" for role in branches)
+                   + '</ul><p role="status" data-state="NO_DATA" data-cause="public_roles_only">'
+                     'Role names only. Private conversations and status are not available in this edition.</p>'),
+    }
+    views = "".join(f'<section role="tabpanel" tabindex="0" id="mini-talk-view-{key}" '
+                    f'aria-labelledby="mini-talk-tab-{key}"' + ('' if key == "device" else ' hidden')
+                    + f'>{panels[key]}</section>' for key, _ in choices)
+    public_html = public_html.replace(menu, opener + ">" + tabs + views + "</div>", 1)
     return public_html.replace('<body class="public-mini">', '<body class="public-mini public-mini-android-basic">', 1)
 
 
@@ -317,7 +341,50 @@ ANDROID_BASIC_CSS = r"""
 .public-mini-android-basic .mini-android-actions summary{box-sizing:border-box;min-height:44px;min-width:44px;width:max-content;padding:.6rem .8rem;border:1px solid var(--line);border-radius:.5rem;cursor:pointer}
 .public-mini-android-basic .mini-android-actions summary:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
 .public-mini-android-basic .mini-android-drawer{display:flex;flex-wrap:wrap;gap:.35rem;min-width:0;padding:.35rem 0}
+.public-mini-android-basic .mini-talk-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.public-mini-android-basic .mini-talk-destinations button{min-width:0;min-height:44px;padding:4px}
+.public-mini-android-basic .mini-talk-destinations [aria-selected="true"]{border:2px solid currentColor}
+.public-mini-android-basic .mini-talk-destinations button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
 """
+
+ANDROID_BASIC_BOOT = r"""
+(function () {
+ 'use strict';
+ const menu=document.getElementById('modelos-menu'), toggle=document.getElementById('modelos-toggle');
+ if(!menu||!toggle)return;
+ const list=menu.querySelector('.mini-talk-destinations');
+ if(!list)return;
+ const tabs=[...list.querySelectorAll('[role="tab"]')];
+ function select(index, focus) {
+   tabs.forEach((tab,i)=>{
+     tab.setAttribute('aria-selected',String(index===i));
+     tab.tabIndex=index===i?0:-1;
+     document.getElementById(tab.getAttribute('aria-controls')).hidden=index!==i;
+   });
+   if(focus)tabs[index].focus();
+ }
+ tabs.forEach((tab,i)=>tab.addEventListener('click',()=>select(i,true)));
+ list.addEventListener('keydown',e=>{
+   const at=tabs.indexOf(e.target), key=e.key;
+   if(at<0||!['ArrowLeft','ArrowRight','Home','End'].includes(key))return;
+   e.preventDefault();
+   const next=key==='Home'?0:key==='End'?tabs.length-1:(at+(key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+   select(next,true);
+ });
+ menu.addEventListener('keydown',e=>{
+   if(e.key!=='Escape'||menu.hidden)return;
+   e.preventDefault();
+   e.stopPropagation();
+   menu.hidden=true;
+   toggle.setAttribute('aria-expanded','false');
+   toggle.focus();
+ });
+ toggle.addEventListener('click',()=>{
+   if(!menu.hidden)tabs.find(tab=>tab.getAttribute('aria-selected')==='true')?.focus();
+ });
+})();
+"""
+
 
 BOOT = r"""/* Thin six-panel adapter for the EXISTING APP's owner-safe local modules.
  * No backend, network client, model download, remote registration or second app.
@@ -521,7 +588,7 @@ def build(out: Path, *, android_basic: bool = False) -> dict:
         shutil.copyfile(path,dest)
     public_html=shell(source)
     (app/"index.html").write_text(android_basic_shell(public_html) if android_basic else public_html,encoding="utf-8")
-    (app/"public-boot.js").write_text(BOOT,encoding="utf-8")
+    (app/"public-boot.js").write_text(BOOT + (ANDROID_BASIC_BOOT if android_basic else ""),encoding="utf-8")
     (app/"public-mini.css").write_text(CSS + (ANDROID_BASIC_CSS if android_basic else ""),encoding="utf-8")
     (app/"manifest.webmanifest").write_text(json.dumps({
          "id":"/app/","name":"PreceptorOS","short_name":"PreceptorOS",
