@@ -119,7 +119,15 @@ class PublicMiniPackage(unittest.TestCase):
         android = module.android_basic_shell(web)
         self.assertIn("public-mini-android-basic", android)
         self.assertNotIn("public-mini-android-basic", web)
-        self.assertEqual(android.count('role="tab"'), 6)
+        self.assertEqual(len(re.findall(r'id="tab-(?:conversacion|cuaderno|lab|ajustes|modelos|settings)"', android)), 6)
+        picker = module.extract(android, "div", "modelos-menu")
+        self.assertEqual(picker.count('role="tab"'), 3)
+        for key in ("colony", "device", "agents"):
+            self.assertIn(f'aria-controls="mini-talk-view-{key}"', picker)
+        self.assertIn('data-cause="public_roles_only"', picker)
+        self.assertNotIn("href=", picker)
+        self.assertNotIn("chatgpt.com", picker)
+        self.assertNotIn('mini-talk-tab-agents', web)
         for bar_id, label, action in (
                 ("notebook-actions", "Operations Data actions", "documentos-importar-btn"),
                 ("lab-actions", "Lab actions", "mini-project-refresh"),
@@ -146,9 +154,11 @@ class PublicMiniPackage(unittest.TestCase):
             module.build(out, android_basic=True)
             self.assertEqual((out / "app/index.html").read_text(), android)
             self.assertIn(".public-mini-android-basic", (out / "app/public-mini.css").read_text())
+            self.assertIn("mini-talk-destinations", (out / "app/public-boot.js").read_text())
             module.build(out)
             self.assertEqual((out / "app/index.html").read_text(), web)
             self.assertNotIn(".public-mini-android-basic", (out / "app/public-mini.css").read_text())
+            self.assertNotIn("mini-talk-destinations", (out / "app/public-boot.js").read_text())
 
     def test_package_no_implicit_external_dependencies(self):
         with tempfile.TemporaryDirectory(prefix="preceptoros-public-mini-gate-") as d:
@@ -176,19 +186,21 @@ class PublicMiniPackage(unittest.TestCase):
     def test_real_mobile_browser_360_and_420_offline(self):
         # The real browser uses a disposable Chrome profile and loopback-only
         # server. It never touches the installed S110 application.
-        module.build(ROOT / "dist/public-mini-app")
-        for width in (360, 420):
-            run = subprocess.run(["node", "tests/public_mini_browser.mjs", str(width)],
-                                 cwd=ROOT, capture_output=True, text=True, timeout=75)
-            # bin/pruebas prints only FAIL/ERROR header lines in CI. Attach
-            # bounded synthetic-browser evidence to that header on failure:
-            # this never includes live owner data, URLs or credentials.
-            browser_failure = ((run.stderr + run.stdout).strip()[-380:]
-                               if run.returncode else "none")
-            with self.subTest(width=width, browser_failure=browser_failure):
-                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-                self.assertIn('"status":"PASS"', run.stdout)
-                self.assertIn('"apiRequests":0', run.stdout)
+        for android_basic, widths in ((False, (360, 420)), (True, (390, 420))):
+            module.build(ROOT / "dist/public-mini-app", android_basic=android_basic)
+            for width in widths:
+                run = subprocess.run(
+                    ["node", "tests/public_mini_browser.mjs", str(width)]
+                    + (["--android-basic"] if android_basic else []),
+                    cwd=ROOT, capture_output=True, text=True, timeout=75,
+                )
+                # CI prints only FAIL/ERROR header lines. Include bounded synthetic evidence.
+                browser_failure = ((run.stderr + run.stdout).strip()[-380:]
+                                   if run.returncode else "none")
+                with self.subTest(width=width, android_basic=android_basic, browser_failure=browser_failure):
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                    self.assertIn('"status":"PASS"', run.stdout)
+                    self.assertIn('"apiRequests":0', run.stdout)
 
     def test_bad_or_duplicate_source_identity_fails_closed(self):
         original = (ROOT / "interface/app.html").read_text()
