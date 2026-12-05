@@ -31,6 +31,7 @@ AUSENTE = "NO_DATA"
 # que ampliarla — por eso `sw.js` está dentro: al tocarlo, la huella cambia.
 ARMAZON = (
     "interface/install.js",
+    "interface/preceptor_selector.js", "interface/preceptor_selector.css",
     "interface/app.html", "interface/app.css", "interface/app.js",
     "interface/modelos_web.js", "interface/energia_ui.js", "interface/talk_all.js", "interface/acho_voice_nav.js", "interface/connection_badge.js", "interface/talk_copy.js",
     "interface/keep_device.js",

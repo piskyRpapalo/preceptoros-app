@@ -28,6 +28,8 @@ FILES = {
     "mini_recovery.js": SOURCE / "mini_recovery.js",
     "mvp_first_run.js": SOURCE / "mvp_first_run.js",
     "superbot_talk.js": SOURCE / "superbot_talk.js",
+    "preceptor_selector.js": SOURCE / "preceptor_selector.js",
+    "preceptor_selector.css": SOURCE / "preceptor_selector.css",
     "talk_all.js": SOURCE / "talk_all.js",
     "acho_voice_nav.js": SOURCE / "acho_voice_nav.js",
     "connection_badge.js": SOURCE / "connection_badge.js",
@@ -106,6 +108,8 @@ def shell(source: str) -> str:
     docs = re.sub(r'(<section\b[^>]*\bid="notebook-document-editor"[^>]*?)\s+hidden(?=[\s>])', r'\1', docs, count=1)
     app_header = extract_class(source, "header", "barra")
     intro = extract(source, "section", "mvp-first-run")
+    selector = extract(source, "div", "talk-preceptor-selector")
+    contract = extract(source, "details", "orchestrator-contract")
     intro_help = extract(source, "button", "mvp-first-run-talk-help")
     agent_disclosure = extract(source, "details", "superbot-agent-disclosure")
     node_template = extract(source, "section", "node-public-template")
@@ -140,6 +144,7 @@ def shell(source: str) -> str:
 <meta name="description" content="PreceptorOS · six-panel APP">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./preceptor_selector.css">
 <link rel="stylesheet" href="./public-mini.css">
 <title>PreceptorOS</title>
 </head>
@@ -150,6 +155,7 @@ def shell(source: str) -> str:
   <header class="panel-cabecera superbot-panel-header"><h2 class="sr">Talk</h2></header>
   <!-- v24 Talk first: one thin «All» row; talk_all.js moves every tool below into the All drawer (closed by default). -->
   <div class="panel-actions" id="talk-actions" role="group" aria-label="Talk actions">
+  """ + selector + """
   <button type="button" id="talk-all" class="view-all" aria-label="All tools: models, agents, Refresh and Help" title="All tools: models, agents, Refresh and Help" aria-expanded="false">All</button>
   <div class="talk-agents"><h3>Agents</h3>""" + agent_disclosure + """</div>
   """ + intro_help + """
@@ -181,7 +187,7 @@ def shell(source: str) -> str:
 <section class="panel" id="panel-cuaderno" role="tabpanel" aria-labelledby="tab-cuaderno" tabindex="0" hidden>
   <header class="panel-cabecera"><h2>Operations Data</h2></header>
   <p>Documents are stored only when you choose Save. Browser storage is not encrypted. Do not place secrets here.</p>
-""" + docs + """
+""" + docs + contract + """
 </section>
 <section class="panel" id="panel-lab" role="tabpanel" aria-labelledby="tab-lab" tabindex="0" hidden>
   <h2>Lab · create your project</h2>
@@ -275,6 +281,7 @@ def shell(source: str) -> str:
 <script src="./superbot_talk.js"></script>
 <script src="./public-boot.js"></script>
 <script src="./talk_all.js"></script>
+<script src="./preceptor_selector.js"></script>
 <script src="./acho_voice_nav.js"></script>
 <script src="./connection_badge.js"></script>
 <script src="./talk_copy.js"></script>
@@ -558,7 +565,7 @@ const CACHE='preceptoros-public-mini-__CACHE_REVISION__';
 // Match only owned MINI shell keys, including prior published and recovery builds.
 const MINI_SHELL_CACHE=/^preceptoros-public-mini-(?:[0-9a-f]{12}|recover-v[0-9]+|v[0-9]+)$/;
 const BASE=new URL('./',self.registration.scope);
-const ASSETS=['./','./index.html','./app.css','./public-mini.css','./documents.js',
+const ASSETS=['./preceptor_selector.js','./preceptor_selector.css','./','./index.html','./app.css','./public-mini.css','./documents.js',
 './owner_model_slots.js','./companion_onboarding.js','./node_registration.js',
 './mini_project_guide.js','./mini_recovery.js','./offline_mini.js','./mvp_first_run.js','./superbot_talk.js','./talk_all.js','./acho_voice_nav.js','./connection_badge.js','./talk_copy.js',
 './talk_crab_canvas.js','./face/bubble/openworld_crab_body.js','./public-boot.js','./manifest.webmanifest',

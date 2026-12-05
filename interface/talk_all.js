@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   // Pure: stays(el) → whether a child of the Talk row stays in the thin row (All itself and the voice controls).
-  function stays(id) { return id === 'talk-all' || id === 'hex-avatar-voice'; }
+  function stays(id) { return id === 'talk-all' || id === 'talk-preceptor-selector' || id === 'hex-avatar-voice'; }
   // Pure: label(open) → the toggle's visible word and its accessible name (word first, WCAG 2.5.3).
   function label(open) { return { text: 'All', aria: open ? 'All tools, open. Close tools' : 'All tools: models, agents, Refresh and Help' }; }
   function mount(doc) {

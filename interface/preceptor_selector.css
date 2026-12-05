@@ -1,0 +1,17 @@
+#talk-preceptor-selector {display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex:1 1 260px}
+.preceptor-selector-rail {display:flex;gap:5px;align-items:center;flex:1 1 auto;min-width:0;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-inline:contain;touch-action:pan-x}
+.preceptor-selector-rail::-webkit-scrollbar {display:none}
+#talk-preceptor-selector button {display:inline-flex;align-items:center;gap:.3em;flex:none;min-height:44px;min-width:44px;justify-content:center;white-space:nowrap;margin:0;padding:0 .55em}
+#talk-preceptor-selector button[hidden] {display:none}
+#talk-preceptor-selector button[data-selector-key="back"] {position:sticky;left:0;z-index:1;background:var(--paper,#191925)}
+#talk-preceptor-selector button[aria-pressed=true] {outline:1px solid currentColor;outline-offset:-3px}
+#talk-preceptor-selector button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+#talk-preceptor-selector svg {width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;flex:none}
+#talk-preceptor-selector [data-selector-key="Preceptor"] {color:#ffd386}
+#talk-preceptor-selector [data-selector-key="Hexelion"],#talk-preceptor-selector [data-selector-key="Colony"] {color:#9fe2ff}
+#talk-preceptor-selector [data-selector-key="Device"],#talk-preceptor-selector [data-selector-key="Dots"] {color:#e2c9ff}
+#talk-preceptor-selector [data-selector-key="Agents"],#talk-preceptor-selector [aria-label^="SWARM "] {color:#a9f2cf}
+html[data-theme="light"] #talk-preceptor-selector button {color:#31245b}
+#orchestrator-contract-form {display:grid;gap:.4rem}
+#orchestrator-contract-form button {justify-self:start;min-height:44px}
+#orchestrator-contract-preview {width:100%;min-height:6rem;box-sizing:border-box}

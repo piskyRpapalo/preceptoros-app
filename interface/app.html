@@ -11,6 +11,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="stylesheet" href="/app.css?v=80">
 <link rel="stylesheet" href="/hitl.css?v=5">
+<link rel="stylesheet" href="/preceptor_selector.css?v=1">
 </head>
 <body>
 
@@ -48,6 +49,7 @@
   <section class="panel" id="panel-conversacion" role="tabpanel" aria-labelledby="tab-conversacion" tabindex="0" aria-label="Talk">
     <h2 id="h-conversacion" class="sr">Talk</h2>
     <div class="panel-actions" id="talk-actions" role="group" aria-label="Talk actions">
+      <div id="talk-preceptor-selector"><span class="sr" id="talk-selector-status" role="status"></span></div>
       <button type="button" id="talk-all" class="view-all" data-ui-icon="all" aria-label="All tools: models, agents, Refresh and Help" title="All tools: models, agents, Refresh and Help" aria-expanded="false">All</button>
       <div class="talk-model-picker" role="group" aria-label="Model selection">
       <button id="modelos-toggle" class="modelos-toggle" type="button"
@@ -214,6 +216,24 @@
       <details id="plan-leido" hidden><summary data-i18n="plan_read_back_title" data-acho-control="control-the-stored-text">The stored text</summary><pre id="plan-leido-texto" class="plan-leido"></pre></details>
     </details>
     </div>
+    <details class="grupo" id="orchestrator-contract" data-ui-category="documents" data-ui-icon="documents">
+      <summary><h3>Orchestrator contract</h3><span class="fold-teaser">Declare the server, MD and harness</span></summary>
+      <p class="pie">A local draft, not a connection. Use a server label and references, never credentials.</p>
+      <form id="orchestrator-contract-form">
+        <label for="orchestrator-contract-name">Orchestrator name</label>
+        <input id="orchestrator-contract-name" maxlength="80" autocomplete="off" required>
+        <label for="orchestrator-contract-origin">Server or device label</label>
+        <input id="orchestrator-contract-origin" maxlength="120" autocomplete="off" required>
+        <label for="orchestrator-contract-md">Markdown reference</label>
+        <input id="orchestrator-contract-md" maxlength="240" autocomplete="off" required>
+        <label for="orchestrator-contract-harness">Harness reference</label>
+        <input id="orchestrator-contract-harness" maxlength="240" autocomplete="off" required>
+        <button type="submit">Generate draft</button>
+      </form>
+      <p id="orchestrator-contract-status" class="pie" role="status"></p>
+      <label for="orchestrator-contract-preview">Draft preview</label>
+      <textarea id="orchestrator-contract-preview" readonly></textarea>
+    </details>
     <div class="data-row-head" aria-hidden="true"><span>Item</span><span>Description</span></div>
     <details class="grupo" data-ui-category="github documents" data-ui-icon="github">
       <summary data-acho-control="control-studies-and-proposals-proposals-and-external-study-references"><h3 id="tx-06">GitHub · Repositories</h3><span class="fold-teaser">Repositories and source documents</span></summary>
@@ -1167,9 +1187,10 @@ document.getElementById('tray-read').addEventListener('click', async function ()
 });
 </script>
   <script src="/energia_ui.js?v=2" defer></script>
-  <script src="/talk_all.js?v=1" defer></script>
+  <script src="/talk_all.js?v=2" defer></script>
   <script src="/acho_voice_nav.js?v=1" defer></script>
   <script src="/connection_badge.js?v=1" defer></script>
   <script src="/talk_copy.js?v=1" defer></script>
+  <script src="/preceptor_selector.js?v=1" defer></script>
 </body>
 </html>
